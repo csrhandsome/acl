@@ -35,3 +35,35 @@ For Route~B, automated TacVerse reference frames are static maximum-aperture \em
 Probe hyperparameters (learning rate, epochs, $k$ for $k$-NN) are selected exclusively on the 5\% episode-level validation split (seed 42).
 Formal benchmark runs use at least 3 probe seeds and episode-grouped bootstrap resampling to compute 95\% confidence intervals, alongside paired permutation tests on identical evaluation samples.
 All reports record valid sample counts, bad sample counts, and explicit \texttt{null} entries for undefined metrics (e.g., contact MAE on non-contact frames is never zero-filled).
+
+\section{Extended Tactile Corpus Inventory and Audit}
+\label{app:inventory}
+Beyond the six primary unified corpora in Table~\ref{tab:dataset_stats}, we audited and staged a broader pool of tactile and manipulation datasets for downstream L1b physical force verification, L2 cross-embodiment/cross-sensor transfer, and future human-to-robot pre-training (Table~\ref{tab:extended_inventory}).
+
+\begin{table*}[t]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lllp{6.8cm}}
+\toprule
+\textbf{Group / Role} & \textbf{Datasets (Downloaded)} & \textbf{Scale / Verified Counts} & \textbf{Tactile Signal \& Audit Notes} \\
+\midrule
+\multirow{2}{*}{\shortstack[l]{L1b Force /\\Wrench Pool}} & \texttt{digit-force-estimation}, \texttt{gelsight-force-estimation} & 91 files (\texttt{gelsight}); full (\texttt{digit}) & Single-sensor ATI Nano17 indentation with calibrated 6-DoF force ground truth. \\
+ & \texttt{FEATS}, \texttt{touch-ex}, \texttt{pair\_touch\_13m}, \texttt{sps\_part\_a/b\_force} & \texttt{touch-ex}: 1,056 ep / 140,400 fr; \texttt{sps\_force}: 400 ep / 309,088 fr & FEA force fields (\texttt{FEATS}), FSR voltage/N (\texttt{touch-ex}), multi-sensor force (\texttt{pair\_touch\_13m}), and bimanual pressure arrays (\texttt{unit\_pa=10}). \\
+\midrule
+\multirow{2}{*}{\shortstack[l]{L2 Gripper /\\\texttt{StandardPad}}} & \texttt{RMtac}, \texttt{hapticwam-teleop-raw}, \texttt{DM-DataClaw} (58 leaves), \texttt{TacRich-Manip}, \texttt{taf-dataset}, \texttt{VitaSet}, \texttt{deform360} & \texttt{RMtac}: 343 ep / 169k fr; \texttt{DataClaw} clean subset: 32,548 ep / 12.22M fr & Validated 7/7 through \texttt{StandardPad} trend UV pipeline; \texttt{DataClaw} restricted to 58 leaves passing strict ID/file-integrity audit. \\
+ & \texttt{OpenNeoData}, \texttt{OmniVitac}, \texttt{FreeTacMan}, \texttt{exUMI}, \texttt{eyeglasses\_grasp\_250episode}, \texttt{FuSe}, \texttt{TacDuo}, \texttt{TacQuad}, \texttt{FoundationTactile}, \texttt{VidTouch}, \texttt{DreamTac}, \texttt{HapTile}, etc. & \texttt{OpenNeoData}: 228,315 ep / 540.2M fr; \texttt{eyeglasses}: 250 ep / 112k fr; \texttt{DreamTac}: 703 ep; \texttt{HapTile}: 1,699 ep & Additional parallel-gripper / UMI visuo-tactile corpora staged for cross-source and cross-sensor evaluation. \\
+\midrule
+\multirow{2}{*}{\shortstack[l]{Dexterous (Other)\\\& Benchtop}} & \texttt{DexTacWAM} (7 repos), \texttt{sparsh-skin-dataset}, \texttt{wirefishing-m}, \texttt{ego\_2\_tianji} & \texttt{DexTacWAM}: 1,083 ep / 655,562 fr (Sharpa); \texttt{wirefishing}: 14 ep & Non-primary dexterous hands (Sharpa RHS, Allegro, ZYHand) for cross-embodiment transfer. \\
+ & \texttt{touch-slide}, \texttt{React}, \texttt{GelSLAM\_dataset}, \texttt{MLLM-Fabric}, \texttt{Language\_Tactile}, \texttt{sparsh-x-dataset}, \texttt{Gelsight-Welds}, \texttt{vibrosense} & Full archives verified on disk & Single-sensor, material, or benchtop interaction corpora without robot-arm embodiments. \\
+\midrule
+\shortstack[l]{Human / Glove\\(Future Transfer)} & \texttt{PsiBotAI/SynData} (\texttt{glove-with-tactile}), \texttt{Xspark-HumanTouch}, \texttt{Daimon-Infinity} (\texttt{DataDex}/\texttt{TacExo}), \texttt{PalmDex}, \texttt{LET-Dex-Dataset}, \texttt{EgoTactile}, \texttt{FusionX}, \texttt{ego-tactile-manipulation} & \texttt{SynData} tactile: 36,780 clips / 5.24M fr; \texttt{Xspark}: 17,608 ep / 28.67M fr; \texttt{DataDex/TacExo}: 11,315 ep / 5.04M fr; \texttt{PalmDex}: 2,849 ep / 1.80M fr & Human hand pose + tactile gloves/exoskeletons; retained for future human-to-robot representation alignment rather than robot-embodiment probing. \\
+\midrule
+\shortstack[l]{Audit Exclusions} & \texttt{10Kh-RealOmin-OpenData}, \texttt{AgiBotWorld-Beta}, \texttt{LET-Base-Dataset}, \texttt{HRDexDB} (\texttt{human}/\texttt{robotiq}/\texttt{allegro}/\texttt{inspire}), \texttt{TouchScale}, \texttt{CAWM} & --- & Excluded due to verified absence of tactile/force topics (\texttt{10Kh}, \texttt{AgiBot} empty wrench, \texttt{LET-Base}, \texttt{HRDexDB}) or upstream gated/missing-kinematics blocks (\texttt{TouchScale}, \texttt{CAWM}). \\
+\bottomrule
+\end{tabular}%
+}
+\caption{Extended corpus inventory and audit disposition across downloaded datasets. Only verified counts and audited modalities are listed.}
+\label{tab:extended_inventory}
+\end{table*}

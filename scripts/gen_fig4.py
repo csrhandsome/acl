@@ -1,0 +1,149 @@
+"""Generate Figure 4: Real L0 UV Reconstruction Comparison (replacing placeholder).
+
+Reads real exported float32 UV arrays from paper_vis_exports/group1_l0_qual/ and
+renders a 3-row x 5-col comparison (SharpaDex, FTP-1, TacVerse x GT, HY-X-Touch
+CNN-XL, HY-X-Touch CNN-M, Sharpa CNN-Large, HY-X-Touch ViT-M).
+
+User Design Notes:
+  - Per-row linear inferno colormap normalized to each row's GT peak (with explicit
+    per-row colorbar showing exact [0, vmax] range) so sparse/low-intensity contacts
+    in FTP-1 (0.14) and TacVerse (0.27) remain crisp without nonlinear distortion.
+  - Annotates exact MAE and max values inside each tile to expose Sharpa CNN-Large's
+    input-invariant template collapse (max=0.135 across all 3 inputs) and ViT-M's
+    zero-output collapse (max=0.000).
+  - No PDF generation per repo rules (PNG + SVG only).
+
+Usage:
+    /Users/three/.local/share/cs-paper-figure/venv/bin/python scripts/gen_fig4.py
+"""
+import json
+import os
+import sys
+
+import numpy as np
+import matplotlib.pyplot as plt
+
+SKILL_SCRIPTS = "/Users/three/.claude/plugins/marketplaces/cs-paper-figure-skill/skills/cs-paper-figure/scripts"
+sys.path.insert(0, SKILL_SCRIPTS)
+from paperkit import Canvas  # noqa: E402
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+EXPORT_DIR = os.path.join(ROOT, "assets", "fig4")
+
+W, H = 156.0, 84.0
+C_INK = "#0F172A"
+C_MUTED = "#64748B"
+C_BORDER = "#CBD5E1"
+
+SZ_HEAD = 7.4
+SZ_BODY = 6.3
+SZ_SUB = 5.4
+
+ROWS = [
+    ("A_SharpaDex", "SharpaDex\n(5-finger, L)", 1.00),
+    ("B_FTP1", "FTP-1\n(3-finger, L)", 0.14),
+    ("C_TacVerse", "TacVerse\n(2-pad, R)", 0.27),
+]
+
+COLS = [
+    ("gt", "Ground Truth"),
+    ("hyx_cnn_xl", "HY-X-Touch\nCNN-XL"),
+    ("hyx_cnn_m", "HY-X-Touch\nCNN-M"),
+    ("sharpa_cnn_large", "Sharpa CNN\nLarge (512d)"),
+    ("hyx_vit_m", "HY-X-Touch\nViT-M"),
+]
+
+
+def _fmt_mae(v):
+    if v == 0.0:
+        return "MAE 0"
+    if v < 1e-3:
+        return f"MAE {v:.1e}".replace("e-0", "e-")
+    return f"MAE {v:.3f}"
+
+
+def draw():
+    with open(os.path.join(EXPORT_DIR, "manifest.json")) as f:
+        manifest = json.load(f)
+    stats = {}
+    for e in manifest["entries"]:
+        if e["group"] == "group1_l0_qual":
+            key = (e["sample"], e["file"].split("/")[-1].replace(".npy", ""))
+            stats[key] = e
+
+    cv = Canvas(W, H, family="serif", size=SZ_BODY)
+
+    # Layout grid in mm
+    x_left = 20.5
+    tile = 23.0
+    gap_x = 2.0
+    gap_y = 2.4
+    y_top = H - 10.5
+
+    # Column headers
+    for c_idx, (_, col_title) in enumerate(COLS):
+        cx = x_left + c_idx * (tile + gap_x) + tile / 2.0
+        cv.text(cx, H - 5.2, col_title, size=SZ_BODY, weight="bold", color=C_INK, ha="center", va="center", linespacing=1.05)
+
+    cmap = plt.get_cmap("inferno")
+
+    for r_idx, (sample_dir, row_label, vmax) in enumerate(ROWS):
+        y0 = y_top - (r_idx + 1) * tile - r_idx * gap_y
+        cv.text(x_left - 2.0, y0 + tile / 2.0, row_label, size=SZ_BODY, weight="bold", color=C_INK, ha="right", va="center", linespacing=1.1)
+
+        for c_idx, (model_key, _) in enumerate(COLS):
+            x0 = x_left + c_idx * (tile + gap_x)
+            arr = np.load(os.path.join(EXPORT_DIR, "group1_l0_qual", sample_dir, f"{model_key}.npy"))
+            norm = np.clip(arr / vmax, 0.0, 1.0)
+            cv.ax.imshow(norm, extent=(x0, x0 + tile, y0, y0 + tile), cmap=cmap, vmin=0.0, vmax=1.0,
+                         interpolation="nearest", aspect="equal", zorder=3)
+
+            # Subtle border
+            from matplotlib.patches import Rectangle
+            ec = "#1D4ED8" if model_key == "hyx_cnn_xl" else C_BORDER
+            lw = 0.85 if model_key == "hyx_cnn_xl" else 0.55
+            cv.ax.add_patch(Rectangle((x0, y0), tile, tile, fc="none", ec=ec, lw=lw, zorder=5))
+
+            # Quantitative overlay (compact white text in bottom-left/top-right)
+            st = stats[(sample_dir, model_key)]
+            if model_key == "gt":
+                lbl = f"max {st['max']:.2f}"
+            elif model_key == "hyx_vit_m":
+                lbl = "max 0.000\n(zero collapse)"
+            elif model_key == "sharpa_cnn_large":
+                lbl = f"max {st['max']:.3f}\n{_fmt_mae(st['mae'])}"
+            else:
+                lbl = f"max {st['max']:.2f}\n{_fmt_mae(st['mae'])}"
+
+            cv.text(x0 + 1.0, y0 + 1.0, lbl, size=SZ_SUB - 0.3, color="#F8FAFC", ha="left", va="bottom",
+                    linespacing=1.05, z=8,
+                    bbox=dict(fc="#0F172A", alpha=0.65, ec="none", pad=0.4))
+
+        # Per-row vertical colorbar on the right
+        cb_x = x_left + len(COLS) * (tile + gap_x) + 0.5
+        cb_w = 2.4
+        grad = np.linspace(1.0, 0.0, 128)[:, None]
+        cv.ax.imshow(grad, extent=(cb_x, cb_x + cb_w, y0, y0 + tile), cmap=cmap, aspect="auto", zorder=3)
+        cv.ax.add_patch(Rectangle((cb_x, y0), cb_w, tile, fc="none", ec=C_BORDER, lw=0.45, zorder=5))
+        cv.text(cb_x + cb_w + 1.0, y0 + tile - 0.5, f"{vmax:.2f}", size=SZ_SUB, color=C_MUTED, ha="left", va="top")
+        cv.text(cb_x + cb_w + 1.0, y0 + 0.5, "0", size=SZ_SUB, color=C_MUTED, ha="left", va="bottom")
+
+    cv.ax.set_xlim(0, W)
+    cv.ax.set_ylim(0, H)
+
+    ov = cv.overlaps()
+    tov = cv.text_overlaps()
+    wc = cv.wire_crossings()
+    print(f"[fig4] overlaps={len(ov)}, text_overlaps={len(tov)}, wire_crossings={len(wc)}")
+    if tov:
+        print("  tov:", tov)
+    assert not ov and not tov and not wc
+
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    out_stem = os.path.join(root, "img", "fig4_l0_qualitative_v2")
+    cv.save(out_stem, formats=("svg", "png"))
+    print(f"Saved: {out_stem}.png, {out_stem}.svg")
+
+
+if __name__ == "__main__":
+    draw()

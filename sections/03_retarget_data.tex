@@ -19,34 +19,34 @@ Because articulated dexterous hands and two-finger parallel grippers differ in k
 \begin{figure*}[t]
     \centering
     \includegraphics[width=0.95\textwidth]{img/fig2_retarget_pipeline_v2.png}
-    \caption{Dual-route cross-embodiment retargeting under a unified four-stage structure. Both routes share the same macro-stages---(1)~Input \& Prep, (2)~MANO Alignment, (3)~Surface Projection, and (4)~Fixed-Scale UV Export---while adapting to embodiment geometry. \textbf{Route~A} maps 22-DoF Sharpa dexterous hands via URDF FK and luminance preprocessing, dynamic warm-started inverse bone-vector fitting with 11-anchor Umeyama seating, distal-phalanx local-frame cKDTree projection, and official UV rasterization with lookup-table recovery. \textbf{Route~B} maps parallel grippers via depth verification and flip-only alignment, static thumb/index pad assignment on a fixed 778-vertex MANO container, barycentric-to-UV texel averaging with \texttt{NaN}-preserving merge, and fixed-range proxy encoding with explicit validity masking (with \texttt{StandardPad} as a fallback for uncalibrated gripper corpora). Both routes converge into unified $128\times 256$ bimanual UV streams under our three-part data contract.}
+    \caption{Dual-route cross-embodiment retargeting under a unified four-stage structure: (1)~Input \& Prep, (2)~MANO Alignment, (3)~Surface Projection, and (4)~Fixed-Scale UV Export. \textbf{Route~A} maps 22-DoF articulated dexterous hands via URDF FK, regularized bone-vector fitting, and distal-frame projection; \textbf{Route~B} maps parallel grippers via static thumb/index barycentric lookup and \texttt{NaN}-preserving merge (or \texttt{StandardPad} fallback). Both converge to $128\times 256$ bimanual UV streams under our data contract.}
     \label{fig:retarget_pipeline}
 \end{figure*}
 
 \paragraph{Route A: Articulated Dexterous Hands.}
-For 22-DoF Sharpa dexterous hands equipped with fingertip deformation arrays, we perform dynamic per-frame kinematic retargeting (without neural training) followed by local-frame tactile projection:
+For 22-DoF Sharpa dexterous hands equipped with fingertip deformation arrays, we perform dynamic per-frame kinematic retargeting followed by local-frame projection (implementation constants in Appendix~\ref{app:retarget}):
 \begin{enumerate}[leftmargin=*,nosep]
-    \item \textbf{Input \& Prep (URDF FK \& Tactile Luma):} Because Sharpa's 22 joint angles and MANO's 45-DoF axis-angle rotations differ in joint count, axes, and link lengths, we evaluate the robot URDF via Pinocchio (writing joint states by joint name) to extract 21 MediaPipe-ordered, wrist-centered 3D keypoints $P^{\text{Sharpa}} \in \mathbb{R}^{21 \times 3}$ and 16 unit bone-direction targets $\{\hat{u}^{\text{Sharpa}}_k\}_{k=1}^{16}$. In parallel, observed fingertip tactile streams are converted to luminance and area-downsampled to $240\times 240$; missing finger channels are skipped without fabrication.
-    \item \textbf{MANO Alignment (Dynamic Pose Fit \& Umeyama):} We optimize MANO global axis-angle rotation $r \in \mathbb{R}^3$ and 15-DoF PCA latent pose $z \in \mathbb{R}^{15}$ (using a flat-hand mean and $X$-axis mirroring for left hands) via regularized nonlinear least squares:
+    \item \textbf{Input \& Prep:} We evaluate the robot URDF via Pinocchio to extract 21 wrist-centered 3D keypoints $P^{\text{Sharpa}} \in \mathbb{R}^{21 \times 3}$ and 16 unit bone-direction targets $\{\hat{u}^{\text{Sharpa}}_k\}_{k=1}^{16}$, while downsampling observed fingertip tactile luminance streams without fabricating missing channels.
+    \item \textbf{MANO Alignment:} We optimize MANO global axis-angle rotation $r \in \mathbb{R}^3$ and 15-DoF PCA latent pose $z \in \mathbb{R}^{15}$ via warm-started regularized nonlinear least squares:
     \begin{equation}
         \min_{r, z} \sum_{k=1}^{16} \| \hat{u}^{\text{MANO}}_k(r, z) - \hat{u}^{\text{Sharpa}}_k(q) \|_2^2 + \lambda \|z\|_2^2,
     \end{equation}
-    where $\lambda = 0.08^2$ and each frame is warm-started from the preceding solution $x_{t-1}$. Matching unit bone directions avoids bone-length mismatch artifacts. A closed-form Umeyama similarity transform $(s, R, t)$ \citep{umeyama1991least} fitted on 11 anchor keypoints (wrist, 5 finger roots, and 5 fingertips) then seats all 778 MANO vertices and 16 joints onto $P^{\text{Sharpa}}$.
-    \item \textbf{Surface Projection (Distal-Frame cKDTree):} For each observed finger, we construct a finger-local orthonormal frame anchored at the distal fingertip and scaled by distal bone length, reducing sensitivity to global hand motion. MANO distal vertices (skinning weight $>0.2$) are queried against the manufacturer's $240\times 240\times 3$ sensor point cloud via a KD-tree ($j^* = \arg\min_j \|v^{\text{MANO}}_i - p^{\text{sensor}}_j\|_2$). Only vertices within a $6.5$~mm radius receive luminance values (closer fingers take precedence on overlap), scaled under a fixed saturation map $c = \mathrm{clip}(v/180, 0, 1)$.
-    \item \textbf{Fixed-Scale UV Export (Official UV \& LUT):} Vertex intensities are averaged per triangular face (with reversed face winding for left hands) and rasterized onto the official $1024\times 1024$ MANO UV atlas using a cached, pose-invariant face-ID map with 1-pixel seam dilation. The atlas is nearest-neighbor downsampled to $128\times 128$ and inverted through a fixed lookup table back to canonical \texttt{uint8} contact-proxy maps alongside pose metadata and solver diagnostics.
+    where $\lambda = 0.08^2$. Matching unit bone directions avoids link-length mismatch; an 11-anchor Umeyama similarity transform $(s, R, t)$ \citep{umeyama1991least} then seats all 778 MANO vertices onto $P^{\text{Sharpa}}$.
+    \item \textbf{Surface Projection:} Within each observed distal-phalanx orthonormal frame, MANO distal vertices are queried against the sensor point cloud via a KD-tree within a $6.5$~mm acceptance radius (nearest-finger precedence) and scaled by a fixed saturation map.
+    \item \textbf{Fixed-Scale UV Export:} Vertex intensities are face-averaged, rasterized onto the official MANO UV atlas with seam dilation, downsampled to $128\times 128$, and exported as canonical \texttt{uint8} maps alongside solver diagnostics.
 \end{enumerate}
 
 \paragraph{Route B: Two-Finger Parallel Grippers.}
-Unlike articulated hands, two-finger parallel grippers lack human-like finger DoFs. Following the same four-stage structure, Route~B replaces dynamic pose fitting and 3D nearest-neighbor search with a static MANO container and direct barycentric texel projection:
+Because parallel grippers lack articulated finger DoFs, Route~B replaces dynamic pose fitting with a static MANO container and precomputed barycentric projection:
 \begin{enumerate}[leftmargin=*,nosep]
-    \item \textbf{Input \& Prep (Depth Verification \& Flip Align):} Per-pad \texttt{float32} depth maps (reconstructed upstream from visuo-tactile RGB streams using temporally stable maximum-aperture no-contact reference windows) are verified against calibrated reference channels and optionally aligned via flip-only orientation transforms (\texttt{flip\_x}, \texttt{flip\_y}, or \texttt{rotate180}, without rescaling) when reusing left-hand calibrations.
-    \item \textbf{MANO Alignment (Static 778-Vertex Container):} Rather than fitting per-frame hand poses, we treat the canonical 778-vertex MANO mesh as a \emph{fixed tactile container}, assigning the left gripper pad to the MANO thumb pad and the right pad to the MANO index pad while leaving the middle, ring, little fingers, and palm explicitly unobserved. Offline geometric calibration stores each valid sensor pixel's MANO face ID and barycentric weights $(b_0, b_1, b_2)$ ($\sum_i b_i = 1$) in a verified lookup table (\texttt{fixed\_mapping.h5}, $<1$~mm surface fit and $<10^{-8}$ vertex-reconstruction check).
-    \item \textbf{Surface Projection (Barycentric UV \& \texttt{NaN} Merge):} Because each 3D mesh face shares identical barycentric weights with its 2D UV triangle ($P_{\text{UV}} = \sum_{i=0}^2 b_i\,\mathrm{UV}_i$), valid pixels are pre-mapped directly to $128\times 128$ official UV texel indices with zero per-frame 3D recomputation. Colliding finite depth samples within each finger are averaged per UV texel, and thumb and index rasters are merged with equal weight while preserving every unobserved texel strictly as \texttt{NaN} rather than zero-filling.
-    \item \textbf{Fixed-Scale UV Export (Fixed Encode \& Valid Mask):} Finite texels are encoded as \texttt{uint8} contact proxies under a fixed global depth range $c = \mathrm{round}(255\cdot\mathrm{clip}((d - 0.001)/(0.4 - 0.001), 0, 1))$ (with optional \texttt{uint16} depth export over $[-0.001, 0.4]$, reserving $0$ for unknown), paired with an explicit binary observation validity mask (\texttt{valid.png}) separating observed-zero pads from uninstrumented regions.
+    \item \textbf{Input \& Prep:} Upstream \texttt{float32} depth maps (reconstructed from visuo-tactile RGB via stable max-aperture references) are channel-verified and optionally flip-aligned when reusing left-hand calibrations.
+    \item \textbf{MANO Alignment:} We treat the canonical 778-vertex MANO mesh as a fixed tactile container, assigning the two gripper pads to the MANO thumb and index pads while leaving all other regions explicitly unobserved via a verified pixel-to-face barycentric table (\texttt{fixed\_mapping.h5}).
+    \item \textbf{Surface Projection:} Using shared 3D/UV barycentric weights ($P_{\text{UV}} = \sum_{i=0}^2 b_i\,\mathrm{UV}_i$), valid pixels map directly to $128\times 128$ UV texels with per-texel averaging and strict \texttt{NaN} preservation for unobserved regions.
+    \item \textbf{Fixed-Scale UV Export:} Finite texels are encoded under a fixed global depth range $[0.001, 0.4]$ alongside an explicit binary validity mask (\texttt{valid.png}) separating observed-zero pads from uninstrumented regions.
 \end{enumerate}
 
-\paragraph{Extension to Uncalibrated Grippers (\texttt{StandardPad}).}
-For parallel-gripper corpora lacking offline pixel-to-mesh geometric calibration, \bench{} provides a fallback \texttt{StandardPad} mode that projects rectangular taxel, depth, or pressure matrices onto the canonical thumb and index UV footprints using training-frozen per-texel median baselines and 99th-percentile scales (zero-centered for signed shear). This preserves spatial and temporal trend structure---onset, load evolution, contact migration, and inter-pad correlation---without assuming metric surface correspondence.
+\paragraph{Uncalibrated Fallback (\texttt{StandardPad}).}
+For gripper corpora lacking pixel-to-mesh calibration, \texttt{StandardPad} projects rectangular tactile arrays onto the canonical thumb and index UV footprints using training-frozen per-texel medians and 99th-percentile scales (Appendix~\ref{app:retarget}), preserving temporal trend structure without assuming metric surface correspondence.
 
 \subsection{Unified Six-Source Corpus and Audit}
 \label{sec:dataset_stats}
@@ -69,16 +69,16 @@ All unified streams undergo automated contract auditing for schema compliance, f
 \toprule
 \textbf{Source Corpus} & \textbf{Embodiment} & \textbf{Signal Type} & \textbf{Coverage} & \textbf{Valid Mask} & \textbf{\# Episodes} & \textbf{\# Frames} \\
 \midrule
-SharpaDex & Dexterous Hand & Intensity proxy & 5 fingers & Planned & \tbd & \tbd \\
-T-Rex & Dexterous Hand & Intensity proxy & 5 fingers & Planned & \tbd & \tbd \\
-RoCo Assembly & Dexterous Hand & Intensity proxy & 5 fingers & Planned & \tbd & \tbd \\
-Origami & Dexterous Hand & Intensity proxy & 5 fingers & Planned & \tbd & \tbd \\
-FTP-1 & Dexterous Hand & Intensity proxy & 3 fingers (T/I/M) & Planned & \tbd & \tbd \\
-TacVerse & Parallel Gripper & Depth proxy & 2 pads (T/I) & \checkmark & \tbd & \tbd \\
+SharpaDex & Dexterous Hand & Intensity proxy & 5 fingers & Planned & 28,993 & 32,396,172 \\
+T-Rex & Dexterous Hand & Intensity proxy & 5 fingers & Planned & 5,464 & 5,473,459 \\
+RoCo Assembly & Dexterous Hand & Intensity proxy & 5 fingers & Planned & 3,224 & 11,482,834 \\
+Origami & Dexterous Hand & Intensity proxy & 5 fingers & Planned & 1,845 & 10,950,437 \\
+FTP-1 & Dexterous Hand & Intensity proxy & 3 fingers (T/I/M) & Planned & 9,328 & 7,901,007 \\
+TacVerse & Parallel Gripper & Depth proxy & 2 pads (T/I) & \checkmark & 17,690 & 39,977,972 \\
 \midrule
-\textbf{Total (Unified)} & \textbf{Dexterous + Gripper} & \textbf{2 Proxy Types} & \textbf{2--5 Fingers} & \textbf{Partial} & \tbd & \tbd \\
+\textbf{Total (Unified)} & \textbf{Dexterous + Gripper} & \textbf{2 Proxy Types} & \textbf{2--5 Fingers} & \textbf{Partial} & \textbf{66,544} & \textbf{108,181,881} \\
 \bottomrule
 \end{tabular}
-\caption{Summary of the six tactile corpora unified into the canonical $128\times 256$ (30~FPS) MANO UV format. Raw corpus identifiers and audit details are listed in Appendix~\ref{app:audit}; exact episode and frame counts will be populated upon completion of the six-source manifest.}
+\caption{Summary of the six tactile corpora unified into the canonical $128\times 256$ (30~FPS) MANO UV format (total 1,001.68~h at 30~FPS). Raw corpus identifiers and audit details are listed in Appendix~\ref{app:audit}; Origami counts reflect the 131 valid-input seasons (1,813 existing UV episodes plus 32 recovered episodes, excluding 146 incomplete episodes).}
 \label{tab:dataset_stats}
 \end{table*}

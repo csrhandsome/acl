@@ -4,15 +4,10 @@
 \subsection{Evaluation Hierarchy}
 \label{sec:taxonomy}
 \bench{} evaluates \emph{frozen} tactile encoder latents rather than comparing heterogeneous pre-training losses.
-We organize the benchmark into a three-tier hierarchy (Table~\ref{tab:task_matrix}):
-\begin{itemize}[leftmargin=*,nosep]
-    \item \textbf{L0 (Information Retention):} Measures how accurately a frozen latent preserves spatial contact geometry and intensity trends. Alongside diagnostic native-decoder reconstruction (\texttt{L0.1}), primary cross-model comparison uses a \emph{unified low-capacity probe decoder} (\texttt{L0.2}) reporting contact/non-contact MAE, Dice, IoU, load relative error, and peak error.
-    \item \textbf{L1 (Frozen Readability):} Decouples readout into three sub-tiers:
-    \texttt{L1a} \emph{Contact Proxies} (regional intensity load, valid-region contact area, surface contact center, and multi-finger contact pattern);
-    \texttt{L1b} \emph{Calibrated Physical Force/Wrench} (per-finger normal/tangential force $F_n, F_t$, 6-axis wrench, and resultant force, gated on verified external labels); and
-    \texttt{L1c} \emph{Temporal Dynamics} (future $k$-frame change $\Delta F$, contact onset/offset events, 5-stage contact phase, and verified slip).
-    \item \textbf{L2 (Generalization and Robustness):} Evaluates frozen transfer under held-out in-source splits (\texttt{L2.in}), cross-source transfer (\texttt{L2.src}), cross-embodiment dexterous$\leftrightarrow$gripper transfer (\texttt{L2.emb}), cross-quantity transfer (\texttt{L2.qty}: zero-shot ranking/classification plus target-calibrated regression), and input perturbations (\texttt{L2.rob}: occlusion, additive noise, downsampling, and frame drop).
-\end{itemize}
+We organize the benchmark into a three-tier hierarchy (summarized in Table~\ref{tab:task_matrix}):
+\textbf{L0 (Information Retention)} evaluates spatial contact and intensity preservation via native-decoder diagnostics (\texttt{L0.1}) and a shared low-capacity probe decoder (\texttt{L0.2});
+\textbf{L1 (Frozen Readability)} decouples readout into uncalibrated contact proxies (\texttt{L1a}), externally verified physical force/wrench (\texttt{L1b}), and 16-frame temporal dynamics (\texttt{L1c}); and
+\textbf{L2 (Generalization and Robustness)} measures frozen transfer across splits (\texttt{L2.in}), corpora (\texttt{L2.src}), embodiments (\texttt{L2.emb}), physical quantities (\texttt{L2.qty}), and input perturbations (\texttt{L2.rob}).
 
 \begin{table*}[t]
 \centering
@@ -70,7 +65,7 @@ Each probe is trained across at least 3 seeds; we report episode-grouped 95\% bo
 To validate \bench{} and provide strong baselines trained directly on our unified MANO UV corpus, we evaluate four model groups:
 \begin{itemize}[leftmargin=*,nosep]
     \item \textbf{Non-Learned \& Random Baselines:} Downsampled raw pixels ($16\times 16$ per hand), train-fitted PCA (32-dim), and a fixed-seed random CNN (64-dim).
-    \item \textbf{Pixel-Reconstruction Encoders (\texttt{Recon}):} ConvNeXtV2-style CNN \citep{woo2023convnext} and ViT \citep{dosovitskiy2021image} encoders across four scales (\texttt{tiny}--\texttt{large}), trained on bimanual $128\times 256$ UV maps with a 512-dim global latent bottleneck.
+    \item \textbf{Pixel-Reconstruction Encoders (\texttt{Sharpa CNN} / \texttt{Recon-ViT}):} ConvNeXtV2-style \texttt{Sharpa CNN} \citep{woo2023convnext} and \texttt{Recon-ViT} \citep{dosovitskiy2021image} encoders across four scales (\texttt{tiny}--\texttt{large}), trained on bimanual $128\times 256$ UV maps with a 512-dim global latent bottleneck.
     \item \textbf{Latent-Prediction Encoders (\texttt{JEPA}):} Four ViT scales across four recipes (\{\texttt{1f}, \texttt{video}\} $\times$ \{\texttt{EMA}, \texttt{SIGReg}\}), outputting coverage-weighted backbone features (teacher backbone for EMA; online backbone for SIGReg, excluding the training projector).
-    \item \textbf{External Baselines:} Via a generic adapter interface, \bench{} supports external tactile encoders (e.g., HY-X-Touch-fast, SharpaWave, AnyTouch2, and Sparsh), enforcing latent-only reconstruction and disclosing any pre-training data overlap.
+    \item \textbf{External \& Spatial-Latent Baselines:} Via a generic adapter interface, \bench{} benchmarks \texttt{HY-X-Touch} (\texttt{CNN} and \texttt{ViT} variants with 2D spatial latents), \texttt{LingBot-Touch} \citep{han2026lingbottouch}, \texttt{AnyTouch2} \citep{feng2025anytouch}, and \texttt{Sparsh} \citep{higuera2024sparsh}, enforcing latent-only reconstruction and disclosing any pre-training data overlap.
 \end{itemize}
