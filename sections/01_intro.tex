@@ -5,29 +5,26 @@ Rich tactile feedback is indispensable for dexterous manipulation, enabling robo
 Despite rapid progress in tactile hardware and self-supervised tactile encoders \citep{higuera2024sparsh,feng2025anytouch}, building general-purpose tactile representations remains bottlenecked by two structural barriers.
 
 First, \textbf{cross-embodiment and cross-sensor heterogeneity} fractures tactile data into incompatible silos.
-Articulated dexterous hands (e.g., multi-fingered hands with fingertip deformation arrays) and two-finger parallel grippers (e.g., visuo-tactile elastomer cameras) differ substantially in kinematics, sensor geometry, physical measurement modalities, and spatial coverage.
-Pooling raw tactile signals across embodiments is infeasible without a shared anatomical coordinate system, while naive per-frame normalization destroys relative contact-intensity trends and conflates unobserved sensor regions with zero contact.
+Articulated dexterous hands (multi-fingered fingertip deformation arrays) and two-finger parallel grippers (visuo-tactile elastomer cameras) differ substantially in kinematics, sensor geometry, modalities, and spatial coverage.
+Pooling raw signals across embodiments is infeasible without a shared anatomical coordinate system, while naive per-frame normalization destroys contact-intensity trends and conflates unobserved regions with zero contact.
 
 Second, \textbf{existing evaluation protocols lack diagnostic comparability}.
-Prior work frequently compares tactile encoders through their own pre-training objectives, native decoders of unequal capacity, or end-to-end downstream fine-tuning.
-Such protocols conflate representation quality with decoder or policy capacity and leave three fundamental questions about a \emph{frozen} tactile representation unanswered:
-(1) \emph{Information retention}: how faithfully does the latent preserve contact geometry and intensity trends?
-(2) \emph{Frozen readability}: how easily can contact proxies, physical forces, and temporal dynamics be decoded by standardized low-capacity probes?
-(3) \emph{Generalization}: does this readability hold across data sources, embodiments, physical quantities, and input perturbations?
+Prior work often compares encoders via pre-training losses, unequal native decoders, or end-to-end policy fine-tuning, conflating representation quality with decoder or policy capacity and leaving three questions about a \emph{frozen} representation unanswered:
+(1)~\emph{Information retention}: how faithfully does the latent preserve contact geometry and intensity trends?
+(2)~\emph{Frozen readability}: how easily can contact proxies, physical forces, and temporal dynamics be decoded by standardized low-capacity probes?
+(3)~\emph{Generalization}: does readability hold across sources, embodiments, quantities, and perturbations?
 
 \begin{figure*}[t]
     \centering
-    \includegraphics[width=0.95\textwidth]{img/fig1_overview_v2.png}
-    \caption{Overview of \bench{}. Heterogeneous tactile streams from articulated dexterous hands and two-finger parallel grippers are mapped onto a canonical MANO UV hand-surface atlas under a fixed-scale, validity-aware data contract, enabling standardized L0--L2 probing of frozen tactile encoders.}
+    \includegraphics[width=0.90\textwidth]{img/fig1_overview_v2.png}
+    \caption{Overview of \bench{}. Heterogeneous tactile streams from articulated dexterous hands and parallel grippers are mapped onto a canonical MANO UV atlas under a fixed-scale, validity-aware data contract for standardized L0--L2 frozen probing.}
     \label{fig:overview}
 \end{figure*}
 
-To address these barriers, we introduce \bench{} (Figure~\ref{fig:overview}), a unified cross-embodiment tactile dataset and frozen representation benchmark.
-By projecting both articulated dexterous hands and parallel grippers onto a shared MANO UV surface \citep{romero2017embodied} under a fixed-scale, validity-aware data contract, \bench{} decouples tactile representation learning from embodiment-specific sensor formats and enables fair, apples-to-apples probing of frozen encoders.
-
+To address these barriers, we introduce \bench{} (Figure~\ref{fig:overview}), a cross-embodiment tactile dataset and frozen representation benchmark built on a canonical MANO UV surface \citep{romero2017embodied}.
 Our contributions are threefold:
 \begin{itemize}[leftmargin=*,nosep]
-    \item \textbf{Dual-Route Retargeting:} We introduce two complementary pipelines that map both articulated dexterous hands and two-finger parallel grippers onto a canonical MANO UV hand-surface atlas while preserving relative intensity trends and explicit sensor validity masks.
-    \item \textbf{Unified Multi-Source Dataset:} Under a strict fixed-scale data contract, we unify six manipulation corpora---spanning five dexterous-hand sources and one visuo-tactile gripper source---into a standardized bimanual UV video format.
-    \item \textbf{Frozen Representation Benchmark:} We establish a hierarchical L0--L2 evaluation suite with standardized low-capacity probes and episode-level splits, systematically benchmarking controlled families of pixel-reconstruction and latent-prediction tactile encoders alongside non-learned and external baselines.
+    \item \textbf{Dual-Route Retargeting:} Two complementary pipelines map articulated dexterous hands and parallel grippers onto a canonical MANO UV atlas while preserving relative intensity trends and explicit sensor validity masks.
+    \item \textbf{Unified Multi-Source Dataset:} Under a fixed-scale data contract, we unify six manipulation corpora (five dexterous-hand, one visuo-tactile gripper) into a standardized bimanual UV video format.
+    \item \textbf{Frozen Representation Benchmark:} A hierarchical L0--L2 suite with standardized low-capacity probes and episode-level splits, benchmarking controlled pixel-reconstruction and latent-prediction encoders alongside non-learned and external baselines.
 \end{itemize}

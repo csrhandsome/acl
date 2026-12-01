@@ -67,3 +67,35 @@ Beyond the six primary unified corpora in Table~\ref{tab:dataset_stats}, we audi
 \caption{Extended corpus inventory and audit disposition across downloaded datasets. Only verified counts and audited modalities are listed.}
 \label{tab:extended_inventory}
 \end{table*}
+
+\section{Additional Diagnostic Analyses}
+\label{app:diagnostics}
+Table~\ref{tab:ablations} summarizes the six controlled diagnostic axes in \bench{}, and Figure~\ref{fig:scale_probe_diag} provides the $20\times 20$ peak-contact scaling zoom and per-seed frozen probe stability diagnostics referenced in Section~\ref{sec:exp_ablations}.
+
+\begin{table}[t]
+\centering
+\small
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{llcc}
+\toprule
+\textbf{Diagnostic Axis} & \textbf{Controlled Variants} & \textbf{Pre-train Val} & \textbf{L1a.area (Val)} \\
+\midrule
+Architecture & \texttt{HY-X-Touch CNN} vs.\ \texttt{ViT} & CNN scales; ViT-M/L collapse & \tbd \\
+Objective & \texttt{Recon} vs.\ \texttt{JEPA} (EMA/SIGReg) & \tbd & \tbd \\
+Latent Form & Global 512d (\texttt{Sharpa CNN}) vs.\ 2D Spatial & $0.0130$ flat vs.\ $2.5\times 10^{-4}$ & \tbd \\
+Temporal & Single-frame vs.\ 16f Video & \tbd & \tbd \\
+Hand Context & Isolated vs.\ Bimanual & \tbd & \tbd \\
+Model Scale & \texttt{HY-X-Touch CNN} XS$\to$XL / \texttt{Sharpa} T$\to$L & $-90\%$ vs.\ flat & $\rho\approx 0.90\text{--}0.95$ (sat.) \\
+\bottomrule
+\end{tabular}%
+}
+\caption{Summary of controlled diagnostic ablation axes in \bench{}, populated with pre-training scaling and pilot \texttt{L1a.area} (\texttt{SharpaDex} val) findings.}
+\label{tab:ablations}
+\end{table}
+
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=0.96\textwidth]{img/fig6_scale_and_probe_diag.png}
+    \caption{Scale-dependent reconstruction detail and frozen probe stability diagnostics. \textbf{(a)} $20\times 20$ peak-contact crop on \texttt{SharpaDex} (ep2868 f136) for \texttt{HY-X-Touch CNN} XS$\to$XL: predictions sharpen monotonically while residual maps ($|\text{Pred}-\text{GT}|$, darker = lower error) fade as full-frame MAE drops $8.6\times$ ($1.33\times 10^{-3} \to 1.54\times 10^{-4}$). \textbf{(b--c)} \texttt{L1a.area} 1-epoch linear probe stability across seeds 0/1/2 (\texttt{SharpaDex} val, $N=101,832$): \texttt{HY-X-Touch CNN-M/XL} stay consistent across both hands, whereas \texttt{LingBot-Touch Small-16} suffers cross-seed sign flips ($\rho = +0.24, +0.60, -0.53$) and mean/scale drift ($-0.46$ to $+1.25$~pp) on the left hand.}
+    \label{fig:scale_probe_diag}
+\end{figure*}

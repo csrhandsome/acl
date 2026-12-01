@@ -1,84 +1,9 @@
 \section{Experiments}
 \label{sec:experiments}
 
-\subsection{Experimental Setup}
-\label{sec:exp_setup}
-All reference encoders are pre-trained on the unified MANO UV training split and frozen prior to offline feature extraction under the protocol in Section~\ref{sec:protocol}.
-We explicitly separate single-frame and 16-frame video input budgets, as well as isolated single-hand versus bimanual context modes.
-\emph{Note: The tables below define the formal evaluation schema; entries marked \tbd{} will be populated upon completion of six-source pre-training and held-out test evaluation.}
-
-\subsection{Main Results}
-\label{sec:exp_main}
-Table~\ref{tab:l0_retention} evaluates L0.2 unified small-decoder reconstruction (illustrated qualitatively in Figure~\ref{fig:l0_qualitative}) to measure how faithfully each frozen latent retains spatial contact geometry and intensity trends independently of native decoder capacity.
-Table~\ref{tab:l1_readability} reports L1a contact proxy readability (\texttt{load}, \texttt{area}, \texttt{center}, \texttt{pattern}) and L1c temporal dynamics (\texttt{dF}, \texttt{event}, \texttt{phase}) across projected readout, $k$-NN, and attentive probes, with verified L1b physical forces reported separately in Newtons.
-
-\begin{figure*}[t]
-    \centering
-    \includegraphics[width=0.98\textwidth]{img/fig4_l0_qualitative_v2.png}
-    \caption{Qualitative native-decoder UV reconstruction across three corpora (\texttt{SharpaDex} 5-finger left hand ep2868 f136, \texttt{FTP-1} 3-finger Sharpa left hand ep1147 f60, and \texttt{TacVerse} 2-pad right hand ep928 f280; linear \texttt{inferno} scale normalized per row to GT peak). \texttt{HY-X-Touch CNN-XL} and \texttt{CNN-M} accurately preserve localized contact peaks and geometry, whereas \texttt{Sharpa CNN-Large} (512d bottleneck) collapses to an input-invariant mean template ($\max=0.135$ across all three inputs, difference $<10^{-7}$) and \texttt{HY-X-Touch ViT-M} outputs constant zero ($\max=0.000$).}
-    \label{fig:l0_qualitative}
-\end{figure*}
-
 \begin{table*}[t]
 \centering
-\small
-\setlength{\tabcolsep}{4.5pt}
-\begin{tabular}{llcccccccc}
-\toprule
-\textbf{Model Family} & \textbf{Variant / Recipe} & \textbf{Latent} & \textbf{Input} & \textbf{Contact} & \textbf{Non-Cont.} & \textbf{IoU} & \textbf{Dice} & \textbf{Load Rel.} & \textbf{Peak} \\
- &  & \textbf{Dim} & \textbf{Mode} & \textbf{MAE $\downarrow$} & \textbf{MAE $\downarrow$} & \textbf{$\uparrow$} & \textbf{$\uparrow$} & \textbf{Err.\ $\downarrow$} & \textbf{Err.\ $\downarrow$} \\
-\midrule
-Raw Pixels & $16\times 16$ downsample & 256 & 1f-iso & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
-PCA & Train-fit linear & 32 & 1f-iso & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
-Random CNN & Fixed-seed init & 64 & 1f-iso & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
-\midrule
-\texttt{Sharpa CNN} & tiny / small / base / large & 512 & 1f-iso & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
-\texttt{Recon}-ViT & tiny / small / base / large & 512 & 1f-iso & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
-\texttt{JEPA}-ViT & 1f-EMA / 1f-SIGReg & $D_{\text{vit}}$ & 1f-iso & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
-\texttt{JEPA}-ViT & vid-EMA / vid-SIGReg & $D_{\text{vit}}$ & 16f-s2 & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
-\midrule
-External & \texttt{HY-X-Touch} / \texttt{LingBot-Touch} & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
-\bottomrule
-\end{tabular}
-\caption{L0.2 Unified Small-Decoder Reconstruction results on the held-out test set. All models share an identical low-capacity probe decoder to measure latent information retention fairly.}
-\label{tab:l0_retention}
-\end{table*}
-
-\begin{table*}[t]
-\centering
-\small
-\setlength{\tabcolsep}{4pt}
-\resizebox{\textwidth}{!}{%
-\begin{tabular}{llcccccccc}
-\toprule
-\textbf{Encoder} & \textbf{Probe} & \multicolumn{4}{c}{\textbf{L1a: Contact Proxy Readability}} & \multicolumn{3}{c}{\textbf{L1c: Temporal Dynamics}} & \textbf{L1b} \\
-\cmidrule(lr){3-6} \cmidrule(lr){7-9} \cmidrule(lr){10-10}
- &  & \textbf{Load} & \textbf{Area} & \textbf{Center} & \textbf{Pattern} & \textbf{$\Delta F$} & \textbf{Event} & \textbf{Phase} & \textbf{$F_n/F_t$} \\
- &  & ($R^2\uparrow$) & (MAE$\downarrow$) & (mm$\downarrow$) & (F1$\uparrow$) & (NRMSE$\downarrow$) & (F1$\uparrow$) & (Bal.\ Acc$\uparrow$) & (N$\downarrow$) \\
-\midrule
-Raw / PCA / Rand. & Proj / kNN & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
-\texttt{Sharpa CNN} & Proj / kNN / Attn & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
-\texttt{Recon}-ViT & Proj / kNN / Attn & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
-\texttt{JEPA} (1f) & Proj / kNN / Attn & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
-\texttt{JEPA} (video) & Proj / kNN / Attn & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
-\bottomrule
-\end{tabular}%
-}
-\caption{L1 Frozen Readability results across projected readout (Proj), $k$-NN, and attentive (Attn) probes. L1a evaluates UV contact proxy trends; L1b physical force (N) is reported only on externally verified wrench subsets.}
-\label{tab:l1_readability}
-\end{table*}
-
-\subsection{Generalization and Robustness}
-\label{sec:exp_l2}
-Table~\ref{tab:l2_generalization} evaluates L2 generalization across three transfer axes:
-(1) \emph{Cross-source} (\texttt{L2.src}) among the five dexterous-hand corpora;
-(2) \emph{Cross-embodiment and cross-quantity} (\texttt{L2.emb} / \texttt{L2.qty}) between dexterous hands (intensity proxy) and parallel grippers (depth proxy), reporting zero-shot ranking/classification, few-shot target-calibrated regression, and target upper bounds; and
-(3) \emph{Perturbation robustness} (\texttt{L2.rob}) under controlled occlusion, Gaussian noise, spatial downsampling, and frame dropout (with labels anchored to unperturbed inputs).
-Pre-training source overlap with target domains is disclosed for every transfer pair.
-
-\begin{table*}[t]
-\centering
-\small
+\footnotesize
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{lccccccc}
 \toprule
@@ -93,68 +18,47 @@ Raw / PCA / Rand. & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
 \bottomrule
 \end{tabular}%
 }
-\caption{L2 Generalization and Robustness protocol. For cross-quantity transfers (intensity proxy $\leftrightarrow$ depth proxy), zero-shot evaluation uses rank/classification metrics rather than uncalibrated gray-level errors.}
+\caption{L2 Generalization and Robustness protocol. Cross-quantity zero-shot transfer uses rank/classification metrics rather than uncalibrated gray-level errors.}
 \label{tab:l2_generalization}
 \end{table*}
 
-\subsection{Diagnostic Analysis}
-\label{sec:exp_ablations}
-To isolate architectural, latent-structure, and scaling effects under controlled budgets, we organize six diagnostic axes (Table~\ref{tab:ablations}) and report initial quantitative evidence comparing \texttt{HY-X-Touch} (\texttt{CNN} and \texttt{ViT}, 2D spatial latents), \texttt{Sharpa CNN} (512-dim global bottleneck), and \texttt{LingBot-Touch} (Figure~\ref{fig:scaling_probe} and Table~\ref{tab:pilot_area}).
-
 \begin{figure*}[t]
     \centering
-    \includegraphics[width=0.98\textwidth]{img/fig5_scaling_and_probe.png}
-    \caption{Pre-training scaling and frozen linear readout diagnostics. \textbf{(a)} Validation reconstruction loss over 20 epochs (19,540 steps, 8 GPUs; dimensionless, normalized by 255). \texttt{HY-X-Touch CNN} improves steadily, whereas \texttt{Sharpa CNN} plateaus near $0.013$ and \texttt{HY-X-Touch ViT-M/L} collapse early to a near-zero output plateau ($0.0224$). \textbf{(b)} Final \texttt{val/loss} vs.\ encoder parameters (log-log): \texttt{HY-X-Touch CNN} drops by $\approx 90\%$ from XS to XL, while \texttt{Sharpa CNN} remains flat across a $24\times$ parameter span (\texttt{HY-X-Touch ViT-XL} hit OOM at step 0). \textbf{(c)} Frozen \texttt{L1a.area} 1-epoch linear probe on \texttt{SharpaDex} val (3 probe seeds): \texttt{HY-X-Touch CNN} achieves $\rho=0.90\text{--}0.95$ across scales with negligible scaling gain beyond S, whereas \texttt{LingBot-Touch Small-16} drops to $\rho=0.09$ on the left hand.}
+    \includegraphics[width=0.84\textwidth]{img/fig5_scaling_and_probe.png}
+    \caption{Pre-training scaling and frozen probe diagnostics. \textbf{(a)} 20-epoch val loss (normalized by 255): \texttt{HY-X-Touch CNN} improves monotonically, \texttt{Sharpa CNN} plateaus at $0.013$, and \texttt{ViT-M/L} collapse to zero ($0.0224$). \textbf{(b)} Final loss vs.\ params: \texttt{HY-X-Touch CNN} drops $\approx 90\%$ (XS$\to$XL), \texttt{Sharpa CNN} stays flat ($24\times$ span; \texttt{ViT-XL} OOM). \textbf{(c)} \texttt{L1a.area} 1-epoch linear probe (\texttt{SharpaDex} val, 3 seeds): \texttt{HY-X-Touch CNN} saturates ($\rho=0.90\text{--}0.95$), while \texttt{LingBot-Touch} drops to $\rho=0.09$ on the left hand.}
     \label{fig:scaling_probe}
 \end{figure*}
 
+\subsection{Experimental Setup}
+\label{sec:exp_setup}
+All reference encoders are pre-trained on the unified MANO UV training split and frozen prior to offline feature extraction under the protocol in Section~\ref{sec:protocol}.
+We explicitly separate single-frame and 16-frame video input budgets, as well as isolated single-hand versus bimanual context modes.
+\emph{Note: The tables below define the formal evaluation schema; entries marked \tbd{} will be populated upon completion of six-source pre-training and held-out test evaluation.}
+
+\subsection{Main Results}
+\label{sec:exp_main}
+Table~\ref{tab:l0_retention} evaluates L0.2 unified small-decoder reconstruction (illustrated qualitatively in Figure~\ref{fig:l0_qualitative}) to measure how faithfully each frozen latent retains spatial contact geometry and intensity trends independently of native decoder capacity.
+Table~\ref{tab:l1_readability} reports L1a contact proxy readability (\texttt{load}, \texttt{area}, \texttt{center}, \texttt{pattern}) and L1c temporal dynamics (\texttt{dF}, \texttt{event}, \texttt{phase}) across projected readout, $k$-NN, and attentive probes, with verified L1b physical forces reported separately in Newtons.
+
+\subsection{Generalization and Robustness}
+\label{sec:exp_l2}
+Table~\ref{tab:l2_generalization} evaluates L2 transfer across three axes:
+(1)~\emph{Cross-source} (\texttt{L2.src}) across the five dexterous-hand corpora;
+(2)~\emph{Cross-embodiment / cross-quantity} (\texttt{L2.emb} / \texttt{L2.qty}) between dexterous hands (intensity proxy) and parallel grippers (depth proxy), reporting zero-shot rank/classification, few-shot calibrated regression, and target upper bounds; and
+(3)~\emph{Perturbation robustness} (\texttt{L2.rob}) under occlusion, Gaussian noise, downsampling, and frame dropout (labels anchored to clean inputs), with pre-training overlap disclosed per pair.
+
+\subsection{Diagnostic Analysis}
+\label{sec:exp_ablations}
+To isolate architectural, latent-structure, and scaling effects under controlled budgets, we organize six diagnostic axes (Table~\ref{tab:ablations} in Appendix~\ref{app:diagnostics}) and report initial quantitative evidence comparing \texttt{HY-X-Touch} (\texttt{CNN} and \texttt{ViT}, 2D spatial latents), \texttt{Sharpa CNN} (512-dim global bottleneck), and \texttt{LingBot-Touch} (Figure~\ref{fig:scaling_probe} and Table~\ref{tab:pilot_area}).
+
 \paragraph{Spatial Latents vs.\ Global Bottleneck.}
-Under identical 20-epoch pre-training budgets (19,540 steps, 8 GPUs, single pre-training seed, 256-sample validation set), \texttt{HY-X-Touch CNN} with a 2D spatial feature-map latent achieves over an order of magnitude lower validation reconstruction loss than \texttt{Sharpa CNN} with a 512-dim global vector bottleneck (Figure~\ref{fig:scaling_probe}a--b).
-Moreover, \texttt{HY-X-Touch CNN} scales monotonically from XS ($0.0308$~M params, $2.38\times 10^{-3}$) to XL ($3.438$~M, $2.5\times 10^{-4}$, a $\approx 90\%$ reduction), whereas \texttt{Sharpa CNN} stays virtually invariant across a $24\times$ parameter range (\texttt{Tiny} $1.312$~M: $0.01299$; \texttt{Small} $5.044$~M: $0.01298$; \texttt{Base} $9.896$~M: $0.01300$; \texttt{Large} $31.871$~M: $0.01297$).
-Qualitative inspection (Figure~\ref{fig:l0_qualitative}) reveals the underlying mechanism: across three distinct inputs (\texttt{SharpaDex}, \texttt{FTP-1}, \texttt{TacVerse}), \texttt{Sharpa CNN-Large} outputs an identical, input-invariant all-finger prior template ($\max=0.1348$, $\text{mean}=0.00797$, pairwise max difference $<10^{-7}$), whereas \texttt{HY-X-Touch CNN-XL} faithfully recovers localized contact peaks (e.g., $\max=0.990$ vs.\ GT $1.000$ on \texttt{SharpaDex}) and reduces frame MAE by $8.6\times$ from XS to XL (Figure~\ref{fig:scale_probe_diag}a).
-
-\paragraph{Architectural Stability Boundary.}
-Within the spatial-latent family, \texttt{HY-X-Touch ViT} exhibits higher parameter efficiency than \texttt{CNN} at small scales (XS $0.0443$~M: $1.15\times 10^{-3}$; S $0.2375$~M: $5.4\times 10^{-4}$), but collapses at M ($1.265$~M) and L ($6.468$~M): from step 500 onward, both models stall on a $0.02236$ plateau where inference on all three qualitative samples confirms constant zero outputs ($\min=\max=\text{mean}=0.000$, Figure~\ref{fig:l0_qualitative}), while \texttt{ViT-XL} triggers step-0 OOM.
-We therefore characterize this regime as \emph{early zero-output collapse} rather than mid-training loss explosion, indicating that reactive tactile ViTs require careful capacity or normalization bounds.
-
-\paragraph{Pre-Training Scaling $\neq$ Frozen Probe Gain.}
-To test whether lower reconstruction loss translates into stronger frozen readability, we evaluate 1-epoch strict linear probes on \texttt{L1a.area} (contact-area percentage on \texttt{SharpaDex} val across 3 probe seeds, $N=101,832$, 0 bad samples; Figure~\ref{fig:scaling_probe}c, Figure~\ref{fig:scale_probe_diag}b--c, and Table~\ref{tab:pilot_area}).
-Two findings stand out:
-(1)~\texttt{HY-X-Touch CNN} consistently outperforms \texttt{LingBot-Touch Small-16}, especially on the left hand (Spearman $\rho = 0.90\text{--}0.92$ vs.\ $0.09$; median MAE $0.05\text{--}0.15$~pp vs.\ $0.58$~pp, $4\text{--}10\times$ lower). Diagnostic inspection of the per-seed predictions (Figure~\ref{fig:scale_probe_diag}b--c) shows that \texttt{LingBot-Touch}'s low left-hand score is not a constant-output collapse (each seed produces $33\text{k--}35\text{k}$ distinct values), but severe cross-seed sign and scale instability ($\rho = +0.24, +0.60, -0.53$; predicted mean swinging across $+0.20, -0.46, +1.25$~pp across seeds 0/1/2), whereas \texttt{HY-X-Touch CNN} remains tightly aligned with ground truth across every seed.
-(2)~Despite a $\sim 10\times$ pre-training loss drop from XS to XL, \texttt{HY-X-Touch CNN} linear readout saturates early (S--XL differences are smaller than probe-seed variance, with XS showing high left-hand $R^2$ variance).
-This divergence directly motivates \bench{}'s separation of pre-training diagnostics from standardized frozen probing.
-
-\begin{figure*}[t]
-    \centering
-    \includegraphics[width=0.98\textwidth]{img/fig6_scale_and_probe_diag.png}
-    \caption{Scale-dependent reconstruction detail and frozen probe stability diagnostics. \textbf{(a)} $20\times 20$ peak-contact crop on \texttt{SharpaDex} (ep2868 f136) for \texttt{HY-X-Touch CNN} XS$\to$XL: predictions sharpen monotonically while residual maps ($|\text{Pred}-\text{GT}|$, darker = lower error) fade as full-frame MAE drops $8.6\times$ ($1.33\times 10^{-3} \to 1.54\times 10^{-4}$). \textbf{(b--c)} \texttt{L1a.area} 1-epoch linear probe stability across seeds 0/1/2 (\texttt{SharpaDex} val, $N=101,832$): \texttt{HY-X-Touch CNN-M/XL} stay consistent across both hands, whereas \texttt{LingBot-Touch Small-16} suffers cross-seed sign flips ($\rho = +0.24, +0.60, -0.53$) and mean/scale drift ($-0.46$ to $+1.25$~pp) on the left hand.}
-    \label{fig:scale_probe_diag}
-\end{figure*}
+Under identical 20-epoch pre-training (19,540 steps, 8 GPUs, single seed, 256-sample val), \texttt{HY-X-Touch CNN} (2D spatial latent) achieves over an order of magnitude lower validation loss than \texttt{Sharpa CNN} (512-dim global bottleneck; Figure~\ref{fig:scaling_probe}a--b).
+\texttt{HY-X-Touch CNN} scales monotonically from XS ($0.0308$~M, $2.38\times 10^{-3}$) to XL ($3.438$~M, $2.5\times 10^{-4}$, $\approx 90\%$ drop), whereas \texttt{Sharpa CNN} remains flat across $24\times$ scale (\texttt{Tiny} $1.312$~M: $0.01299$; \texttt{Small} $5.044$~M: $0.01298$; \texttt{Base} $9.896$~M: $0.01300$; \texttt{Large} $31.871$~M: $0.01297$).
+Qualitatively (Figure~\ref{fig:l0_qualitative}), \texttt{Sharpa CNN-Large} outputs an identical input-invariant prior template across all three corpora ($\max=0.1348$, $\text{mean}=0.00797$, pairwise diff $<10^{-7}$), whereas \texttt{HY-X-Touch CNN-XL} recovers localized peaks ($\max=0.990$ vs.\ GT $1.000$ on \texttt{SharpaDex}) and cuts frame MAE by $8.6\times$ from XS to XL (Figure~\ref{fig:scale_probe_diag}a, Appendix~\ref{app:diagnostics}).
 
 \begin{table}[t]
 \centering
-\small
-\resizebox{\columnwidth}{!}{%
-\begin{tabular}{llcc}
-\toprule
-\textbf{Diagnostic Axis} & \textbf{Controlled Variants} & \textbf{Pre-train Val} & \textbf{L1a.area (Val)} \\
-\midrule
-Architecture & \texttt{HY-X-Touch CNN} vs.\ \texttt{ViT} & CNN scales; ViT-M/L collapse & \tbd \\
-Objective & \texttt{Recon} vs.\ \texttt{JEPA} (EMA/SIGReg) & \tbd & \tbd \\
-Latent Form & Global 512d (\texttt{Sharpa CNN}) vs.\ 2D Spatial & $0.0130$ flat vs.\ $2.5\times 10^{-4}$ & \tbd \\
-Temporal & Single-frame vs.\ 16f Video & \tbd & \tbd \\
-Hand Context & Isolated vs.\ Bimanual & \tbd & \tbd \\
-Model Scale & \texttt{HY-X-Touch CNN} XS$\to$XL / \texttt{Sharpa} T$\to$L & $-90\%$ vs.\ flat & $\rho\approx 0.90\text{--}0.95$ (sat.) \\
-\bottomrule
-\end{tabular}%
-}
-\caption{Summary of controlled diagnostic ablation axes in \bench{}, populated with qualitative pre-training scaling and pilot \texttt{L1a.area} (\texttt{SharpaDex} val) findings.}
-\label{tab:ablations}
-\end{table}
-
-\begin{table}[t]
-\centering
-\small
+\footnotesize
 \resizebox{\columnwidth}{!}{%
 \begin{tabular}{lcccc}
 \toprule
@@ -170,6 +74,15 @@ Model Scale & \texttt{HY-X-Touch CNN} XS$\to$XL / \texttt{Sharpa} T$\to$L & $-90
 \bottomrule
 \end{tabular}%
 }
-\caption{Pilot \texttt{L1a.area} frozen 1-epoch linear probe results on \texttt{SharpaDex} validation (3 probe seeds; Spearman $\rho$ mean and median $R^2$).}
+\caption{Pilot \texttt{L1a.area} frozen 1-epoch linear probe on \texttt{SharpaDex} val (3 seeds; mean $\rho$, median $R^2$).}
 \label{tab:pilot_area}
 \end{table}
+
+\paragraph{Architectural Stability Boundary.}
+Within the spatial-latent family, \texttt{HY-X-Touch ViT} is more parameter-efficient than \texttt{CNN} at small scales (XS $0.0443$~M: $1.15\times 10^{-3}$; S $0.2375$~M: $5.4\times 10^{-4}$), but collapses at M ($1.265$~M) and L ($6.468$~M): from step 500 onward both stall at $0.02236$ with constant zero outputs ($\min=\max=\text{mean}=0.000$, Figure~\ref{fig:l0_qualitative}), while \texttt{ViT-XL} hits step-0 OOM.
+This \emph{early zero-output collapse} shows that tactile ViTs require careful capacity or normalization bounds.
+
+\paragraph{Pre-Training Scaling $\neq$ Frozen Probe Gain.}
+Evaluating 1-epoch strict linear probes on \texttt{L1a.area} (\texttt{SharpaDex} val, 3 seeds, $N=101,832$, 0 bad samples; Figure~\ref{fig:scaling_probe}c, Table~\ref{tab:pilot_area}, and Figure~\ref{fig:scale_probe_diag}b--c in Appendix~\ref{app:diagnostics}) yields two findings:
+(1)~\texttt{HY-X-Touch CNN} outperforms \texttt{LingBot-Touch Small-16}, especially on the left hand ($\rho = 0.90\text{--}0.92$ vs.\ $0.09$; median MAE $0.05\text{--}0.15$~pp vs.\ $0.58$~pp, $4\text{--}10\times$ lower), where \texttt{LingBot-Touch} suffers cross-seed sign and scale instability ($\rho = +0.24, +0.60, -0.53$; mean swinging $+0.20, -0.46, +1.25$~pp) rather than constant collapse.
+(2)~Despite a $\sim 10\times$ pre-training loss drop from XS to XL, \texttt{HY-X-Touch CNN} linear readout saturates early (S--XL gaps are below seed variance; XS shows high left-hand $R^2$ variance), motivating \bench{}'s separation of pre-training diagnostics from frozen probing.

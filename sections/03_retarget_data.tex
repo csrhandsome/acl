@@ -5,11 +5,11 @@
 \label{sec:data_contract}
 To unify heterogeneous robot morphologies without discarding spatial contact topology, we project all tactile streams onto the official $128\times 128$ MANO UV atlas \citep{romero2017embodied} per hand and horizontally concatenate bimanual recordings into standardized $128\times 256$ streams at 30~FPS.
 
-To guarantee physical rigor and prevent silent evaluation artifacts, every source adheres to a three-part \textbf{data contract}:
+To guarantee physical rigor and prevent silent evaluation artifacts, every source follows a three-part \textbf{data contract}:
 \begin{enumerate}[leftmargin=*,nosep]
-    \item \textbf{Contact Proxy vs.\ Physical Force:} Uncalibrated UV intensities encode sensor-specific contact proxies---such as fingertip deformation luminance (Sharpa) or elastomer depth proxies (TacVerse)---rather than calibrated Newton forces. Unified UV geometry does not imply unified force semantics across heterogeneous sensors; physical units (N or N$\cdot$m) are reported exclusively when independent external wrench labels pass unit, coordinate-frame, and temporal alignment verification.
-    \item \textbf{Observed-Zero vs.\ Unknown:} Each texel separates its contact value from an explicit observation validity indicator, distinguishing the \emph{MANO UV foreground mask} (hand surface vs.\ background) from the \emph{sensor observation mask} (instrumented pads vs.\ uninstrumented fingers or palm). Unobserved regions---which also render dark in UV maps---are excluded from statistics rather than conflated with zero contact.
-    \item \textbf{Fixed Global Scaling:} Source streams remain read-only and are mapped through fixed global or training-frozen scalers. Per-frame auto-normalization is strictly prohibited so that relative contact-load trends remain comparable across time.
+    \item \textbf{Contact Proxy vs.\ Physical Force:} Uncalibrated UV intensities encode sensor-specific contact proxies (Sharpa deformation luminance or TacVerse elastomer depth) rather than calibrated Newtons. Physical units (N or N$\cdot$m) are reported only when external wrench labels pass unit, coordinate-frame, and temporal verification.
+    \item \textbf{Observed-Zero vs.\ Unknown:} Each texel separates contact value from an explicit validity indicator, distinguishing the \emph{MANO UV foreground mask} from the \emph{sensor observation mask}; unobserved regions are excluded from statistics rather than conflated with zero contact.
+    \item \textbf{Fixed Global Scaling:} Read-only source streams use fixed global or training-frozen scalers; per-frame auto-normalization is prohibited so temporal load trends remain comparable.
 \end{enumerate}
 
 \subsection{Dual-Route Retargeting}
@@ -18,8 +18,8 @@ Because articulated dexterous hands and two-finger parallel grippers differ in k
 
 \begin{figure*}[t]
     \centering
-    \includegraphics[width=0.95\textwidth]{img/fig2_retarget_pipeline_v2.png}
-    \caption{Dual-route cross-embodiment retargeting under a unified four-stage structure: (1)~Input \& Prep, (2)~MANO Alignment, (3)~Surface Projection, and (4)~Fixed-Scale UV Export. \textbf{Route~A} maps 22-DoF articulated dexterous hands via URDF FK, regularized bone-vector fitting, and distal-frame projection; \textbf{Route~B} maps parallel grippers via static thumb/index barycentric lookup and \texttt{NaN}-preserving merge (or \texttt{StandardPad} fallback). Both converge to $128\times 256$ bimanual UV streams under our data contract.}
+    \includegraphics[width=0.90\textwidth]{img/fig2_retarget_pipeline_v2.png}
+    \caption{Dual-route cross-embodiment retargeting under a unified four-stage structure. \textbf{Route~A} maps 22-DoF dexterous hands via URDF FK, bone-vector fitting, and distal-frame projection; \textbf{Route~B} maps parallel grippers via static thumb/index barycentric lookup and \texttt{NaN}-preserving merge (or \texttt{StandardPad} fallback). Both export $128\times 256$ bimanual UV streams.}
     \label{fig:retarget_pipeline}
 \end{figure*}
 
@@ -37,6 +37,33 @@ For 22-DoF Sharpa dexterous hands equipped with fingertip deformation arrays, we
 \end{enumerate}
 
 \paragraph{Route B: Two-Finger Parallel Grippers.}
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=0.84\textwidth]{img/fig3_dataset_uv_examples.jpg}
+    \caption{Representative bimanual MANO UV examples across the six unified corpora: five dexterous-hand intensity-proxy sources (\texttt{SharpaDex}, \texttt{T-Rex}, \texttt{RoCo Assembly}, \texttt{Origami}, partial 3-finger \texttt{FTP-1}) and parallel-gripper depth-proxy \texttt{TacVerse} with explicit validity masks.}
+    \label{fig:dataset_uv_examples}
+\end{figure*}
+\begin{table*}[t]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{llccccc}
+\toprule
+\textbf{Source Corpus} & \textbf{Embodiment} & \textbf{Signal Type} & \textbf{Coverage} & \textbf{Valid Mask} & \textbf{\# Episodes} & \textbf{\# Frames} \\
+\midrule
+SharpaDex & Dexterous Hand & Intensity proxy & 5 fingers & Planned & 28,993 & 32,396,172 \\
+T-Rex & Dexterous Hand & Intensity proxy & 5 fingers & Planned & 5,464 & 5,473,459 \\
+RoCo Assembly & Dexterous Hand & Intensity proxy & 5 fingers & Planned & 3,224 & 11,482,834 \\
+Origami & Dexterous Hand & Intensity proxy & 5 fingers & Planned & 1,845 & 10,950,437 \\
+FTP-1 & Dexterous Hand & Intensity proxy & 3 fingers (T/I/M) & Planned & 9,328 & 7,901,007 \\
+TacVerse & Parallel Gripper & Depth proxy & 2 pads (T/I) & \checkmark & 17,690 & 39,977,972 \\
+\midrule
+\textbf{Total (Unified)} & \textbf{Dexterous + Gripper} & \textbf{2 Proxy Types} & \textbf{2--5 Fingers} & \textbf{Partial} & \textbf{66,544} & \textbf{108,181,881} \\
+\bottomrule
+\end{tabular}
+\caption{Summary of the six tactile corpora unified into canonical $128\times 256$ (30~FPS) MANO UV streams (1,001.68~h total; audit details and Origami season filtering in Appendix~\ref{app:audit}).}
+\label{tab:dataset_stats}
+\end{table*}
 Because parallel grippers lack articulated finger DoFs, Route~B replaces dynamic pose fitting with a static MANO container and precomputed barycentric projection:
 \begin{enumerate}[leftmargin=*,nosep]
     \item \textbf{Input \& Prep:} Upstream \texttt{float32} depth maps (reconstructed from visuo-tactile RGB via stable max-aperture references) are channel-verified and optionally flip-aligned when reusing left-hand calibrations.
@@ -53,32 +80,3 @@ For gripper corpora lacking pixel-to-mesh calibration, \texttt{StandardPad} proj
 Table~\ref{tab:dataset_stats} and Figure~\ref{fig:dataset_uv_examples} summarize the six manipulation corpora unified under \bench{}.
 Five sources originate from Sharpa dexterous hands (deformation intensity proxies), including \texttt{FTP-1} with partial 3-finger coverage, while \texttt{TacVerse} contributes visuo-tactile parallel-gripper recordings (depth proxies) with explicit observation validity masks.
 All unified streams undergo automated contract auditing for schema compliance, frame alignment, and validity-mask integrity, alongside per-frame solver diagnostics (Appendix~\ref{app:audit}).
-
-\begin{figure*}[t]
-    \centering
-    \includegraphics[width=0.95\textwidth]{img/fig3_dataset_uv_examples.jpg}
-    \caption{Representative bimanual MANO UV examples across the six unified corpora. Five dexterous-hand sources (\texttt{SharpaDex}, \texttt{T-Rex}, \texttt{RoCo Assembly}, \texttt{Origami}, and partial 3-finger \texttt{FTP-1}) provide contact intensity proxies, while \texttt{TacVerse} provides parallel-gripper depth proxies with explicit validity masks separating observed-zero from unknown texels.}
-    \label{fig:dataset_uv_examples}
-\end{figure*}
-
-\begin{table*}[t]
-\centering
-\small
-\setlength{\tabcolsep}{5pt}
-\begin{tabular}{llccccc}
-\toprule
-\textbf{Source Corpus} & \textbf{Embodiment} & \textbf{Signal Type} & \textbf{Coverage} & \textbf{Valid Mask} & \textbf{\# Episodes} & \textbf{\# Frames} \\
-\midrule
-SharpaDex & Dexterous Hand & Intensity proxy & 5 fingers & Planned & 28,993 & 32,396,172 \\
-T-Rex & Dexterous Hand & Intensity proxy & 5 fingers & Planned & 5,464 & 5,473,459 \\
-RoCo Assembly & Dexterous Hand & Intensity proxy & 5 fingers & Planned & 3,224 & 11,482,834 \\
-Origami & Dexterous Hand & Intensity proxy & 5 fingers & Planned & 1,845 & 10,950,437 \\
-FTP-1 & Dexterous Hand & Intensity proxy & 3 fingers (T/I/M) & Planned & 9,328 & 7,901,007 \\
-TacVerse & Parallel Gripper & Depth proxy & 2 pads (T/I) & \checkmark & 17,690 & 39,977,972 \\
-\midrule
-\textbf{Total (Unified)} & \textbf{Dexterous + Gripper} & \textbf{2 Proxy Types} & \textbf{2--5 Fingers} & \textbf{Partial} & \textbf{66,544} & \textbf{108,181,881} \\
-\bottomrule
-\end{tabular}
-\caption{Summary of the six tactile corpora unified into the canonical $128\times 256$ (30~FPS) MANO UV format (total 1,001.68~h at 30~FPS). Raw corpus identifiers and audit details are listed in Appendix~\ref{app:audit}; Origami counts reflect the 131 valid-input seasons (1,813 existing UV episodes plus 32 recovered episodes, excluding 146 incomplete episodes).}
-\label{tab:dataset_stats}
-\end{table*}

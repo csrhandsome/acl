@@ -1,29 +1,9 @@
 \section{Related Work}
 \label{sec:related}
 
-\subsection{Tactile Data Formats and Unification}
-\label{sec:related_unification}
-Existing tactile learning systems vary in how contact signals are represented: 6-DoF wrench vectors capture resultant forces without spatial distribution, visuo-tactile images ($I_t^{\text{tac}} \in \mathbb{R}^{H\times W\times C}$) preserve local elastomer deformation \citep{higuera2024sparsh,feng2025anytouch}, and discrete taxel arrays ($X_t \in \mathbb{R}^{N\times C}$) capture distributed readings on dexterous hands \citep{han2026lingbottouch,yuan2026ftp1}.
-Because sensor-native pixels and taxel indices lack a shared anatomical frame, recent work unifies heterogeneous streams along several routes:
-\emph{latent and physics-grounded alignment} maps sensor-specific encoders into shared transformers \citep{zhao2024transferable,feng2025anytouch} or aligns sensors via 6-DoF wrench supervision \citep{jiang2026taffoundation};
-\emph{functional token and local geometric alignment} routes images, arrays, and states into 24 morphology slots \citep{yuan2026ftp1} or canonical fingertip coordinates with coverage masks \citep{han2026lingbottouch};
-and \emph{canonical hand-surface alignment} projects human and robotic tactile signals onto MANO meshes or 2D UV atlases \citep{romero2017embodied} for skill transfer and policy pre-training \citep{zhang2025unitachand,zhang2026ttp}.
-
-While these works focus on training a specific encoder or policy, \bench{} establishes a contract-audited common substrate across both embodiments: our dual-route pipeline maps 22-DoF dexterous hands (kinematic retargeting plus local point-cloud projection) and parallel grippers (static barycentric or pad projection) onto the same $128\times 128$ MANO UV atlas under fixed global scaling and explicit validity masks, isolating contact proxies from verified physical forces and observed-zero readings from uninstrumented regions.
-
-\subsection{Tactile Representation Benchmarks}
-\label{sec:related_benchmarks}
-Existing tactile evaluation suites fall into three groups:
-\emph{sensor-level perception benchmarks} evaluate material reasoning \citep{yu2024octopi,lyu2026touchthinker} or wrench-grounded force regression \citep{jiang2026taffoundation} in gripper-centric spaces;
-\emph{policy-level benchmarks} judge representations via downstream manipulation success \citep{yuan2026ftp1,zhang2026ttp}, conflating latent quality with policy capacity;
-and \emph{frozen-probing suites} such as Sparsh \citep{higuera2024sparsh}, AnyTouch \citep{feng2025anytouch}, and TacBench linear probing \citep{wang2026potential} remain confined to gripper sensors without unified low-capacity reconstruction or cross-embodiment transfer.
-
-Table~\ref{tab:benchmark_comparison} contrasts \bench{} with representative suites.
-\bench{} isolates \emph{frozen} encoder quality across embodiments via unified low-capacity reconstruction (L0), decoupled proxy, physical-force, and temporal probing (L1), and cross-source, cross-embodiment, and perturbation transfer (L2).
-
 \begin{table*}[t]
     \centering
-    \small
+    \footnotesize
     \setlength{\tabcolsep}{3pt}
     \resizebox{\textwidth}{!}{%
         \begin{tabular}{lccccccc}
@@ -32,9 +12,9 @@ Table~\ref{tab:benchmark_comparison} contrasts \bench{} with representative suit
                                                                           & \textbf{Surface}   & \textbf{Gripper}     & \textbf{Proxy Contract} & \textbf{Probes}     & \textbf{Decoder}    & \textbf{Temporal (L1)} & \textbf{Transfer (L2)} \\
             \midrule
             Sparsh / TacBench \citep{higuera2024sparsh,wang2026potential} & --                 & Gripper only         & --                      & \checkmark          & --                  & Partial                & --                     \\
-            AnyTouch Eval \citep{feng2025anytouch}                        & --                 & Gripper only         & --                      & \checkmark          & --                  & \checkmark             & --                     \\
+            AnyTouch / AnyTouch 2 \citep{feng2025anytouch,feng2026anytouch2}                        & --                 & Gripper only         & --                      & \checkmark          & --                  & \checkmark             & --                     \\
             TouchThinker-Bench \citep{lyu2026touchthinker}                & --                 & Gripper only         & --                      & --                  & --                  & \checkmark             & --                     \\
-            TaF-Foundation \citep{jiang2026taffoundation}                 & Wrench latent      & Gripper only         & Physical wrench         & \checkmark          & --                  & Physical only          & --                     \\
+            TaF-Foundation \citep{jiang2026taffoundation}                 & --                 & Gripper only         & Physical wrench         & \checkmark          & --                  & Physical only          & --                     \\
             FTP-1 \citep{yuan2026ftp1}                                    & 24 Func.\ tokens   & \checkmark           & --                      & --                  & --                  & Policy only            & Policy only            \\
             UniTacHand / TTP \citep{zhang2025unitachand,zhang2026ttp}     & MANO UV / Taxel    & \checkmark~(TTP)     & Mask only               & --                  & --                  & Policy only            & Policy only            \\
             \midrule
@@ -42,6 +22,46 @@ Table~\ref{tab:benchmark_comparison} contrasts \bench{} with representative suit
             \bottomrule
         \end{tabular}%
     }
-    \caption{Comparison of \bench{} with representative tactile unification and evaluation suites. \bench{} pairs a contract-audited MANO UV substrate across dexterous hands and grippers with standardized L0--L2 frozen-encoder probing.}
+    \caption{Comparison of \bench{} with representative tactile unification and evaluation suites.}
     \label{tab:benchmark_comparison}
 \end{table*}
+
+\subsection{Tactile Sensors and Datasets}
+Tactile sensing spans heterogeneous modalities with distinct spatial support and physical semantics.
+Vision-based optical sensors such as GelSight \citep{yuan2017gelsight} and DIGIT \citep{lambeta2020digit} capture high-resolution elastomer deformation on parallel-jaw fingers, encoding local contact geometry.
+Articulated dexterous hands instead rely on distributed taxel arrays embedded across multiple fingers \citep{wu20243dtacdex,han2026lingbottouch}, whereas six-axis wrench sensors measure net force and torque without resolving spatial contact distributions \citep{jiang2026taffoundation}.
+Because these signals differ in topology, coverage, and units, naively pooling raw observations across robots is ill-posed.
+
+Existing tactile datasets reflect this diversity of supervision.
+Touch and Go \citep{yang2022touchandgo} pairs egocentric video with human-collected optical touch, and ObjectFolder~2.0 \citep{gao2022objectfolder} provides simulated multisensory objects for studying sim-to-real transfer.
+More recently, TacQuad \citep{feng2025anytouch} aligns observations across four optical sensors, and ToucHD \citep{feng2026anytouch2} adds manipulation sequences, tactile actions, and paired force measurements for dynamic perception.
+While these corpora advance multimodal and force-grounded supervision, they remain largely scoped to optical gripper sensors.
+Benchmarking frozen representations across embodiments further requires an explicit data contract specifying where each measurement is valid and how its magnitude should be interpreted.
+
+\subsection{Cross-Sensor and Cross-Embodiment Unification}
+\label{sec:related_unification}
+Prior unification efforts follow two main strategies.
+A first line of work aligns heterogeneous sensors in a shared representation space.
+UniTouch \citep{yang2024binding} binds optical tactile observations to a pretrained multimodal embedding space, while T3 \citep{zhao2024transferable} pairs sensor-specific encoders with a shared transformer backbone.
+AnyTouch \citep{feng2025anytouch} and AnyTouch~2 \citep{feng2026anytouch2} learn unified static--dynamic representations across multiple optical sensors, and TaF-Foundation \citep{jiang2026taffoundation} anchors heterogeneous sensors to a common physical target via six-axis wrench supervision.
+Although effective across optical or gripper-mounted sensors, latent alignment alone does not provide a shared anatomical coordinate system bridging parallel grippers and multi-fingered hands.
+
+A second line of work establishes explicit geometric or structural correspondences.
+3DTacDex \citep{wu20243dtacdex} canonicalizes local 3D tactile arrays on dexterous hands and pretrains on local and net force targets.
+UniTacHand \citep{zhang2025unitachand} and TTP \citep{zhang2026ttp} map human and robotic hand touch onto canonical hand surfaces to facilitate dexterous skill transfer.
+To bridge hands and grippers, FTP-1 \citep{yuan2026ftp1} abstracts heterogeneous tactile streams into 24 functional slots, while LingBot-Touch \citep{han2026lingbottouch} projects fingertip readings onto canonical fingertip coordinates with coverage masks.
+Building on canonical hand geometry, \bench{} maps both articulated dexterous hands and parallel grippers onto a shared MANO UV atlas \citep{romero2017embodied}.
+Unlike policy-oriented unification schemes, \bench{} enforces a benchmark-ready contract: fixed scaling preserves within-source intensity trends, validity masks separate observed zero contact from uninstrumented surface regions, and label provenance distinguishes contact proxies from verified physical-force measurements.
+
+\subsection{Tactile Representation Benchmarks}
+\label{sec:related_benchmarks}
+Existing evaluations of tactile representations largely fall into two paradigms: task-coupled evaluation and frozen-probe suites.
+Under the first paradigm, the ObjectFolder Benchmark \citep{gao2023objectfolder} evaluates multisensory object recognition, reconstruction, and manipulation, while Octopi \citep{yu2024octopi} and TouchThinker \citep{lyu2026touchthinker} assess open-world tactile property and interaction reasoning.
+In manipulation, frameworks such as FTP-1 \citep{yuan2026ftp1} and TTP \citep{zhang2026ttp} gauge cross-embodiment transfer through downstream policy success---a protocol also common for frozen visual encoders such as R3M \citep{nair2023r3m}.
+However, end-to-end or policy-level metrics conflate representation quality with downstream policy capacity and training data.
+
+To isolate frozen representation quality, recent suites adopt standardized probing.
+TacBench, introduced with Sparsh \citep{higuera2024sparsh} and adopted for linear-probe encoder comparisons \citep{wang2026potential}, standardizes downstream evaluation across vision-based tactile sensors.
+AnyTouch \citep{feng2025anytouch} and AnyTouch~2 \citep{feng2026anytouch2} evaluate static and dynamic tactile properties across optical sensors, with AnyTouch~2 extending to force dynamics, while TaF-Foundation \citep{jiang2026taffoundation} probes cross-sensor transfer on wrench-grounded targets.
+As summarized in Table~\ref{tab:benchmark_comparison}, however, existing frozen-probe suites remain confined to gripper-mounted sensors and omit unified spatial reconstruction and cross-embodiment transfer.
+Operating on a canonical MANO UV surface, \bench{} closes this gap with a three-tier diagnostic hierarchy: unified low-capacity spatial reconstruction (L0), standardized frozen probing of contact proxies, verified physical forces, and temporal cues (L1), and generalization across sources, embodiments, and perturbations (L2).
