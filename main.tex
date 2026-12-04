@@ -16,10 +16,10 @@
 \usepackage{enumitem}
 \usepackage{xcolor}
 
-\newcommand{\bench}{\textsc{ForceBench}}
+\newcommand{\bench}{\textsc{TouchDojo}}
 \newcommand{\tbd}{\textcolor{gray}{--}}
 
-\title{\bench{}: A Cross-Embodiment Benchmark for Frozen Tactile Representations}
+\title{\bench{}: A Cross-Embodiment Dataset for Unified Tactile Representation}
 
 \author{Anonymous ACL Submission}
 
@@ -27,11 +27,12 @@
 \maketitle
 
 \begin{abstract}
-Tactile sensing is essential for contact-rich manipulation, yet existing tactile datasets remain fragmented across incompatible sensors and robot embodiments, while tactile encoders are typically judged by native reconstruction losses or task-specific fine-tuning that obscure frozen representation quality.
-We introduce \bench{}, a cross-embodiment tactile dataset and frozen representation benchmark.
-Using dual-route retargeting for articulated dexterous hands and two-finger parallel grippers, \bench{} unifies six manipulation corpora onto a canonical MANO UV hand-surface atlas under a fixed-scale contract that separates observed contact trends from sensor validity masks.
-Built on this unified representation, we design a three-tier evaluation hierarchy---measuring information retention (L0), frozen readability of contact proxies, verified physical forces, and temporal dynamics (L1), and cross-source, cross-embodiment, and perturbation generalization (L2)---using standardized low-capacity probes.
-Evaluating pixel-reconstruction and latent-prediction encoders alongside non-learned and external baselines, our pilot diagnostics show that 2D spatial latents (\texttt{HY-X-Touch}) scale monotonically and outperform 512-dim global bottlenecks (\texttt{Sharpa CNN}) by over an order of magnitude in validation reconstruction, while frozen linear probing (\texttt{L1a.area}) reveals early saturation and stronger left/right stability than \texttt{LingBot-Touch}; full multi-source test results (\tbd{}) are being populated.
+General-purpose tactile representations are essential for contact-rich manipulation, yet fair evaluation remains blocked by two barriers: tactile corpora are fragmented across incompatible sensors and robot embodiments, and encoders are routinely judged by incomparable pre-training losses, native decoders, or task-specific fine-tuning that obscure frozen representation quality.
+To enable apples-to-apples evaluation, we introduce \bench{}, a unified cross-embodiment tactile dataset, frozen representation benchmark, and pretrained encoder family.
+We unify six cross-embodiment manipulation corpora---covering articulated dexterous hands and visuo-tactile parallel grippers---onto a canonical MANO UV atlas via dual-route retargeting under a fixed-scale, validity-aware data contract.
+On this unified space, we establish a three-tier frozen evaluation hierarchy (L0--L2) with standardized low-capacity probes to evaluate latent-only spatial reconstruction, physical force and contact-proxy readout, temporal dynamics, and cross-domain generalization.
+We further train \texttt{TouchDojo-0}, a family of 2D spatial-latent tactile encoders, and benchmark it alongside controlled and external baselines.
+Experiments demonstrate consistent scaling in spatial reconstruction and strong frozen readout across contact proxies and physical forces, while revealing discrepancies between pre-training loss and frozen probe performance that underscore the need for standardized representation evaluation.
 \end{abstract}
 
 \input{sections/01_intro}

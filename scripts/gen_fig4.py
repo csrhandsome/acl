@@ -1,20 +1,22 @@
 """Generate Figure 4: Real L0 UV Reconstruction Comparison (replacing placeholder).
 
-Reads real exported float32 UV arrays from paper_vis_exports/group1_l0_qual/ and
-renders a 3-row x 5-col comparison (SharpaDex, FTP-1, TacVerse x GT, HY-X-Touch
-CNN-XL, HY-X-Touch CNN-M, Sharpa CNN-Large, HY-X-Touch ViT-M).
+Reads real exported float32 UV arrays from assets/fig4/group1_l0_qual/ and
+renders a 3-row x 5-col comparison (SharpaDex, FTP-1, TacVerse x GT, TouchDojo-0-XL,
+TouchDojo-0-M, Sharpa CNN Large, ViT-M).
 
 User Design Notes:
   - Per-row linear inferno colormap normalized to each row's GT peak (with explicit
     per-row colorbar showing exact [0, vmax] range) so sparse/low-intensity contacts
     in FTP-1 (0.14) and TacVerse (0.27) remain crisp without nonlinear distortion.
+  - Model naming: "TouchDojo-0" (formerly HY-X-Touch CNN) and "ViT" (formerly HY-X-Touch ViT).
+  - Column order left-to-right: Ground Truth, TouchDojo-0-XL, TouchDojo-0-M, Sharpa CNN Large, ViT-M (TouchDojo-0 models first beside GT).
   - Annotates exact MAE and max values inside each tile to expose Sharpa CNN-Large's
     input-invariant template collapse (max=0.135 across all 3 inputs) and ViT-M's
     zero-output collapse (max=0.000).
   - No PDF generation per repo rules (PNG + SVG only).
 
 Usage:
-    /Users/three/.local/share/cs-paper-figure/venv/bin/python scripts/gen_fig4.py
+    /usr/bin/python3 scripts/gen_fig4.py
 """
 import json
 import os
@@ -23,8 +25,14 @@ import sys
 import numpy as np
 import matplotlib.pyplot as plt
 
-SKILL_SCRIPTS = "/Users/three/.claude/plugins/marketplaces/cs-paper-figure-skill/skills/cs-paper-figure/scripts"
-sys.path.insert(0, SKILL_SCRIPTS)
+for _cand in (
+    os.path.expanduser("~/.gemini/config/skills/cs-paper-figure/scripts"),
+    os.path.expanduser("~/.agents/skills/cs-paper-figure/scripts"),
+    "/Users/three/.claude/plugins/marketplaces/cs-paper-figure-skill/skills/cs-paper-figure/scripts",
+):
+    if os.path.isdir(_cand):
+        sys.path.insert(0, _cand)
+        break
 from paperkit import Canvas  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -47,10 +55,10 @@ ROWS = [
 
 COLS = [
     ("gt", "Ground Truth"),
-    ("hyx_cnn_xl", "HY-X-Touch\nCNN-XL"),
-    ("hyx_cnn_m", "HY-X-Touch\nCNN-M"),
+    ("hyx_cnn_xl", "TouchDojo-0-XL"),
+    ("hyx_cnn_m", "TouchDojo-0-M"),
     ("sharpa_cnn_large", "Sharpa CNN\nLarge (512d)"),
-    ("hyx_vit_m", "HY-X-Touch\nViT-M"),
+    ("hyx_vit_m", "ViT-M"),
 ]
 
 
@@ -93,10 +101,18 @@ def draw():
 
         for c_idx, (model_key, _) in enumerate(COLS):
             x0 = x_left + c_idx * (tile + gap_x)
-            arr = np.load(os.path.join(EXPORT_DIR, "group1_l0_qual", sample_dir, f"{model_key}.npy"))
-            norm = np.clip(arr / vmax, 0.0, 1.0)
-            cv.ax.imshow(norm, extent=(x0, x0 + tile, y0, y0 + tile), cmap=cmap, vmin=0.0, vmax=1.0,
-                         interpolation="nearest", aspect="equal", zorder=3)
+            npy_path = os.path.join(EXPORT_DIR, "group1_l0_qual", sample_dir, f"{model_key}.npy")
+            if os.path.exists(npy_path):
+                arr = np.load(npy_path)
+                norm = np.clip(arr / vmax, 0.0, 1.0)
+                cv.ax.imshow(norm, extent=(x0, x0 + tile, y0, y0 + tile), cmap=cmap, vmin=0.0, vmax=1.0,
+                             interpolation="nearest", aspect="equal", zorder=3)
+            else:
+                from PIL import Image
+                png_path = os.path.join(EXPORT_DIR, "tiles", sample_dir, f"{model_key}.png")
+                img = np.asarray(Image.open(png_path))
+                cv.ax.imshow(img, extent=(x0, x0 + tile, y0, y0 + tile),
+                             interpolation="nearest", aspect="equal", zorder=3)
 
             # Subtle border
             from matplotlib.patches import Rectangle

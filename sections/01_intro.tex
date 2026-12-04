@@ -1,18 +1,18 @@
 \section{Introduction}
 \label{sec:intro}
 
-Rich tactile feedback is indispensable for dexterous manipulation, enabling robots to perceive contact localization, load distribution, and incipient slip that vision alone cannot reliably resolve.
-Despite rapid progress in tactile hardware and self-supervised tactile encoders \citep{higuera2024sparsh,feng2025anytouch}, building general-purpose tactile representations remains bottlenecked by two structural barriers.
+Rich tactile and force feedback is indispensable for contact-rich manipulation, enabling robots to perceive contact localization, load distribution, and incipient slip that vision alone cannot reliably resolve.
+Building general-purpose tactile representations that transfer across tasks and hardware has therefore become a central goal for robotic manipulation \citep{sharma2025sparshskin,chen2026genforce,han2026lingbottouch}.
+However, developing and fairly comparing general tactile encoders remains hindered by severe cross-hardware heterogeneity and confounded evaluation protocols.
 
 First, \textbf{cross-embodiment and cross-sensor heterogeneity} fractures tactile data into incompatible silos.
-Articulated dexterous hands (multi-fingered fingertip deformation arrays) and two-finger parallel grippers (visuo-tactile elastomer cameras) differ substantially in kinematics, sensor geometry, modalities, and spatial coverage.
-Pooling raw signals across embodiments is infeasible without a shared anatomical coordinate system, while naive per-frame normalization destroys contact-intensity trends and conflates unobserved regions with zero contact.
+Articulated dexterous hands rely on multi-fingered deformation arrays, whereas parallel grippers use visuo-tactile elastomer cameras with distinct mechanics and coverage \citep{chen2026genforce}.
+Pooling raw streams without a shared anatomical frame is ill-posed, while per-frame normalization destroys intensity trends and conflates uninstrumented regions with zero contact.
+Existing unification methods focus on localized gripper alignment \citep{chen2026uniforce,jiang2026taffoundation,han2026lingbottouch} or policy-centric MANO retargeting \citep{zhang2025unitachand,zhang2026ttp}, lacking a benchmark-ready contract that separates validity masks, fixed-scale trends, and verified physical forces.
 
-Second, \textbf{existing evaluation protocols lack diagnostic comparability}.
-Prior work often compares encoders via pre-training losses, unequal native decoders, or end-to-end policy fine-tuning, conflating representation quality with decoder or policy capacity and leaving three questions about a \emph{frozen} representation unanswered:
-(1)~\emph{Information retention}: how faithfully does the latent preserve contact geometry and intensity trends?
-(2)~\emph{Frozen readability}: how easily can contact proxies, physical forces, and temporal dynamics be decoded by standardized low-capacity probes?
-(3)~\emph{Generalization}: does readability hold across sources, embodiments, quantities, and perturbations?
+Second, \textbf{confounded evaluation protocols} obscure frozen representation quality.
+Comparing encoders via heterogeneous pre-training losses, unequal native decoders, or end-to-end policy fine-tuning conflates representation quality with decoder or policy capacity \citep{murooka2026evaluating}.
+Even where frozen probes are adopted \citep{chen2026uniforce,jiang2026taffoundation,wei2026tacverse}, protocols focus on isolated targets rather than jointly auditing spatial contact retention, physical force and temporal dynamics readout, and cross-embodiment transfer.
 
 \begin{figure*}[t]
     \centering
@@ -21,10 +21,12 @@ Prior work often compares encoders via pre-training losses, unequal native decod
     \label{fig:overview}
 \end{figure*}
 
-To address these barriers, we introduce \bench{} (Figure~\ref{fig:overview}), a cross-embodiment tactile dataset and frozen representation benchmark built on a canonical MANO UV surface \citep{romero2017embodied}.
-Our contributions are threefold:
+To bridge both gaps, we introduce \bench{} (Figure~\ref{fig:overview}), a unified cross-embodiment tactile dataset, frozen representation benchmark, and pretrained encoder family grounded on a canonical MANO UV surface \citep{romero2017embodied}.
+Rather than judging encoders by pre-training loss alone, \bench{} evaluates frozen latents across three progressive tiers: latent-only spatial reconstruction (\textbf{L0}), readout of contact proxies, verified physical forces, and temporal contact trends (\textbf{L1}), and generalization across sources, embodiments, physical quantities, and perturbations (\textbf{L2}).
+Our contributions are fourfold:
 \begin{itemize}[leftmargin=*,nosep]
-    \item \textbf{Dual-Route Retargeting:} Two complementary pipelines map articulated dexterous hands and parallel grippers onto a canonical MANO UV atlas while preserving relative intensity trends and explicit sensor validity masks.
-    \item \textbf{Unified Multi-Source Dataset:} Under a fixed-scale data contract, we unify six manipulation corpora (five dexterous-hand, one visuo-tactile gripper) into a standardized bimanual UV video format.
-    \item \textbf{Frozen Representation Benchmark:} A hierarchical L0--L2 suite with standardized low-capacity probes and episode-level splits, benchmarking controlled pixel-reconstruction and latent-prediction encoders alongside non-learned and external baselines.
+    \item \textbf{Dual-Route Retargeting:} Two complementary pipelines map articulated dexterous hands and parallel grippers onto a canonical MANO UV atlas while preserving fixed-scale intensity trends and explicit sensor validity masks.
+    \item \textbf{Unified Multi-Source Dataset:} Under a fixed-scale data contract, we unify six dexterous-hand and parallel-gripper manipulation corpora into a standardized bimanual UV video format.
+    \item \textbf{Frozen Representation Benchmark:} A hierarchical L0--L2 suite with standardized low-capacity probes, validating latent spatial reconstruction, physical force readout, temporal dynamics, and cross-domain transfer.
+    \item \textbf{\texttt{TouchDojo-0} Encoder Family:} A scalable family of 2D spatial-latent tactile encoders trained on the unified MANO UV corpus, providing a strong open baseline for cross-embodiment tactile representation learning.
 \end{itemize}

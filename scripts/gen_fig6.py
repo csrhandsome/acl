@@ -8,12 +8,12 @@ per-seed statistics from paper_vis_exports/group3_l1a_scatter/summary.json:
                N=101,832): (b1) per-seed Spearman rho; (b2) pred_mean +/- pred_std vs. GT.
 
 User Design Notes:
-  - Unified naming: "HY-X-Touch CNN" and "LingBot-Touch Small-16".
+  - Unified naming: "TouchDojo-0" (formerly HY-X-Touch CNN) and "LingBot-Touch Small-16".
   - No PDF generation per repo rules (PNG + SVG only).
   - Visual system aligned with Fig 1, 2, 4, 5 (ACL 156 mm full width).
 
 Usage:
-    /Users/three/.local/share/cs-paper-figure/venv/bin/python scripts/gen_fig6.py
+    /usr/bin/python3 scripts/gen_fig6.py
 """
 import json
 import os
@@ -24,8 +24,14 @@ import numpy as np
 from matplotlib.lines import Line2D
 from matplotlib.patches import Rectangle
 
-SKILL_SCRIPTS = "/Users/three/.claude/plugins/marketplaces/cs-paper-figure-skill/skills/cs-paper-figure/scripts"
-sys.path.insert(0, SKILL_SCRIPTS)
+for _cand in (
+    os.path.expanduser("~/.gemini/config/skills/cs-paper-figure/scripts"),
+    os.path.expanduser("~/.agents/skills/cs-paper-figure/scripts"),
+    "/Users/three/.claude/plugins/marketplaces/cs-paper-figure-skill/skills/cs-paper-figure/scripts",
+):
+    if os.path.isdir(_cand):
+        sys.path.insert(0, _cand)
+        break
 from paperkit import Canvas, chart_axes  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -44,11 +50,11 @@ SZ_BODY = 6.4
 SZ_TICK = 5.6
 
 SCALES = [
-    ("xs", "CNN-XS", "MAE 1.33e-3"),
-    ("s", "CNN-S", "MAE 7.7e-4"),
-    ("m", "CNN-M", "MAE 3.4e-4"),
-    ("l", "CNN-L", "MAE 1.85e-4"),
-    ("xl", "CNN-XL", "MAE 1.54e-4"),
+    ("xs", "XS", "MAE 1.33e-3"),
+    ("s", "S", "MAE 7.7e-4"),
+    ("m", "M", "MAE 3.4e-4"),
+    ("l", "L", "MAE 1.85e-4"),
+    ("xl", "XL", "MAE 1.54e-4"),
 ]
 
 
@@ -72,7 +78,7 @@ def draw():
     grid_h = 2 * tile + gap_y
     y_gt = y_err + (grid_h - tile_gt) / 2.0
 
-    cv.head(x_gt, H - 2.0, "a", "HY-X-Touch CNN scaling detail", note="SharpaDex ep2868 f136, 20x20 peak-contact crop", size=SZ_HEAD, note_size=SZ_TICK)
+    cv.head(x_gt, H - 2.0, "a", "TouchDojo-0 scaling detail", note="SharpaDex ep2868 f136, 20x20 peak-contact crop", size=SZ_HEAD, note_size=SZ_TICK)
 
     cmap_pred = plt.get_cmap("inferno")
     cmap_err = plt.get_cmap("magma")
@@ -81,9 +87,16 @@ def draw():
     g2_dir = os.path.join(EXPORT_DIR, "group2_scale_detail")
 
     # Left Hero: Ground Truth spanning both rows vertically
-    gt_arr = np.load(os.path.join(g2_dir, "gt.npy"))[y0_c:y1_c, x0_c:x1_c]
-    cv.ax.imshow(np.clip(gt_arr, 0, 1), extent=(x_gt, x_gt + tile_gt, y_gt, y_gt + tile_gt),
-                 cmap=cmap_pred, vmin=0, vmax=1, interpolation="nearest", zorder=3)
+    gt_npy = os.path.join(g2_dir, "gt.npy")
+    if os.path.exists(gt_npy):
+        gt_arr = np.load(gt_npy)[y0_c:y1_c, x0_c:x1_c]
+        cv.ax.imshow(np.clip(gt_arr, 0, 1), extent=(x_gt, x_gt + tile_gt, y_gt, y_gt + tile_gt),
+                     cmap=cmap_pred, vmin=0, vmax=1, interpolation="nearest", zorder=3)
+    else:
+        from PIL import Image
+        gt_img = np.asarray(Image.open(os.path.join(EXPORT_DIR, "tiles", "gt.png")))
+        cv.ax.imshow(gt_img, extent=(x_gt, x_gt + tile_gt, y_gt, y_gt + tile_gt),
+                     interpolation="nearest", zorder=3)
     cv.ax.add_patch(Rectangle((x_gt, y_gt), tile_gt, tile_gt, fc="none", ec="#334155", lw=0.75, zorder=5))
     cv.text(x_gt + tile_gt / 2.0, y_gt + tile_gt + 1.5, "Ground Truth", size=SZ_BODY, weight="bold", color=C_INK, ha="center", va="bottom")
     cv.text(x_gt + tile_gt / 2.0, y_gt - 1.3, "peak = 1.00", size=SZ_TICK, color=C_MUTED, ha="center", va="top")
@@ -96,10 +109,18 @@ def draw():
         x0 = x_left + idx * (tile + gap_x)
         cv.text(x0 + tile / 2.0, y_pred + tile + 1.5, title, size=SZ_BODY, weight="bold", color=C_INK, ha="center", va="bottom")
 
-        pred = np.load(os.path.join(g2_dir, f"pred_{key}.npy"))[y0_c:y1_c, x0_c:x1_c]
-        err = np.load(os.path.join(g2_dir, f"err_{key}.npy"))[y0_c:y1_c, x0_c:x1_c]
-        cv.ax.imshow(np.clip(pred, 0, 1), extent=(x0, x0 + tile, y_pred, y_pred + tile), cmap=cmap_pred, vmin=0, vmax=1, interpolation="nearest", zorder=3)
-        cv.ax.imshow(np.clip(err / 0.20, 0, 1), extent=(x0, x0 + tile, y_err, y_err + tile), cmap=cmap_err, vmin=0, vmax=1, interpolation="nearest", zorder=3)
+        pred_npy = os.path.join(g2_dir, f"pred_{key}.npy")
+        if os.path.exists(pred_npy):
+            pred = np.load(pred_npy)[y0_c:y1_c, x0_c:x1_c]
+            err = np.load(os.path.join(g2_dir, f"err_{key}.npy"))[y0_c:y1_c, x0_c:x1_c]
+            cv.ax.imshow(np.clip(pred, 0, 1), extent=(x0, x0 + tile, y_pred, y_pred + tile), cmap=cmap_pred, vmin=0, vmax=1, interpolation="nearest", zorder=3)
+            cv.ax.imshow(np.clip(err / 0.20, 0, 1), extent=(x0, x0 + tile, y_err, y_err + tile), cmap=cmap_err, vmin=0, vmax=1, interpolation="nearest", zorder=3)
+        else:
+            from PIL import Image
+            pred_img = np.asarray(Image.open(os.path.join(EXPORT_DIR, "tiles", f"pred_{key}.png")))
+            err_img = np.asarray(Image.open(os.path.join(EXPORT_DIR, "tiles", f"err_{key}.png")))
+            cv.ax.imshow(pred_img, extent=(x0, x0 + tile, y_pred, y_pred + tile), interpolation="nearest", zorder=3)
+            cv.ax.imshow(err_img, extent=(x0, x0 + tile, y_err, y_err + tile), interpolation="nearest", zorder=3)
 
         ec = C_HYX_M if key == "xl" else C_BORDER
         lw = 0.85 if key == "xl" else 0.55
@@ -141,8 +162,8 @@ def draw():
         by_mh.setdefault((row["model"], row["hand"]), {})[row["seed"]] = row
 
     models_cfg = [
-        ("hyx_cnn_m", "HY-X CNN-M", C_HYX_M, "o", -0.18),
-        ("hyx_cnn_xl", "HY-X CNN-XL", C_HYX_XL, "s", 0.0),
+        ("hyx_cnn_m", "TouchDojo-0-M", C_HYX_M, "o", -0.18),
+        ("hyx_cnn_xl", "TouchDojo-0-XL", C_HYX_XL, "s", 0.0),
         ("lingbot_small_clip16", "LingBot-Touch S-16", C_LING, "^", 0.18),
     ]
 
@@ -187,8 +208,8 @@ def draw():
 
     # Shared legend at very bottom
     handles = [
-        Line2D([0], [0], color=C_HYX_M, lw=1.1, marker="o", ms=3.2, label="HY-X-Touch CNN-M"),
-        Line2D([0], [0], color=C_HYX_XL, lw=1.1, marker="s", ms=3.2, label="HY-X-Touch CNN-XL"),
+        Line2D([0], [0], color=C_HYX_M, lw=1.1, marker="o", ms=3.2, label="TouchDojo-0-M"),
+        Line2D([0], [0], color=C_HYX_XL, lw=1.1, marker="s", ms=3.2, label="TouchDojo-0-XL"),
         Line2D([0], [0], color=C_LING, lw=1.1, marker="^", ms=3.2, label="LingBot-Touch Small-16"),
     ]
     cv.chart_legend(handles, [h.get_label() for h in handles], (x_b1 + x_b2 + w_b2) / 2.0, 2.0, ncol=3, size=SZ_TICK, loc="center")

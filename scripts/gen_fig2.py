@@ -25,6 +25,7 @@ import re
 import sys
 import xml.etree.ElementTree as ET
 
+import matplotlib.colors as mcolors
 import numpy as np
 from matplotlib.patches import Circle, Ellipse, FancyBboxPatch, PathPatch, Polygon, Rectangle
 from matplotlib.path import Path
@@ -37,24 +38,35 @@ sys.path.insert(0, SKILL_SCRIPTS)
 from paperkit import Canvas  # noqa: E402
 
 # ---------------------------------------------------------------------------
-# Visual system constants (matching Figure 1, ACL full-width 156 mm)
+# Visual system constants (matching Figure 1 progressive spectrum, ACL 156 mm)
 # ---------------------------------------------------------------------------
 W, H = 156.0, 81.0
 T = lambda top_mm: H - top_mm  # noqa: E731
 
 C_SLATE = "#475569"
-C_SLATE_FILL = "#EDF1F5"
-C_SLATE_SOFT = "#CBD5E1"
+C_SLATE_FILL = "#EDF6FF"
+C_SLATE_SOFT = "#BFDBFE"
 C_INK = "#0F172A"
 C_MUTED = "#64748B"
 
-C_HERO = "#1D4ED8"
-C_HERO_FILL = "#EFF6FF"
-C_HERO_SOFT = "#BFDBFE"
+# Route A: Sky Blue gradient (matching Fig 1 Inputs)
+C_RA_STROKE = "#2563EB"
+C_RA_TOP = "#D6E9FF"
+C_RA_BOT = "#EDF6FF"
 
-C_EVAL = "#0F766E"
-C_EVAL_FILL = "#F0FDFA"
-C_EVAL_SOFT = "#99F6E4"
+# Hero: Canonical MANO UV Atlas (Indigo / Periwinkle, matching Fig 1 Col 2 Hero)
+C_HERO = "#4F46E5"
+C_HERO_TOP = "#DFDDFF"
+C_HERO_BOT = "#F3F2FF"
+C_HERO_FILL = "#EEF2FF"
+C_HERO_SOFT = "#C7D2FE"
+
+# Route B: Soft Coral-Rose gradient (matching Fig 1 warm rose-coral progression)
+C_EVAL = "#E11D48"
+C_EVAL_TOP = "#FFDEDB"
+C_EVAL_BOT = "#FFF2F0"
+C_EVAL_FILL = "#FFF1F2"
+C_EVAL_SOFT = "#FECDD3"
 
 C_ACCENT = "#D97706"
 C_ACCENT_SOFT = "#FEF3C7"
@@ -64,6 +76,17 @@ LW_HERO = 0.85
 SZ_HEAD = 7.4
 SZ_BODY = 6.4
 SZ_SUB = 5.8
+
+
+def draw_grad_card(cv, x, y, w, h, top_hex, bot_hex, stroke, lw=LW_BASE, radius=1.8, z=2):
+    """Draw a rounded card with a crisp flat pastel fill (midpoint of top/bot) + outline.
+
+    User preference: no gradient inside a single box; progression happens across boxes.
+    """
+    top_rgb = np.array(mcolors.to_rgb(top_hex), dtype=np.float32)
+    bot_rgb = np.array(mcolors.to_rgb(bot_hex), dtype=np.float32)
+    flat_hex = mcolors.to_hex(0.45 * top_rgb + 0.55 * bot_rgb)
+    cv.box(x, y, w, h, fill=flat_hex, stroke=stroke, lw=lw, radius=radius, z=z)
 
 
 def place_rgba_image(cv, path, cx, cy, w, z=8, alpha=1.0):
@@ -556,23 +579,24 @@ def draw():
         "3. Surface Project",
         "4. UV Export",
     ]
-    for i, (sx, hdr) in enumerate(zip(stage_xs, col_headers)):
-        cv.box(
-            sx, T(6.4), stage_w, 4.8,
-            fill=C_HERO_FILL, stroke=C_HERO_SOFT, lw=0.5, radius=1.0, z=4,
-        )
-        cv.text(sx + stage_w / 2.0, T(4.0), hdr, size=SZ_BODY, weight="bold", color=C_HERO)
+    # Stepped left-to-right blue -> indigo header pills
+    hdr_pal = [
+        ("#D6E9FF", "#EDF6FF", "#93C5FD", "#2563EB"),
+        ("#DAE6FF", "#EFF5FF", "#A5B4FC", "#3730A3"),
+        ("#DFDDFF", "#F3F2FF", "#B4B6FC", "#4338CA"),
+        ("#E5DAFF", "#F6F1FF", "#C4B5FD", "#4F46E5"),
+    ]
+    for i, (sx, hdr, (htop, hbot, hst, htxt)) in enumerate(zip(stage_xs, col_headers, hdr_pal)):
+        draw_grad_card(cv, sx, T(6.4), stage_w, 4.8, htop, hbot, hst, lw=0.5, radius=1.0, z=4)
+        cv.text(sx + stage_w / 2.0, T(4.0), hdr, size=SZ_BODY, weight="bold", color=htxt)
         if i < 3:
             cv.arrow([(sx + stage_w + 0.2, T(4.0)), (stage_xs[i + 1] - 0.2, T(4.0))],
-                     color=C_HERO, lw=0.55, head=0.9)
+                     color=htxt, lw=0.55, head=0.9)
 
     # -----------------------------------------------------------------------
-    # Top Lane: Route A - Articulated Dexterous Hands (x = 2..112, top = 8.0..40.6)
+    # Top Lane: Route A - Articulated Dexterous Hands (Soft Sky Blue gradient)
     # -----------------------------------------------------------------------
-    cv.box(
-        2.0, T(40.6), 110.0, 32.6,
-        fill=C_SLATE_FILL, stroke=C_SLATE, lw=LW_BASE, radius=2.0, z=2,
-    )
+    draw_grad_card(cv, 2.0, T(40.6), 110.0, 32.6, C_RA_TOP, C_RA_BOT, C_RA_STROKE, lw=LW_BASE, radius=2.0, z=2)
     cv.text(57.0, T(10.8), "Route A: Articulated Dexterous Hands", size=SZ_HEAD, weight="bold", color=C_INK)
     # Shared skeleton legend in Route A header (above Col 1 & Col 2) to unify URDF FK and Pose Alignment encodings.
     ly_leg = T(10.8)
@@ -599,15 +623,12 @@ def draw():
         fn(cv, sx + stage_w / 2.0, T(26.3))
         cv.text(sx + stage_w / 2.0, T(36.4), cap, size=SZ_SUB, color=cap_col)
         if i < 3:
-            cv.arrow([(sx + stage_w, T(26.3)), (stage_xs[i + 1], T(26.3))], color=C_SLATE, lw=LW_BASE, head=1.1)
+            cv.arrow([(sx + stage_w, T(26.3)), (stage_xs[i + 1], T(26.3))], color=C_RA_STROKE, lw=LW_BASE, head=1.1)
 
     # -----------------------------------------------------------------------
-    # Bottom Lane: Route B - Two-Finger Parallel Grippers (x = 2..112, top = 43.0..79.2)
+    # Bottom Lane: Route B - Two-Finger Parallel Grippers (Soft Mint-Teal gradient)
     # -----------------------------------------------------------------------
-    cv.box(
-        2.0, T(79.2), 110.0, 36.2,
-        fill=C_EVAL_FILL, stroke=C_EVAL, lw=LW_BASE, radius=2.0, z=2,
-    )
+    draw_grad_card(cv, 2.0, T(79.2), 110.0, 36.2, C_EVAL_TOP, C_EVAL_BOT, C_EVAL, lw=LW_BASE, radius=2.0, z=2)
     cv.text(57.0, T(45.8), "Route B: Two-Finger Parallel Grippers", size=SZ_HEAD, weight="bold", color=C_EVAL)
 
     # Unified Col 4 title & caption with Route A (same color/intensity remap to canonical uint8 UV).
@@ -637,51 +658,44 @@ def draw():
     # -----------------------------------------------------------------------
     # Merge Bus -> Right Hero Column
     # -----------------------------------------------------------------------
-    cv.line([(112.0, T(24.3)), (114.6, T(24.3))], color=C_SLATE, lw=LW_BASE)
+    cv.line([(112.0, T(24.3)), (114.6, T(24.3))], color=C_RA_STROKE, lw=LW_BASE)
     cv.line([(112.0, T(61.1)), (114.6, T(61.1))], color=C_EVAL, lw=LW_BASE)
     cv.line([(114.6, T(24.3)), (114.6, T(61.1))], color=C_HERO, lw=LW_BASE)
     cv.arrow([(114.6, T(42.7)), (117.5, T(42.7))], color=C_HERO, lw=LW_HERO, head=1.4)
 
     # -----------------------------------------------------------------------
-    # Right Column (HERO): Unified 128x256 UV Atlas (x = 117.5..154.0)
+    # Right Column (HERO): Unified 128x256 UV Atlas (x = 117.5..154.0, Cobalt gradient)
     # -----------------------------------------------------------------------
-    cv.box(
-        117.5, T(79.2), 36.5, 71.2,
-        fill=C_HERO_FILL, stroke=C_HERO, lw=LW_HERO, radius=2.2, z=3,
-    )
-    cv.text(135.75, T(13.0), "Unified 128 × 256", size=SZ_HEAD, weight="bold", color=C_HERO)
-    cv.text(135.75, T(16.8), "Canonical MANO UV Atlas", size=SZ_BODY, weight="bold", color=C_INK)
+    draw_grad_card(cv, 117.5, T(79.2), 36.5, 71.2, C_HERO_TOP, C_HERO_BOT, C_HERO, lw=LW_HERO, radius=2.2, z=3)
+    cv.text(135.75, T(13.2), "Unified 128 × 256", size=SZ_HEAD, weight="bold", color=C_HERO)
+    cv.text(135.75, T(17.2), "Canonical MANO UV Atlas", size=SZ_BODY, weight="bold", color=C_INK)
 
-    # Step 1: MANO UV Validity Mask (top, matching Figure 1)
-    cv.image(mask_path, cx=135.75, cy=T(27.5), w=25.0, z=8, knockout_white=False, crop=False)
+    # Step 1: MANO UV Validity Mask (symmetric centered label + arrow matching Fig 1)
+    cv.image(mask_path, cx=135.75, cy=T(28.0), w=25.6, z=8, knockout_white=False, crop=False)
     cv.ax.add_patch(
-        Rectangle((135.75 - 12.5, T(27.5) - 6.25), 25.0, 12.5, fc="none", ec=C_SLATE, lw=0.45, zorder=9)
+        Rectangle((135.75 - 12.8, T(28.0) - 6.4), 25.6, 12.8, fc="none", ec=C_RA_STROKE, lw=0.45, zorder=9)
     )
+    cv.text(135.75, T(36.8), "MANO UV Mask", size=SZ_SUB, weight="bold", color=C_INK)
+    cv.arrow([(135.75, T(39.0)), (135.75, T(44.2))], color=C_HERO, lw=LW_HERO, head=1.3)
 
-    # Explicit Mask -> UV mapping connector
-    cv.arrow([(135.75, T(34.5)), (135.75, T(42.0))], color=C_HERO, lw=LW_HERO, head=1.3)
-    cv.text(133.8, T(38.25), "MANO UV Mask", size=SZ_SUB, weight="bold", color=C_INK, ha="right")
-    cv.text(137.7, T(38.25), "Maps valid surface", size=SZ_SUB, color=C_HERO, style="italic", ha="left")
-
-    # Step 2: Bimanual UV Maps (split Left = Schematic vs. Right = Stored UV Map)
+    # Step 2: Bimanual UV Maps (split Left = Hand Layout vs. Right = Stored UV Map)
     uv_w, uv_h = 32.0, 16.0
-    uv_cy = T(55.5)
+    uv_cy = T(57.5)
     uv_x0 = 135.75 - uv_w / 2.0
     uv_y0 = uv_cy - uv_h / 2.0
 
-    cv.text(135.75 - uv_w / 4.0, T(45.2), "Hand Layout", size=SZ_SUB, color=C_MUTED)
-    cv.text(135.75 + uv_w / 4.0, T(45.2), "Stored UV Map", size=SZ_SUB, weight="bold", color=C_HERO)
+    cv.text(135.75 - uv_w / 4.0, T(47.0), "Hand Layout", size=SZ_SUB, color=C_MUTED)
+    cv.text(135.75 + uv_w / 4.0, T(47.0), "Stored UV Map", size=SZ_SUB, weight="bold", color=C_HERO)
 
     cv.image(uv_path, cx=135.75, cy=uv_cy, w=uv_w, z=8, knockout_white=False, crop=False)
     cv.ax.add_patch(
-        Rectangle((uv_x0, uv_y0), uv_w / 2.0, uv_h, fc="none", ec=C_SLATE, lw=0.45, zorder=9)
+        Rectangle((uv_x0, uv_y0), uv_w / 2.0, uv_h, fc="none", ec=C_RA_STROKE, lw=0.45, zorder=9)
     )
     cv.ax.add_patch(
         Rectangle((135.75, uv_y0), uv_w / 2.0, uv_h, fc="none", ec=C_HERO, lw=0.75, zorder=10)
     )
-    cv.ax.plot([135.75, 135.75], [uv_y0, uv_y0 + uv_h], color="white", lw=0.5, ls="--", alpha=0.7, zorder=11)
-    cv.text(135.75, T(67.2), "Left: schematic · Right: stored UV map", size=SZ_SUB, color=C_MUTED)
-    cv.text(135.75, T(72.6), "128 × 128 per hand · 30 FPS", size=SZ_SUB, color=C_INK)
+    cv.ax.plot([135.75, 135.75], [uv_y0, uv_y0 + uv_h], color="white", lw=0.5, ls="--", alpha=0.75, zorder=11)
+    cv.text(135.75, T(71.6), "128 × 128 per hand · 30 FPS", size=SZ_SUB, color=C_INK)
 
     # -----------------------------------------------------------------------
     # Geometric audits & export (SVG + PNG, no PDF per AGENTS.md)

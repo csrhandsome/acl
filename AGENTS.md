@@ -5,6 +5,7 @@
 - **Paper Figures**: Always use the **`cs-paper-figure`** skill (`/cs-paper-figure`, located at `~/.gemini/config/skills/cs-paper-figure/SKILL.md`) when designing, drawing, critiquing, or redesigning any figure in this paper.
 - Follow the `cs-paper-figure` workflow: use `paperkit.Canvas` in `scripts/`, enforce `assert not cv.overlaps() and not cv.text_overlaps() and not cv.wire_crossings()`, and verify with `paperkit.py fill` and `paperkit.py thumb` before finalizing.
 - **No PDF Generation**: When using skills (including `cs-paper-figure`), **do not generate PDF files** (export PNG/SVG only, and do not compile LaTeX to PDF unless explicitly requested).
+- **Figure Numbering Convention**: Whenever the user refers to "Figure N" / "fig N", it **always means the N-th figure in reading/appearance order in the paper** (`main.tex` -> `sections/*.tex`), **NOT** the numeric suffix in the filename (e.g., `img/fig7_*.png`). Always verify the actual appearance order in the `.tex` files before editing or deleting a figure; if there is any ambiguity or mismatch between the appearance order and filename, confirm with the user which figure they mean before making changes.
 
 ## Directory Structure & Asset Rules
 

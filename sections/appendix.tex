@@ -18,6 +18,13 @@ Valid pixels are projected through a verified 778-vertex / 1,538-face barycentri
 Finite texels are encoded as \texttt{uint8} contact proxies over $[0.001, 0.4]$ alongside \texttt{valid.png}; optional \texttt{uint16} depth encoding maps $[-0.001, 0.4]$ to $[1, 65535]$ with 0 reserved for unknown (raising an error on out-of-range values rather than silent clipping).
 For additional two-finger gripper corpora lacking geometric calibration (e.g., HapticWAM, DataClaw, TacRich, TaF, VitaSet), the fallback \texttt{StandardPad} trend mode computes training-subset-frozen per-texel median baselines $b$ and 99th-percentile $|\Delta|$ scales $s$, encoding unsigned signals as $\mathrm{round}(255\cdot \mathrm{clip}(|v-b|/s, 0, 1))$ and signed shear around 128.
 
+\paragraph{Offline Adaptive MANO Morphology for \texttt{fixed\_mapping.h5}.}
+To construct \texttt{fixed\_mapping.h5} without distorting sensor measurements, we hold the gripper CAD and sensor ROI fixed ($23.97\times 13.49$~model~mm, 251,168 ROI samples per side in TacVerse) and adapt MANO in two offline stages:
+(1)~\emph{Tri-axial morphology fitting} optimizes global scale $g$ (1.061 on TacVerse), per-finger length/width/thickness scales around the MCP joints, 10-D shape $\beta$, and static alignment via bounded trust-region reflective least squares under CAD cross-section envelope, pad-orientation, and ROI-coverage residuals;
+(2)~\emph{ARAP local pad refinement} freezes all morphology and pose parameters and projects active ROI-covering vertices onto the sensor plane with local ARAP smoothing (30 iterations, 2-ring neighborhood, dorsal vertices fixed), without using tactile depth as geometric displacement.
+Compared against deforming the gripper to a fixed MANO target (Method~A: thumb/index ROI coverage drops to $88.56\%/100.00\%$ and mapped area shrinks to $136.74/86.04$~model~mm$^2$) or isotropic MANO scaling (Method~B: $100\%$ ROI coverage and $323.29$~model~mm$^2$ area, but thin pads at $6.92/6.06$~model~mm), adaptive morphology with ARAP refinement (Method~C) preserves full $323.29$~model~mm$^2$ area while increasing thumb/index pad thickness to $16.77/16.49$~model~mm and maintaining bit-exact \texttt{float32} depth values.
+The same cross-embodiment correspondence generalizes across both articulated dexterous hands (Route~A; Figure~\ref{fig:gripper_retarget_gen}a) and distinct parallel-gripper geometries (Route~B: \texttt{TacCap}, \texttt{RDT/CTAG2F120}, \texttt{Panda}, and \texttt{Robotiq 2F-85}; Figure~\ref{fig:gripper_retarget_gen}b).
+
 \section{Corpus Mapping and Quality Audit}
 \label{app:audit}
 
@@ -80,12 +87,12 @@ Table~\ref{tab:ablations} summarizes the six controlled diagnostic axes in \benc
 \toprule
 \textbf{Diagnostic Axis} & \textbf{Controlled Variants} & \textbf{Pre-train Val} & \textbf{L1a.area (Val)} \\
 \midrule
-Architecture & \texttt{HY-X-Touch CNN} vs.\ \texttt{ViT} & CNN scales; ViT-M/L collapse & \tbd \\
+Architecture & \texttt{TouchDojo-0} vs.\ \texttt{ViT} & TouchDojo-0 scales; ViT-M/L collapse & \tbd \\
 Objective & \texttt{Recon} vs.\ \texttt{JEPA} (EMA/SIGReg) & \tbd & \tbd \\
 Latent Form & Global 512d (\texttt{Sharpa CNN}) vs.\ 2D Spatial & $0.0130$ flat vs.\ $2.5\times 10^{-4}$ & \tbd \\
 Temporal & Single-frame vs.\ 16f Video & \tbd & \tbd \\
 Hand Context & Isolated vs.\ Bimanual & \tbd & \tbd \\
-Model Scale & \texttt{HY-X-Touch CNN} XS$\to$XL / \texttt{Sharpa} T$\to$L & $-90\%$ vs.\ flat & $\rho\approx 0.90\text{--}0.95$ (sat.) \\
+Model Scale & \texttt{TouchDojo-0} XS$\to$XL / \texttt{Sharpa} T$\to$L & $-90\%$ vs.\ flat & $\rho\approx 0.90\text{--}0.95$ (sat.) \\
 \bottomrule
 \end{tabular}%
 }
@@ -96,6 +103,6 @@ Model Scale & \texttt{HY-X-Touch CNN} XS$\to$XL / \texttt{Sharpa} T$\to$L & $-90
 \begin{figure*}[t]
     \centering
     \includegraphics[width=0.96\textwidth]{img/fig6_scale_and_probe_diag.png}
-    \caption{Scale-dependent reconstruction detail and frozen probe stability diagnostics. \textbf{(a)} $20\times 20$ peak-contact crop on \texttt{SharpaDex} (ep2868 f136) for \texttt{HY-X-Touch CNN} XS$\to$XL: predictions sharpen monotonically while residual maps ($|\text{Pred}-\text{GT}|$, darker = lower error) fade as full-frame MAE drops $8.6\times$ ($1.33\times 10^{-3} \to 1.54\times 10^{-4}$). \textbf{(b--c)} \texttt{L1a.area} 1-epoch linear probe stability across seeds 0/1/2 (\texttt{SharpaDex} val, $N=101,832$): \texttt{HY-X-Touch CNN-M/XL} stay consistent across both hands, whereas \texttt{LingBot-Touch Small-16} suffers cross-seed sign flips ($\rho = +0.24, +0.60, -0.53$) and mean/scale drift ($-0.46$ to $+1.25$~pp) on the left hand.}
+    \caption{Scale-dependent reconstruction detail and frozen probe stability diagnostics. \textbf{(a)} $20\times 20$ peak-contact crop on \texttt{SharpaDex} (ep2868 f136) for \texttt{TouchDojo-0} XS$\to$XL: predictions sharpen monotonically while residual maps ($|\text{Pred}-\text{GT}|$, darker = lower error) fade as full-frame MAE drops $8.6\times$ ($1.33\times 10^{-3} \to 1.54\times 10^{-4}$). \textbf{(b--c)} \texttt{L1a.area} 1-epoch linear probe stability across seeds 0/1/2 (\texttt{SharpaDex} val, $N=101,832$): \texttt{TouchDojo-0-M/XL} stay consistent across both hands, whereas \texttt{LingBot-Touch Small-16} suffers cross-seed sign flips ($\rho = +0.24, +0.60, -0.53$) and mean/scale drift ($-0.46$ to $+1.25$~pp) on the left hand.}
     \label{fig:scale_probe_diag}
 \end{figure*}

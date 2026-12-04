@@ -7,14 +7,14 @@ exports the recommended variant (Version B) to img/fig5_scaling_and_probe.{png,s
   - Version C (156 x 96 mm): 2x2 Grid (Convergence, Scaling, Spearman rho, Area MAE)
 
 User Design Notes:
-  - Unified naming: "HY-X-Touch CNN", "HY-X-Touch ViT", "Sharpa CNN" (512-d global bottleneck),
-    and "LingBot-Touch Small-16".
+  - Unified naming: "TouchDojo-0" (formerly HY-X-Touch CNN), "ViT" (formerly HY-X-Touch ViT),
+    "Sharpa CNN" (512-d global bottleneck), and "LingBot-Touch Small-16".
   - No PDF generation per repo rules (PNG + SVG only).
   - Visual system aligned with Fig 1 & Fig 2 (ACL 156 mm full width, Hero Blue #1D4ED8,
     Accent Amber #D97706, Eval Teal #0F766E, Slate #475569).
 
 Usage:
-    /Users/three/.local/share/cs-paper-figure/venv/bin/python scripts/gen_fig5.py
+    /usr/bin/python3 scripts/gen_fig5.py
 """
 import os
 import shutil
@@ -24,8 +24,14 @@ import numpy as np
 from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
 
-SKILL_SCRIPTS = "/Users/three/.claude/plugins/marketplaces/cs-paper-figure-skill/skills/cs-paper-figure/scripts"
-sys.path.insert(0, SKILL_SCRIPTS)
+for _cand in (
+    os.path.expanduser("~/.gemini/config/skills/cs-paper-figure/scripts"),
+    os.path.expanduser("~/.agents/skills/cs-paper-figure/scripts"),
+    "/Users/three/.claude/plugins/marketplaces/cs-paper-figure-skill/skills/cs-paper-figure/scripts",
+):
+    if os.path.isdir(_cand):
+        sys.path.insert(0, _cand)
+        break
 from paperkit import Canvas, PT_PER_MM, chart_axes  # noqa: E402
 
 # ---------------------------------------------------------------------------
@@ -158,7 +164,7 @@ def _y_to_rho(ys):
 def _y_to_mae(ys):
     return 10.0 ** (-1.0 + (169.0 - np.asarray(ys, float)) / 108.4)
 
-PROBE_MODELS = ["CNN-XS", "CNN-S", "CNN-M", "CNN-L", "CNN-XL", "LingBot\nSmall-16"]
+PROBE_MODELS = ["TD0-XS", "TD0-S", "TD0-M", "TD0-L", "TD0-XL", "LingBot\nSmall-16"]
 PROBE_RHO = {
     "left": [
         _y_to_rho([42.5, 42.7, 41.7]),
@@ -241,7 +247,7 @@ def plot_convergence(ax, compact=False):
     ax.text(19400, 1.48e-3, "ViT-XS/S (dashed)", color="#B45309",
             fontsize=SZ_TICK - 0.4, ha="right", va="bottom", fontweight="bold",
             bbox=dict(fc="white", alpha=0.86, ec="none", pad=0.4), zorder=6)
-    cnn_lbl = "CNN (XS-XL)" if compact else "HY-X-Touch CNN (XS-XL)"
+    cnn_lbl = "TouchDojo-0 (XS-XL)"
     ax.text(19400, 1.35e-4, cnn_lbl, color=C_HYX_CNN,
             fontsize=SZ_TICK - 0.2, ha="right", va="bottom", fontweight="bold")
 
@@ -323,11 +329,11 @@ def plot_probe_rho(ax, compact=False):
     ax.set_xticks(x)
     ax.set_xticklabels(labels, fontsize=SZ_TICK - (0.5 if compact else 0.4))
     if compact:
-        ax.set_xlabel("HY-X-Touch CNN (XS-XL) vs. LingBot", fontsize=SZ_TICK - 0.2, labelpad=1.5, color=C_INK)
+        ax.set_xlabel("TouchDojo-0 (XS-XL) vs. LingBot", fontsize=SZ_TICK - 0.2, labelpad=1.5, color=C_INK)
     ax.set_ylabel("Spearman $\\rho$ ($\\uparrow$)", fontsize=SZ_BODY, labelpad=1.5, color=C_INK)
 
     # Highlight key insights in clean whitespace
-    ax.text(2.0, 0.42, "HY-X-Touch CNN\n0.90-0.95 (saturated)", color=C_INK, fontsize=SZ_TICK - 0.2,
+    ax.text(2.0, 0.42, "TouchDojo-0\n0.90-0.95 (saturated)", color=C_INK, fontsize=SZ_TICK - 0.2,
             ha="center", va="center", linespacing=1.05, bbox=dict(fc="white", alpha=0.82, ec="none", pad=0.6), zorder=5)
     ax.text(4.82, -0.05, "0.09", color=C_LEFT, fontsize=SZ_TICK, fontweight="bold", ha="center", va="top")
     ax.legend(frameon=False, fontsize=SZ_TICK - 0.2, loc="lower left", ncol=2, handlelength=1.1, columnspacing=0.8, borderaxespad=0.3)
@@ -362,8 +368,8 @@ def plot_probe_mae(ax):
 
 def add_top_legend(cv, x_center, y_mm):
     handles = [
-        Line2D([0], [0], color=C_HYX_CNN, lw=1.3, marker="o", ms=3.2, label="HY-X-Touch CNN (2D spatial)"),
-        Line2D([0], [0], color=C_HYX_VIT, lw=1.1, ls=(0, (3.2, 1.6)), marker="^", ms=3.2, mfc="white", label="HY-X-Touch ViT (2D spatial)"),
+        Line2D([0], [0], color=C_HYX_CNN, lw=1.3, marker="o", ms=3.2, label="TouchDojo-0 (2D spatial)"),
+        Line2D([0], [0], color=C_HYX_VIT, lw=1.1, ls=(0, (3.2, 1.6)), marker="^", ms=3.2, mfc="white", label="ViT (2D spatial)"),
         Line2D([0], [0], color=C_SHARPA, lw=1.1, ls=(0, (1.2, 1.2)), marker="s", ms=3.0, label="Sharpa CNN (512d global)"),
     ]
     cv.chart_legend(handles, [h.get_label() for h in handles], x_center, y_mm, ncol=3, size=SZ_BODY - 0.4, loc="center")
