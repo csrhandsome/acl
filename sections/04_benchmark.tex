@@ -1,113 +1,43 @@
-\section{Evaluation Protocol}
+\section{The \bench{} Benchmark}
 \label{sec:benchmark}
 
-\subsection{Evaluation Hierarchy}
+\subsection{Three-Stage Evaluation Suite}
 \label{sec:taxonomy}
-\bench{} evaluates \emph{frozen} tactile encoder latents rather than comparing heterogeneous pre-training losses.
-We organize the benchmark into a three-tier hierarchy (summarized in Table~\ref{tab:task_matrix}):
-\textbf{L0 (Information Retention)} evaluates spatial contact and intensity preservation via latent-only UV reconstruction;
-\textbf{L1 (Frozen Readability)} decouples readout into uncalibrated contact proxies (\texttt{L1a}), externally verified physical force/wrench (\texttt{L1b}), and 16-frame temporal dynamics (\texttt{L1c}); and
-\textbf{L2 (Generalization and Robustness)} measures frozen transfer across splits (\texttt{L2.in}), corpora (\texttt{L2.src}), embodiments (\texttt{L2.emb}), physical quantities (\texttt{L2.qty}), and input perturbations (\texttt{L2.rob}).
+Grounded on the unified MANO UV corpus (Section~\ref{sec:retarget_data}), we introduce the \bench{} benchmark to audit tactile representations without decoder or policy confounding.
+Rather than relying on pre-training loss or end-to-end policy fine-tuning alone, \bench{} decouples representation quality across three progressive stages:
+(1)~\textbf{Stage~1: Training-Time Evaluation} audits spatial contact and intensity retention via latent-only UV reconstruction alongside scaling and bottleneck diagnostics;
+(2)~\textbf{Stage~2: Frozen Benchmark Probing} locks trained and external encoders behind a shared freeze gate and evaluates standardized low-capacity probes across spatial, physical, and temporal targets; and
+(3)~\textbf{Stage~3: Simulation and Real-World Validation} attaches a unified policy head to the same frozen encoders to verify whether offline readability translates to closed-loop manipulation.
 
-\begin{table*}[t]
-\centering
-\footnotesize
-\renewcommand{\arraystretch}{0.95}
-\setlength{\tabcolsep}{4pt}
-\resizebox{\textwidth}{!}{%
-\begin{tabular}{llll}
-\toprule
-\textbf{Tier} & \textbf{Sub-Task} & \textbf{Measurement Target} & \textbf{Primary Metrics} \\
-\midrule
-\textbf{L0} & L0 Recon. & Frozen latent-only UV spatial reconstruction & Contact/Non-contact MAE, Dice, IoU \\
-\midrule
-\multirow{4}{*}{\textbf{L1a}} & L1a.load & UV regional contact intensity proxy sum & $R^2$, Spearman $\rho$, NRMSE \\
- & L1a.area & Contact area ratio within valid region & MAE (percentage points) \\
- & L1a.center & Calibrated surface contact center (contact only) & Euclidean distance (mm) \\
- & L1a.pattern & Multi-finger binary contact combination & Macro-F1 \\
-\midrule
-\multirow{3}{*}{\textbf{L1b}} & L1b.force & Verified per-finger normal/tangential force & Per-finger $F_n, F_t$ MAE, RMSE (N) \\
- & L1b.wrench & Verified 6-DoF fingertip force \& torque & Per-axis MAE, RMSE (N / N$\cdot$m) \\
- & L1b.total & Common-frame whole-hand resultant force & Magnitude MAE (N) \\
-\midrule
-\multirow{4}{*}{\textbf{L1c}} & L1c.dF & Future $k$-frame force or proxy delta & NRMSE (proxy) / MAE in N (verified force) \\
- & L1c.event & Contact onset / offset detection & Event F1, latency (ms) \\
- & L1c.phase & 5-phase contact state (none/onset/load/unload/release) & Balanced Accuracy, Macro-F1 \\
- & L1c.slip & Incipient slip (verified shear/wrench sources only) & F1 \\
-\midrule
-\multirow{4}{*}{\textbf{L2}} & L2.in / L2.src & Held-out in-source / cross-source transfer & Zero-shot, calibrated, target upper bound \\
- & L2.emb & Dexterous hand $\leftrightarrow$ parallel gripper transfer & Ranking / classification + calibrated L1 \\
- & L2.qty & Intensity proxy $\leftrightarrow$ depth proxy & Zero-shot rank/cls + target-calibrated reg. \\
- & L2.rob & Occlusion, noise, downsampling, frame drop & Degradation curve vs.\ perturbation level \\
-\bottomrule
-\end{tabular}%
-}
-\caption{Hierarchical evaluation taxonomy in \bench{}. L1b physical units (N, N$\cdot$m) require verified external wrench labels; contract auditing (L0.0) is detailed in Appendix~\ref{app:audit}.}
-\label{tab:task_matrix}
-\end{table*}
+% Figure 3 (three-stage evaluation suite) commented out per user request.
+% \begin{figure*}[t]
+%     \centering
+%     \includegraphics[width=0.92\textwidth]{img/fig_eval_protocol.png}
+%     \caption{Three-stage evaluation suite in \bench{}. Stage~1 audits spatial retention via latent-only UV reconstruction; Stage~2 locks trained and external encoders behind a shared freeze gate; Stage~3 evaluates the same frozen representations via multi-dimensional probes and closed-loop simulation and real-world policy rollouts.}
+%     \label{fig:eval_protocol}
+% \end{figure*}
 
-\subsection{Probing Protocol}
-\label{sec:protocol}
-All models are evaluated by extracting offline features from \emph{frozen} encoder checkpoints, strictly decoupling pre-training from probing.
-Within each task, every encoder shares identical inputs, labels, validity masks, and episode-level splits (5\% whole-episode validation with fixed seed 42; held-out test set evaluated once).
-To assess representation geometry beyond a single readout head, every L1/L2 task evaluates three standardized probes:
-\begin{enumerate}[leftmargin=*,nosep]
-    \item \textbf{Projected Readout:} $\text{Linear}(D, 256) \rightarrow \text{LayerNorm} \rightarrow \text{Linear}(256, C)$, distinguished from a strict linear probe due to LayerNorm, with input projection parameter counts disclosed.
-    \item \textbf{$k$-NN Probe:} Non-parametric $k$-NN on pre-projection mean-pooled features ($k$ selected on val).
-    \item \textbf{Attentive Readout:} 256-dim projection, single-query cross-attention, and a linear head (token count disclosed).
-\end{enumerate}
-Temporal tasks use 16-frame clips (stride 1 standard, stride 2 for video-JEPA), while single-frame encoders consume the last frame with input budgets reported side by side.
-By default, single-hand evaluation masks the other hand as unknown (\emph{isolated} mode), with \emph{bimanual} context evaluated separately.
-Each probe runs across $\ge 3$ seeds with episode-grouped 95\% bootstrap CIs, paired permutation tests, and explicit \texttt{null} entries for undefined metrics (Appendix~\ref{app:probes}).
+\subsection{Multi-Dimensional Probing Tasks}
+\label{sec:probing_tasks}
+To prevent single-metric overfitting and diagnose distinct failure modes of frozen representations, our probing suite spans three complementary physical hierarchies (full metric definitions in Appendix~\ref{app:probes}).
 
-\subsection{Evaluated Encoders}
-\label{sec:encoders}
-\begin{figure*}[t]
-    \centering
-    \includegraphics[width=0.82\textwidth]{img/fig4_l0_qualitative_v2.png}
-    \caption{L0 latent-only UV reconstruction on \texttt{SharpaDex} (5-finger), \texttt{FTP-1} (3-finger), and \texttt{TacVerse} (2-pad; linear \texttt{inferno}, row-normalized to GT peak). \texttt{TouchDojo-0-XL/M} recover localized peaks; \texttt{Sharpa CNN-Large} collapses to an input-invariant template ($\max=0.135$, diff $<10^{-7}$) and \texttt{ViT-M} outputs zero.}
-    \label{fig:l0_qualitative}
-\end{figure*}
-\begin{table*}[t]
-\centering
-\footnotesize
-\renewcommand{\arraystretch}{1.05}
-\setlength{\tabcolsep}{3.0pt}
-\resizebox{\textwidth}{!}{%
-\begin{tabular}{l ccc ccc cccccc cc}
-\toprule
-\multirow{2}{*}{\textbf{Encoder}}
-& \multicolumn{3}{c}{\textbf{L1a Area MAE} (pp $\downarrow$)}
-& \multicolumn{3}{c}{\textbf{L1a Intensity MAE} (gray $\downarrow$)}
-& \multicolumn{6}{c}{\textbf{L1b Per-Finger Force $R^2$ ($\uparrow$)}}
-& \multicolumn{2}{c}{\textbf{L1b Err.} (kNN$^*$ $\downarrow$)} \\
-\cmidrule(lr){2-4} \cmidrule(lr){5-7} \cmidrule(lr){8-13} \cmidrule(lr){14-15}
-& \textbf{Lin.} & \textbf{Ridge$^*$} & \textbf{kNN$^*$}
-& \textbf{Lin.} & \textbf{Ridge$^*$} & \textbf{kNN$^*$}
-& \textbf{Lin.} & \textbf{Attn.} & \textbf{Gated} & \textbf{MLP} & \textbf{Ridge$^*$} & \textbf{kNN$^*$}
-& \textbf{NRMSE} & \textbf{MAE} \\
-\midrule
-\texttt{TouchDojo-0-XS} & 0.2082 & 0.0142 & 0.0092 & 0.2683 & 0.0029 & 0.0019 & 0.5770 & 0.6018 & 0.6147 & 0.6707 & 0.6247 & 0.7393 & 0.5010 & 0.7111 \\
-\texttt{TouchDojo-0-S}  & 0.0539 & 0.0135 & 0.0092 & 0.1350 & 0.0028 & 0.0019 & 0.5944 & 0.6361 & 0.6572 & 0.6973 & 0.6777 & 0.7723 & 0.4684 & 0.6626 \\
-\texttt{TouchDojo-0-M}  & 0.0436 & 0.0111 & 0.0088 & 0.2861 & 0.0017 & 0.0017 & 0.6060 & 0.6416 & 0.6558 & 0.7189 & 0.7150 & 0.7691 & 0.4719 & 0.6681 \\
-\texttt{TouchDojo-0-L}  & \textbf{0.0350} & 0.0088 & 0.0087 & 0.1769 & \textbf{0.0012} & \textbf{0.0016} & 0.6488 & 0.6529 & 0.6911 & \textbf{0.7321} & 0.7533 & 0.7771 & 0.4630 & 0.6523 \\
-\texttt{TouchDojo-0-XL} & 0.0570 & \textbf{0.0081} & \textbf{0.0083} & 0.0736 & \textbf{0.0012} & 0.0019 & 0.6579 & \textbf{0.6661} & \textbf{0.6948} & 0.7224 & \textbf{0.7649} & \textbf{0.7870} & \textbf{0.4526} & \textbf{0.6252} \\
-\midrule
-\texttt{LingBot-Touch Tiny}     & 0.4842 & 0.0224 & 0.0212 & 1.5579 & 0.0102 & 0.0094 & 0.6580 & 0.6424 & 0.6684 & 0.6738 & 0.7304 & 0.7195 & 0.5189 & 0.8682 \\
-\texttt{LingBot-Touch Small16}  & 0.3503 & 0.0242 & 0.0219 & 0.5222 & 0.0112 & 0.0098 & \textbf{0.6744} & 0.6591 & 0.6811 & 0.6848 & 0.7153 & 0.7318 & 0.5064 & 0.8540 \\
-\texttt{LingBot-Touch Small32}$^\dagger$ & 0.0763 & 0.0258 & 0.0216 & \textbf{0.0559} & 0.0118 & 0.0094 & 0.6625 & 0.6384 & 0.6750 & 0.6791 & 0.7140 & 0.7423 & 0.4991 & 0.7597 \\
-\midrule
-\texttt{Tactile-JEPA (DECO)}    & 0.0794 & 0.0255 & 0.0235 & 0.0676 & 0.0109 & 0.0099 & 0.5272 & 0.5402 & 0.5334 & 0.5585 & 0.6397 & 0.5974 & 0.6222 & 1.0525 \\
-\bottomrule
-\end{tabular}%
-}
-\caption{Frozen representation readability on \texttt{SharpaDex} validation across \textbf{L1a} contact proxies (area in percentage points, intensity in gray levels) and \textbf{L1b} per-finger normal/tangential force ($F_n, F_t$ macro-averaged across 10 outputs). Parametric probes (\textbf{Lin.}, \textbf{Attn.}, \textbf{Gated}, \textbf{MLP}) report 3-seed means (1 epoch); $^*$deterministic compact probes (\textbf{Ridge$^*$}: $\lambda$ via train GCV; \textbf{kNN$^*$}: $k$ via val error). $^\dagger$\texttt{Small32} uses a 32-frame window count. Full 3-seed confidence intervals and per-hand / per-finger breakdowns are deferred to the Appendix.}
-\label{tab:l1_readability}
-\end{table*}
-To validate \bench{}, we benchmark four model groups on the unified MANO UV corpus:
-\begin{itemize}[leftmargin=*,nosep]
-    \item \textbf{Non-Learned \& Random:} Downsampled pixels ($16\times 16$/hand), train-fit PCA (32d), and a fixed-seed random CNN (64d).
-    \item \textbf{Pixel-Reconstruction (\texttt{Sharpa CNN} / \texttt{ViT}):} ConvNeXtV2-style \texttt{Sharpa CNN} \citep{woo2023convnext} and \texttt{ViT} \citep{dosovitskiy2021image} (\texttt{tiny}--\texttt{large}) with a 512d global bottleneck.
-    \item \textbf{Latent-Prediction (\texttt{JEPA}):} Four ViT scales $\times$ four recipes (\{\texttt{1f}, \texttt{video}\} $\times$ \{\texttt{EMA}, \texttt{SIGReg}\}), using coverage-weighted backbone features (excluding training projectors).
-    \item \textbf{External \& Spatial-Latent:} Via a unified adapter, \texttt{TouchDojo-0} (2D spatial-latent CNN), \texttt{ViT} (2D spatial latent), \texttt{LingBot-Touch} \citep{han2026lingbottouch}, \texttt{AnyTouch2} \citep{feng2026anytouch2}, and \texttt{Sparsh} \citep{higuera2024sparsh}, enforcing latent-only reconstruction and disclosing data overlap.
-\end{itemize}
+\paragraph{Contact Proxies.}
+To measure spatial and intensity retention within valid sensor regions without assuming force calibration, we evaluate four proxy targets:
+\emph{Contact Load} (regional UV intensity proxy sums),
+\emph{Contact Area} (active contact ratio within observed regions),
+\emph{Contact Center} (calibrated 3D surface localization on active contact frames), and
+\emph{Contact Pattern} (multi-finger binary contact combinations).
+Jointly probing these targets exposes encoders that collapse localized peaks into global averages or conflate uninstrumented regions with zero contact.
+
+\paragraph{Physical Force and Wrench.}
+Strictly adhering to the data contract (Section~\ref{sec:data_contract}), physical units (N and N$\cdot$m) are evaluated exclusively on streams with externally verified wrench supervision across three targets:
+\emph{Per-Finger Force} (normal and tangential forces $F_n, F_t$),
+\emph{Fingertip Wrench} (6-DoF fingertip force and torque), and
+\emph{Resultant Force} (whole-hand resultant force in a common coordinate frame).
+
+\paragraph{Temporal Dynamics.}
+Because contact-rich manipulation depends on how contact evolves rather than static snapshots alone, we evaluate four 16-frame sequence tasks:
+\emph{Force Delta ($\Delta F$)} (future $k$-frame force or proxy change),
+\emph{Contact Event} (contact onset and offset detection),
+\emph{Contact Phase} (five-phase contact state---none, onset, load, unload, and release), and
+\emph{Incipient Slip} (restricted strictly to verified shear and wrench sources).

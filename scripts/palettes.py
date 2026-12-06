@@ -270,7 +270,8 @@ PALETTES: dict[str, list[str]] = {
     ],
 }
 
-DEFAULT_PALETTE = "xplore_015_09"
+# User guidance: use a heavier existing Xplore-LAB palette from PALETTES (no invented palette)
+DEFAULT_PALETTE = "xplore_032_09"
 
 
 # ---------------------------------------------------------------------------
@@ -457,11 +458,11 @@ def get_theme(palette: str | Sequence[str] = DEFAULT_PALETTE) -> PaperTheme:
     c_in, c_hero, c_froz, c_warm, c_l1 = cols[:5]
     c_slate = cols[5] if len(cols) >= 6 else "#4B5F66"
 
-    in_stroke = ensure_legible(c_in, 3.8)
-    hero_stroke = ensure_legible(c_hero, 4.4)
-    froz_stroke = ensure_legible(c_froz, 4.5)
-    warm_stroke = ensure_legible(c_warm, 4.0)
-    l1_stroke = ensure_legible(c_l1, 3.4)
+    in_stroke = ensure_legible(c_in, 4.3)
+    hero_stroke = ensure_legible(c_hero, 4.8)
+    froz_stroke = ensure_legible(c_froz, 4.8)
+    warm_stroke = ensure_legible(c_warm, 4.5)
+    l1_stroke = ensure_legible(c_l1, 4.2)
     l2_stroke = _make_gold_companion(c_l1)
 
     return PaperTheme(
@@ -470,55 +471,81 @@ def get_theme(palette: str | Sequence[str] = DEFAULT_PALETTE) -> PaperTheme:
         ink=shade(c_slate, 0.55),
         slate=ensure_legible(c_slate, 5.5),
         muted=tint(c_slate, 0.25),
-        rule=tint(c_slate, 0.80),
+        rule=tint(c_slate, 0.78),
         dark_bg=shade(c_slate, 0.48),
         in_stroke=in_stroke,
         in_base=c_in,
-        in_fill=tint(c_in, 0.87),
-        in_top=tint(c_in, 0.82),
-        in_bot=tint(c_in, 0.92),
-        in_soft=tint(c_in, 0.65),
+        in_fill=tint(c_in, 0.80),
+        in_top=tint(c_in, 0.75),
+        in_bot=tint(c_in, 0.86),
+        in_soft=tint(c_in, 0.58),
         hero=hero_stroke,
         hero_base=c_hero,
-        hero_fill=tint(c_hero, 0.88),
-        hero_top=tint(c_hero, 0.83),
-        hero_bot=tint(c_hero, 0.92),
-        hero_soft=tint(c_hero, 0.68),
+        hero_fill=tint(c_hero, 0.81),
+        hero_top=tint(c_hero, 0.75),
+        hero_bot=tint(c_hero, 0.87),
+        hero_soft=tint(c_hero, 0.58),
         hero_ramp=(
-            tint(c_hero, 0.84),
-            tint(c_hero, 0.68),
-            tint(c_hero, 0.45),
-            tint(c_hero, 0.20),
+            tint(c_hero, 0.80),
+            tint(c_hero, 0.62),
+            tint(c_hero, 0.40),
+            tint(c_hero, 0.18),
             hero_stroke,
         ),
         frozen=froz_stroke,
         frozen_base=c_froz,
-        frozen_fill=tint(c_froz, 0.88),
-        frozen_top=tint(c_froz, 0.84),
-        frozen_bot=tint(c_froz, 0.93),
-        frozen_soft=tint(c_froz, 0.68),
-        frozen_grid=("#FFFFFF", tint(c_froz, 0.78), tint(c_froz, 0.50), c_froz),
+        frozen_fill=tint(c_froz, 0.81),
+        frozen_top=tint(c_froz, 0.76),
+        frozen_bot=tint(c_froz, 0.87),
+        frozen_soft=tint(c_froz, 0.60),
+        frozen_grid=("#FFFFFF", tint(c_froz, 0.74), tint(c_froz, 0.46), c_froz),
         warm=warm_stroke,
         warm_dark=shade(warm_stroke, 0.16),
-        warm_fill=tint(warm_stroke, 0.89),
-        warm_top=tint(warm_stroke, 0.85),
-        warm_bot=tint(warm_stroke, 0.93),
-        warm_soft=tint(warm_stroke, 0.70),
+        warm_fill=tint(warm_stroke, 0.82),
+        warm_top=tint(warm_stroke, 0.77),
+        warm_bot=tint(warm_stroke, 0.88),
+        warm_soft=tint(warm_stroke, 0.62),
         l1=l1_stroke,
         l1_base=c_l1,
-        l1_fill=tint(c_l1, 0.89),
-        l1_top=tint(c_l1, 0.85),
-        l1_bot=tint(c_l1, 0.93),
-        l1_soft=tint(c_l1, 0.72),
+        l1_fill=tint(c_l1, 0.82),
+        l1_top=tint(c_l1, 0.77),
+        l1_bot=tint(c_l1, 0.88),
+        l1_soft=tint(c_l1, 0.62),
         l2=l2_stroke,
-        l2_fill=tint(l2_stroke, 0.90),
-        l2_top=tint(l2_stroke, 0.86),
-        l2_bot=tint(l2_stroke, 0.94),
-        l2_soft=tint(l2_stroke, 0.72),
+        l2_fill=tint(l2_stroke, 0.83),
+        l2_top=tint(l2_stroke, 0.78),
+        l2_bot=tint(l2_stroke, 0.89),
+        l2_soft=tint(l2_stroke, 0.64),
         snow=hero_stroke,
         flame=l1_stroke,
         accent=c_l1,
     )
+
+
+# ---------------------------------------------------------------------------
+# Unified Typography (DejaVu Serif in assets/shared/fonts/ + 3-tier size scale)
+# ---------------------------------------------------------------------------
+FONT_FAMILY = "DejaVu Serif"
+SZ_HEAD = 7.2
+SZ_BODY = 6.3
+SZ_SUB = 5.8
+
+
+def setup_unified_font(font_dir: str | None = None) -> str:
+    """Register unified DejaVu Serif fonts from assets/shared/fonts/ in Matplotlib."""
+    import glob
+    import os
+    import matplotlib.pyplot as plt
+    import matplotlib.font_manager as fm
+
+    if font_dir is None:
+        repo_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        font_dir = os.path.join(repo_root, "assets", "shared", "fonts")
+    for p in sorted(glob.glob(os.path.join(font_dir, "DejaVuSerif*.ttf"))):
+        fm.fontManager.addfont(p)
+    plt.rcParams["font.family"] = "serif"
+    plt.rcParams["font.serif"] = [FONT_FAMILY]
+    return FONT_FAMILY
 
 
 if __name__ == "__main__":

@@ -16,11 +16,12 @@
 
 2. **Intermediate Assets (`assets/`)**:
    - All intermediate artifacts must be placed under `assets/` in the repository root:
-     - **`assets/shared/`**: Shared resources reused across multiple figures, such as URDF/CAD models, Blender/mesh rendering scripts (`assets/shared/urdf_render/`), and common palettes or templates.
+     - **`assets/shared/`**: Shared resources reused across multiple figures, such as URDF/CAD models, Blender/mesh rendering scripts (`assets/shared/urdf_render/`), unified fonts (`assets/shared/fonts/`), and common palettes or templates.
      - **`assets/fig<N>/`** (e.g., `assets/fig1/`, `assets/fig2/`, ...): All figure-specific intermediate files for Figure *N*, including rendered 3D model PNGs, synthetic heatmaps/masks, raw crops, comparison sheets (`fig<N>_compare.png`), and thumbnail checks (`fig<N>_thumb.png`).
 
 3. **Figure Scripts (`scripts/`)**:
    - Reproducible figure generation scripts live in `scripts/` (e.g., `scripts/gen_fig1.py`).
    - Scripts should read/write figure-specific intermediate assets from `assets/fig<N>/` and write final outputs to `img/`.
    - When embedding transparent RGBA renders (e.g., URDF/Blender renders) inside tinted or grey-ground panels, preserve the RGBA alpha channel directly rather than compositing over pure white.
+   - **Unified Typography**: All figure scripts must use the unified **`DejaVu Serif`** font stored in `assets/shared/fonts/` (`DejaVuSerif.ttf`, `DejaVuSerif-Bold.ttf`, `DejaVuSerif-Italic.ttf`, loaded via `palettes.setup_unified_font()`), with a strict **3-tier font size hierarchy**: `SZ_HEAD = 7.2` pt (section/column headers), `SZ_BODY = 6.3` pt (card titles & primary labels), and `SZ_SUB = 5.8` pt (subtitles, metrics & keys).
    - **Record User Guidance in Comments**: Whenever modifying a figure-generation Python script, briefly document the user's visual/design instructions as concise inline comments in the script so subsequent edits preserve those decisions.

@@ -16,6 +16,9 @@
 \usepackage{enumitem}
 \usepackage{xcolor}
 
+% Keep sparse columns from stretching spaces around floats and headings.
+\raggedbottom
+
 \newcommand{\bench}{\textsc{TouchDojo}}
 \newcommand{\tbd}{\textcolor{gray}{--}}
 
@@ -30,9 +33,9 @@
 General-purpose tactile representations are essential for contact-rich manipulation, yet fair evaluation remains blocked by two barriers: tactile corpora are fragmented across incompatible sensors and robot embodiments, and encoders are routinely judged by incomparable pre-training losses, native decoders, or task-specific fine-tuning that obscure frozen representation quality.
 To enable apples-to-apples evaluation, we introduce \bench{}, a unified cross-embodiment tactile dataset, frozen representation benchmark, and pretrained encoder family.
 We unify six cross-embodiment manipulation corpora---covering articulated dexterous hands and visuo-tactile parallel grippers---onto a canonical MANO UV atlas via dual-route retargeting under a fixed-scale, validity-aware data contract.
-On this unified space, we establish a three-tier frozen evaluation hierarchy (L0--L2) with standardized low-capacity probes to evaluate latent-only spatial reconstruction, physical force and contact-proxy readout, temporal dynamics, and cross-domain generalization.
+On this unified space, we establish a three-stage evaluation suite connecting training-time latent-only spatial reconstruction, standardized frozen benchmark probing across contact proxies, verified physical forces, and temporal dynamics, and downstream embodied policy validation in simulation and real-world manipulation.
 We further train \texttt{TouchDojo-0}, a family of 2D spatial-latent tactile encoders, and benchmark it alongside controlled and external baselines.
-Experiments demonstrate consistent scaling in spatial reconstruction and strong frozen readout across contact proxies and physical forces, while revealing discrepancies between pre-training loss and frozen probe performance that underscore the need for standardized representation evaluation.
+Experiments demonstrate consistent scaling in spatial reconstruction and strong frozen readout across contact proxies and physical forces, while revealing discrepancies between pre-training loss and frozen probe performance that underscore the need for standardized representation and embodied evaluation.
 \end{abstract}
 
 \input{sections/01_intro}

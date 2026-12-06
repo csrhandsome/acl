@@ -1,92 +1,116 @@
 \section{Experiments}
 \label{sec:experiments}
 
-\begin{table*}[t]
-\centering
-\footnotesize
-\resizebox{\textwidth}{!}{%
-\begin{tabular}{lccccccc}
-\toprule
-\textbf{Encoder} & \multicolumn{2}{c}{\textbf{L2.src (Cross-Source)}} & \multicolumn{3}{c}{\textbf{L2.emb / L2.qty (Dexterous $\leftrightarrow$ Gripper)}} & \multicolumn{2}{c}{\textbf{L2.rob (Perturbations)}} \\
-\cmidrule(lr){2-3} \cmidrule(lr){4-6} \cmidrule(lr){7-8}
- & \textbf{Zero-Shot} & \textbf{Calibrated} & \textbf{Zero-Shot} ($\rho$/F1) & \textbf{Calibrated} & \textbf{Target UB} & \textbf{Occ./Noise} & \textbf{Down./Drop} \\
-\midrule
-Raw / PCA / Rand. & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
-\texttt{Sharpa CNN} & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
-\texttt{ViT} & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
-\texttt{JEPA} (1f / video) & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd & \tbd \\
-\bottomrule
-\end{tabular}%
-}
-\caption{L2 Generalization and Robustness protocol. Cross-quantity zero-shot transfer uses rank/classification metrics rather than uncalibrated gray-level errors.}
-\label{tab:l2_generalization}
-\end{table*}
+This section answers three questions:
+\textbf{(Q1)} What latent structure preserves spatial tactile information?
+\textbf{(Q2)} How readable are frozen tactile representations across contact proxies and physical forces?
+\textbf{(Q3)} Does offline readability translate to closed-loop control?
+
+\subsection{Experimental Setup}
+\label{sec:exp_setup}
+
+\paragraph{Evaluated Encoders.}
+Our reference encoders are pre-trained on the unified MANO UV training split, while external baselines are evaluated directly from their released checkpoints; all models are frozen before offline feature extraction. We group them by latent paradigm:
+\textbf{Global-bottleneck reconstruction} (\texttt{SharpaWave Deform Encoder} \citep{sharparobotics_deformencoder} and a global \texttt{ViT} \citep{dosovitskiy2021image}), testing whether global compression discards spatial tactile structure;
+\textbf{Latent prediction} (\texttt{Tactile-JEPA (DECO)} and our \texttt{JEPA} variants); and
+\textbf{Spatial-latent and external encoders} (our 2D spatial-latent \texttt{TouchDojo-0}, \texttt{XS}--\texttt{XL}, and a spatial ViT, against external \texttt{LingBot-Touch} \citep{han2026lingbottouch}).
+Architectures, non-learned and random references, and additional external baselines are listed in Appendix~\ref{app:inventory}.
+
+\paragraph{Frozen Probing Protocol.}
+Our protocol compares frozen representations under identical conditions:
+\textbf{Leakage-free splits.} Encoders are frozen, and every task shares identical inputs, labels, validity masks, and whole-episode splits; single-hand tests mask the opposite hand (\emph{isolated}), with \emph{bimanual} context evaluated separately.
+\textbf{Two probe families.} Parametric probes measure linear, spatially pooled, and nonlinear readability, while deterministic compact probes (closed-form Ridge and non-parametric $k$-NN) remove optimization noise and expose representation geometry; details are in Table~\ref{tab:l1_readability} and Appendix~\ref{app:probes}.
+\textbf{Matched input budget.} Temporal tasks use 16-frame clips; single-frame encoders take the final frame, with budgets reported side by side.
+\emph{Entries marked \tbd{} will be populated upon completion of six-source pre-training and held-out test evaluation.}
+
+\subsection{Benchmark Results}
+\label{sec:exp_results}
 
 \begin{figure*}[t]
     \centering
     \includegraphics[width=0.84\textwidth]{img/fig5_scaling_and_probe.png}
-    \caption{Pre-training scaling and frozen probe diagnostics. \textbf{(a)} 20-epoch val loss (normalized by 255): \texttt{TouchDojo-0} improves monotonically, \texttt{Sharpa CNN} plateaus at $0.013$, and \texttt{ViT-M/L} collapse to zero ($0.0224$). \textbf{(b)} Final loss vs.\ params: \texttt{TouchDojo-0} drops $\approx 90\%$ (XS$\to$XL), \texttt{Sharpa CNN} stays flat ($24\times$ span; \texttt{ViT-XL} OOM). \textbf{(c)} \texttt{L1a.area} 1-epoch linear probe (\texttt{SharpaDex} val, 3 seeds): \texttt{TouchDojo-0} saturates ($\rho=0.90\text{--}0.95$), while \texttt{LingBot-Touch} drops to $\rho=0.09$ on the left hand.}
+    \caption{Pre-training scaling and frozen probe diagnostics. \textbf{(a)} 20-epoch validation loss: \texttt{TouchDojo-0} improves monotonically, \texttt{SharpaWave Deform Encoder} plateaus, and ViT~M/L collapse to zero output. \textbf{(b)} Final loss vs.\ parameters: \texttt{TouchDojo-0} drops $\approx 90\%$ (XS$\to$XL), whereas \texttt{SharpaWave Deform Encoder} stays flat across a $24\times$ span. \textbf{(c)} Contact-area 1-epoch linear probe (\texttt{SharpaDex} val, 3 seeds): \texttt{TouchDojo-0} saturates ($\rho=0.90\text{--}0.95$), while \texttt{LingBot-Touch} drops to $\rho=0.09$ on the left hand.}
     \label{fig:scaling_probe}
 \end{figure*}
 
-\subsection{Experimental Setup}
-\label{sec:exp_setup}
-All reference encoders are pre-trained on the unified MANO UV training split and frozen prior to offline feature extraction under the protocol in Section~\ref{sec:protocol}.
-We explicitly separate single-frame and 16-frame video input budgets, as well as isolated single-hand versus bimanual context modes.
-\emph{Note: The tables below define the formal evaluation schema; entries marked \tbd{} will be populated upon completion of six-source pre-training and held-out test evaluation.}
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=0.82\textwidth]{img/fig4_l0_qualitative_v2.png}
+    \caption{Training-time latent-only UV reconstruction on \texttt{SharpaDex} (5-finger), \texttt{FTP-1} (3-finger), and \texttt{TacVerse} (2-pad; linear \texttt{inferno}, row-normalized to GT peak). \texttt{TouchDojo-0-XL/M} recover localized peaks; \texttt{SharpaWave Deform Encoder (Large)} collapses to an input-invariant template ($\max=0.135$, pairwise diff $<10^{-7}$) and ViT~M outputs zero.}
+    \label{fig:l0_qualitative}
+\end{figure*}
 
-\subsection{Main Results}
-\label{sec:exp_main}
-Table~\ref{tab:l1_readability} reports frozen readability on \texttt{SharpaDex} validation across \textbf{L1a} contact proxies (contact area and intensity) and \textbf{L1b} 10-output per-finger normal/tangential force ($F_n, F_t$) under parametric (\texttt{Lin.}, \texttt{Attn.}, \texttt{Gated}, \texttt{MLP}) and deterministic compact (\texttt{Ridge$^*$}, \texttt{kNN$^*$}) probes, yielding three main findings:
-\begin{itemize}[leftmargin=*,nosep]
-    \item \textbf{Spatial-Latent Dominance on L1a Contact Proxies.} Under converged deterministic probes, \texttt{TouchDojo-0} outperforms both \texttt{LingBot-Touch} and \texttt{Tactile-JEPA (DECO)} by $2.6\text{--}3.2\times$ on contact area (\texttt{TouchDojo-0-XL}: $0.0081$~pp Ridge$^*$, $0.0083$~pp kNN$^*$ vs.\ $0.0212\text{--}0.0258$~pp) and by $6\text{--}10\times$ on contact intensity (\texttt{TouchDojo-0-L/XL}: $0.0012$ Ridge$^*$, $0.0016$ kNN$^*$ vs.\ $0.0094\text{--}0.0118$).
-    \item \textbf{Consistent Gains on L1b Per-Finger Force.} \texttt{TouchDojo-0} leads five of six probes on macro-averaged force $R^2$, reaching $0.7870$ (\texttt{kNN$^*$}), $0.7649$ (\texttt{Ridge$^*$}), and $0.7321$ (\texttt{MLP}), surpassing the strongest \texttt{LingBot-Touch} variant by $+3.5\text{--}4.7$ $R^2$ points and \texttt{Tactile-JEPA (DECO)} by $+12.5\text{--}19.0$ points, while also achieving the lowest \texttt{kNN$^*$} NRMSE ($0.4526$) and MAE ($0.6252$).
-    \item \textbf{Monotonic Scaling and Probe Geometry.} Across \texttt{TouchDojo-0} XS$\to$XL, closed-form \texttt{Ridge$^*$} force $R^2$ rises monotonically from $0.6247$ to $0.7649$ ($+0.1402$) and area/intensity errors decrease steadily. Moreover, \texttt{TouchDojo-0} exhibits large non-linear and neighborhood readout gains over 1-epoch linear probing ($+0.128\text{--}0.178$ $R^2$ from \texttt{Lin.} to \texttt{kNN$^*$}), whereas \texttt{LingBot-Touch} shows smaller probe gaps ($+0.057\text{--}0.080$), underscoring the value of multi-probe evaluation.
-\end{itemize}
+\begin{table*}[t]
+    \centering
+    \footnotesize
+    \renewcommand{\arraystretch}{1.05}
+    \setlength{\tabcolsep}{3.0pt}
+    \resizebox{\textwidth}{!}{%
+        \begin{tabular}{l ccc ccc cccccc cc}
+            \toprule
+            \multirow{2}{*}{\textbf{Encoder}}
+                                                     & \multicolumn{3}{c}{\textbf{Contact Area MAE} (pp $\downarrow$)}
+                                                     & \multicolumn{3}{c}{\textbf{Contact Intensity MAE} (gray $\downarrow$)}
+                                                     & \multicolumn{6}{c}{\textbf{Per-Finger Force $R^2$ ($\uparrow$)}}
+                                                     & \multicolumn{2}{c}{\textbf{Force Err.} (kNN$^*$ $\downarrow$)}                                                                                                                                                                                                                                                           \\
+            \cmidrule(lr){2-4} \cmidrule(lr){5-7} \cmidrule(lr){8-13} \cmidrule(lr){14-15}
+                                                     & \textbf{Lin.}                                                          & \textbf{Ridge$^*$} & \textbf{kNN$^*$}
+                                                     & \textbf{Lin.}                                                          & \textbf{Ridge$^*$} & \textbf{kNN$^*$}
+                                                     & \textbf{Lin.}                                                          & \textbf{Attn.}     & \textbf{Gated}   & \textbf{MLP}    & \textbf{Ridge$^*$} & \textbf{kNN$^*$}
+                                                     & \textbf{NRMSE}                                                         & \textbf{MAE}                                                                                                                                                                                                                                    \\
+            \midrule
+            \texttt{TouchDojo-0-XS}                  & 0.2082                                                                 & 0.0142             & 0.0092           & 0.2683          & 0.0029             & 0.0019           & 0.5770          & 0.6018          & 0.6147          & 0.6707          & 0.6247          & 0.7393          & 0.5010          & 0.7111          \\
+            \texttt{TouchDojo-0-S}                   & 0.0539                                                                 & 0.0135             & 0.0092           & 0.1350          & 0.0028             & 0.0019           & 0.5944          & 0.6361          & 0.6572          & 0.6973          & 0.6777          & 0.7723          & 0.4684          & 0.6626          \\
+            \texttt{TouchDojo-0-M}                   & 0.0436                                                                 & 0.0111             & 0.0088           & 0.2861          & 0.0017             & 0.0017           & 0.6060          & 0.6416          & 0.6558          & 0.7189          & 0.7150          & 0.7691          & 0.4719          & 0.6681          \\
+            \texttt{TouchDojo-0-L}                   & \textbf{0.0350}                                                        & 0.0088             & 0.0087           & 0.1769          & \textbf{0.0012}    & \textbf{0.0016}  & 0.6488          & 0.6529          & 0.6911          & \textbf{0.7321} & 0.7533          & 0.7771          & 0.4630          & 0.6523          \\
+            \texttt{TouchDojo-0-XL}                  & 0.0570                                                                 & \textbf{0.0081}    & \textbf{0.0083}  & 0.0736          & \textbf{0.0012}    & 0.0019           & 0.6579          & \textbf{0.6661} & \textbf{0.6948} & 0.7224          & \textbf{0.7649} & \textbf{0.7870} & \textbf{0.4526} & \textbf{0.6252} \\
+            \midrule
+            \texttt{LingBot-Touch Tiny}              & 0.4842                                                                 & 0.0224             & 0.0212           & 1.5579          & 0.0102             & 0.0094           & 0.6580          & 0.6424          & 0.6684          & 0.6738          & 0.7304          & 0.7195          & 0.5189          & 0.8682          \\
+            \texttt{LingBot-Touch Small16}           & 0.3503                                                                 & 0.0242             & 0.0219           & 0.5222          & 0.0112             & 0.0098           & \textbf{0.6744} & 0.6591          & 0.6811          & 0.6848          & 0.7153          & 0.7318          & 0.5064          & 0.8540          \\
+            \texttt{LingBot-Touch Small32}$^\dagger$ & 0.0763                                                                 & 0.0258             & 0.0216           & \textbf{0.0559} & 0.0118             & 0.0094           & 0.6625          & 0.6384          & 0.6750          & 0.6791          & 0.7140          & 0.7423          & 0.4991          & 0.7597          \\
+            \midrule
+            \texttt{Tactile-JEPA (DECO)}             & 0.0794                                                                 & 0.0255             & 0.0235           & 0.0676          & 0.0109             & 0.0099           & 0.5272          & 0.5402          & 0.5334          & 0.5585          & 0.6397          & 0.5974          & 0.6222          & 1.0525          \\
+            \bottomrule
+        \end{tabular}%
+    }
+    \caption{Frozen benchmark readability on \texttt{SharpaDex} validation across contact proxies (area in percentage points, intensity in gray levels) and per-finger normal/tangential force ($F_n, F_t$ macro-averaged across 10 outputs). Parametric probes (\textbf{Lin.}, \textbf{Attn.}, \textbf{Gated}, \textbf{MLP}) report 3-seed means (1 epoch); $^*$deterministic compact probes (\textbf{Ridge$^*$}: $\lambda$ via train GCV; \textbf{kNN$^*$}: $k$ via val error). $^\dagger$\texttt{Small32} uses a 32-frame window. Full 3-seed confidence intervals and per-hand / per-finger breakdowns appear in Appendix~\ref{app:probes}.}
+    \label{tab:l1_readability}
+\end{table*}
 
-\subsection{Generalization and Robustness}
-\label{sec:exp_l2}
-Table~\ref{tab:l2_generalization} evaluates L2 transfer across three axes:
-(1)~\emph{Cross-source} (\texttt{L2.src}) across the five dexterous-hand corpora;
-(2)~\emph{Cross-embodiment / cross-quantity} (\texttt{L2.emb} / \texttt{L2.qty}) between dexterous hands (intensity proxy) and parallel grippers (depth proxy), reporting zero-shot rank/classification, few-shot calibrated regression, and target upper bounds; and
-(3)~\emph{Perturbation robustness} (\texttt{L2.rob}) under occlusion, Gaussian noise, downsampling, and frame dropout (labels anchored to clean inputs), with pre-training overlap disclosed per pair.
+\paragraph{(Q1) What latent structure preserves spatial tactile information?}
+A 2D spatial latent is essential (Figures~\ref{fig:scaling_probe}a--b and~\ref{fig:l0_qualitative}).
+\texttt{TouchDojo-0} improves monotonically with scale, cutting reconstruction loss by $\approx 90\%$ from XS to XL and recovering localized contact peaks.
+In contrast, the global-bottleneck \texttt{SharpaWave Deform Encoder} stays flat across a $24\times$ parameter span and collapses to an input-invariant template.
+Within spatial latents, ViT is efficient at small scales but hits a stability boundary: medium and large variants collapse to zero output, so tactile ViTs need tighter capacity or normalization control than convolutional latents.
+Full diagnostics are in Appendix~\ref{app:diagnostics}.
 
-\subsection{Diagnostic Analysis}
-\label{sec:exp_ablations}
-To isolate architectural, latent-structure, and scaling effects under controlled budgets, we organize six diagnostic axes (Table~\ref{tab:ablations} in Appendix~\ref{app:diagnostics}) and report initial quantitative evidence comparing \texttt{TouchDojo-0} (2D spatial-latent CNN), \texttt{ViT} (2D spatial latent), \texttt{Sharpa CNN} (512-dim global bottleneck), and \texttt{LingBot-Touch} (Figure~\ref{fig:scaling_probe} and Table~\ref{tab:pilot_area}).
+\paragraph{(Q2) How readable are frozen features across proxies and physical forces?}
+Lower pre-training loss does not translate into better readout under a single probe: a 1-epoch linear probe saturates early despite a $\approx 10\times$ loss drop from XS to XL (Figure~\ref{fig:scaling_probe}c), which motivates the multi-probe evaluation in Table~\ref{tab:l1_readability}.
+Under converged deterministic probes, \texttt{TouchDojo-0} leads external baselines on contact area and intensity by $2.6\text{--}10\times$, and on per-finger force it reaches $R^2=0.79$, about $4.5$ points above the strongest \texttt{LingBot-Touch} variant, rising monotonically with scale.
+The large gain from \texttt{Lin.} to \texttt{kNN$^*$} on \texttt{TouchDojo-0} ($+0.13\text{--}0.18$ $R^2$), versus a much smaller one for \texttt{LingBot-Touch}, shows that a single linear readout understates the structure our latents retain.
 
-\paragraph{Spatial Latents vs.\ Global Bottleneck.}
-Under identical 20-epoch pre-training (19,540 steps, 8 GPUs, single seed, 256-sample val), \texttt{TouchDojo-0} (2D spatial latent) achieves over an order of magnitude lower validation loss than \texttt{Sharpa CNN} (512-dim global bottleneck; Figure~\ref{fig:scaling_probe}a--b).
-\texttt{TouchDojo-0} scales monotonically from XS ($0.0308$~M, $2.38\times 10^{-3}$) to XL ($3.438$~M, $2.5\times 10^{-4}$, $\approx 90\%$ drop), whereas \texttt{Sharpa CNN} remains flat across $24\times$ scale (\texttt{Tiny} $1.312$~M: $0.01299$; \texttt{Small} $5.044$~M: $0.01298$; \texttt{Base} $9.896$~M: $0.01300$; \texttt{Large} $31.871$~M: $0.01297$).
-Qualitatively (Figure~\ref{fig:l0_qualitative}), \texttt{Sharpa CNN-Large} outputs an identical input-invariant prior template across all three corpora ($\max=0.1348$, $\text{mean}=0.00797$, pairwise diff $<10^{-7}$), whereas \texttt{TouchDojo-0-XL} recovers localized peaks ($\max=0.990$ vs.\ GT $1.000$ on \texttt{SharpaDex}) and cuts frame MAE by $8.6\times$ from XS to XL (Figure~\ref{fig:scale_probe_diag}a, Appendix~\ref{app:diagnostics}).
+\paragraph{(Q3) Does offline readability translate to closed-loop control?}
+We freeze each encoder and train an identical lightweight policy head in simulation and on the real robot (Table~\ref{tab:sim_real_validation}), testing whether offline probe rankings predict manipulation success.
+\emph{Entries marked \tbd{} will be populated upon completion of ongoing simulation and physical robot rollout evaluations.}
 
 \begin{table}[t]
-\centering
-\footnotesize
-\resizebox{\columnwidth}{!}{%
-\begin{tabular}{lcccc}
-\toprule
-\textbf{Encoder} & \textbf{Left $\rho$} & \textbf{Left $R^2$ (med.)} & \textbf{Right $\rho$} & \textbf{Right $R^2$ (med.)} \\
-\midrule
-\texttt{TouchDojo-0-XS} & 0.92 & $-0.23$ & 0.95 & 0.92 \\
-\texttt{TouchDojo-0-S}  & 0.92 & 0.68 & 0.95 & 0.92 \\
-\texttt{TouchDojo-0-M}  & 0.92 & \textbf{0.84} & \textbf{0.95} & 0.89 \\
-\texttt{TouchDojo-0-L}  & 0.91 & 0.83 & \textbf{0.95} & \textbf{0.94} \\
-\texttt{TouchDojo-0-XL} & 0.90 & 0.72 & 0.94 & 0.89 \\
-\midrule
-\texttt{LingBot-Touch Small-16} & 0.09 & $-17.7$ & 0.86 & 0.78 \\
-\bottomrule
-\end{tabular}%
-}
-\caption{Pilot \texttt{L1a.area} frozen 1-epoch linear probe on \texttt{SharpaDex} val (3 seeds; mean $\rho$, median $R^2$).}
-\label{tab:pilot_area}
+    \centering
+    \footnotesize
+    \resizebox{\columnwidth}{!}{%
+        \begin{tabular}{lcccc}
+            \toprule
+            \multirow{2}{*}{\textbf{Frozen Encoder}} & \multicolumn{2}{c}{\textbf{Simulation}} & \multicolumn{2}{c}{\textbf{Real-World}}                                                         \\
+            \cmidrule(lr){2-3} \cmidrule(lr){4-5}
+                                                     & \textbf{Success ($\uparrow$)}           & \textbf{Eval Loss ($\downarrow$)}       & \textbf{Success ($\uparrow$)} & \textbf{Ctrl / Force} \\
+            \midrule
+            \shortstack[l]{SharpaWave                                                                                                                                                            \\Deform Encoder} & \tbd & \tbd & \tbd & \tbd \\
+            ViT                                      & \tbd                                    & \tbd                                    & \tbd                          & \tbd                  \\
+            \texttt{Tactile-JEPA (DECO)}             & \tbd                                    & \tbd                                    & \tbd                          & \tbd                  \\
+            \texttt{LingBot-Touch}                   & \tbd                                    & \tbd                                    & \tbd                          & \tbd                  \\
+            \texttt{TouchDojo-0} (Ours)              & \tbd                                    & \tbd                                    & \tbd                          & \tbd                  \\
+            \bottomrule
+        \end{tabular}%
+    }
+    \caption{Downstream simulation and real-world policy validation using frozen tactile encoders.}
+    \label{tab:sim_real_validation}
 \end{table}
-
-\paragraph{Architectural Stability Boundary.}
-Within the spatial-latent family, \texttt{ViT} is more parameter-efficient than \texttt{TouchDojo-0} at small scales (XS $0.0443$~M: $1.15\times 10^{-3}$; S $0.2375$~M: $5.4\times 10^{-4}$), but collapses at M ($1.265$~M) and L ($6.468$~M): from step 500 onward both stall at $0.02236$ with constant zero outputs ($\min=\max=\text{mean}=0.000$, Figure~\ref{fig:l0_qualitative}), while \texttt{ViT-XL} hits step-0 OOM.
-This \emph{early zero-output collapse} shows that tactile ViTs require careful capacity or normalization bounds.
-
-\paragraph{Pre-Training Scaling $\neq$ Frozen Probe Gain.}
-Evaluating 1-epoch strict linear probes on \texttt{L1a.area} (\texttt{SharpaDex} val, 3 seeds, $N=101,832$, 0 bad samples; Figure~\ref{fig:scaling_probe}c, Table~\ref{tab:pilot_area}, and Figure~\ref{fig:scale_probe_diag}b--c in Appendix~\ref{app:diagnostics}) yields two findings:
-(1)~\texttt{TouchDojo-0} outperforms \texttt{LingBot-Touch Small-16}, especially on the left hand ($\rho = 0.90\text{--}0.92$ vs.\ $0.09$; median MAE $0.05\text{--}0.15$~pp vs.\ $0.58$~pp, $4\text{--}10\times$ lower), where \texttt{LingBot-Touch} suffers cross-seed sign and scale instability ($\rho = +0.24, +0.60, -0.53$; mean swinging $+0.20, -0.46, +1.25$~pp) rather than constant collapse.
-(2)~Despite a $\sim 10\times$ pre-training loss drop from XS to XL, \texttt{TouchDojo-0} linear readout saturates early (S--XL gaps are below seed variance; XS shows high left-hand $R^2$ variance), motivating \bench{}'s separation of pre-training diagnostics from frozen probing.

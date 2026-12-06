@@ -8,8 +8,12 @@ User Design Notes:
   - Pure alignment showcase from 01_sharpa_wave.svg, 02_rysen_apex.svg,
     03_wuji_hand.svg, 04_linkerhand_l25.svg, and gripper_retarget.png.
   - One view (Palm oblique) per parallel gripper; no UV grid marker panels.
+  - Strip parenthetical suffixes (URDF/CAD+MANO, fixed CAD+adaptive MANO),
+    trailing italic row notes, and per-panel view labels (Palm/Opposite oblique)
+    to keep the figure clean and uncluttered.
   - Output PNG + SVG to img/ (no PDF generation per repo rules).
-  - Visual system aligned with Fig 1-6 (ACL 156 mm full width, >=5.8 pt text).
+  - Visual system aligned with Fig 1-6 (ACL 156 mm full width, unified DejaVu Serif
+    with strict 3-tier font scale: SZ_HEAD=7.2, SZ_BODY=6.3, SZ_SUB=5.8).
 
 Usage:
     /usr/bin/python3 scripts/gen_fig7_gripper_retarget.py
@@ -30,6 +34,8 @@ for _cand in (
     if os.path.isdir(_cand):
         sys.path.insert(0, _cand)
         break
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from palettes import SZ_BODY, SZ_HEAD, SZ_SUB, setup_unified_font  # noqa: E402
 from paperkit import Canvas  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -45,10 +51,6 @@ C_CAD = "#8BA3B8"
 C_MANO = "#E6D5C3"
 C_TEAL = "#1B7F8E"
 C_ORANGE = "#D47234"
-
-SZ_HEAD = 7.6
-SZ_BODY = 6.3
-SZ_TICK = 5.8
 
 
 def _white_bg_to_alpha(sub):
@@ -105,10 +107,11 @@ def _place_centered(cv, img_arr, cx, cy, max_w, max_h, zorder=3):
 
 def _draw_scale_bar(cv, x0, y0, bar_mm, label="25 mm"):
     cv.ax.plot([x0, x0 + bar_mm], [y0, y0], color="#475569", lw=1.1, solid_capstyle="butt", zorder=6)
-    cv.text(x0, y0 + 0.9, label, size=SZ_TICK - 0.6, color="#475569", ha="left", va="bottom", z=6)
+    cv.text(x0, y0 + 0.9, label, size=SZ_SUB, color="#475569", ha="left", va="bottom", z=6)
 
 
 def draw():
+    setup_unified_font()
     cv = Canvas(W, H, family="serif", size=SZ_BODY)
 
     x_left = 4.0
@@ -117,23 +120,22 @@ def draw():
 
     # -----------------------------------------------------------------------
     # Row 1 / Panel (a): Route A — Articulated Dexterous Hands (4 hands)
+    # (User guidance: omit parenthetical suffix & trailing italic note)
     # -----------------------------------------------------------------------
     y_head_a = H - 2.5
     cv.head(
         2.0,
         y_head_a,
         "a",
-        "Route A: Articulated dexterous hands (URDF / CAD + MANO)",
-        note="Right hand, static correspondence",
+        "Route A: Articulated dexterous hands",
         size=SZ_HEAD,
-        note_size=SZ_TICK,
     )
 
     dex_specs = [
-        ("dex_01_sharpa.png", "Sharpa Wave", "Palm oblique", (220, 1280, 295, 1465)),
-        ("dex_02_rysen.png", "Rysen Apex Hand", "Opposite oblique", (220, 1280, 295, 1465)),
-        ("dex_03_wuji.png", "Wuji Hand 2.2", "Palm oblique", (220, 1280, 295, 1465)),
-        ("dex_04_linker.png", "LinkerHand L25", "Palm oblique", (215, 1275, 295, 1465)),
+        ("dex_01_sharpa.png", "Sharpa Wave", (220, 1280, 295, 1465)),
+        ("dex_02_rysen.png", "Rysen Apex Hand", (220, 1280, 295, 1465)),
+        ("dex_03_wuji.png", "Wuji Hand 2.2", (220, 1280, 295, 1465)),
+        ("dex_04_linker.png", "LinkerHand L25", (215, 1275, 295, 1465)),
     ]
 
     a_title_y = y_head_a - 6.0
@@ -141,7 +143,7 @@ def draw():
     a_card_h = 37.5
     a_card_bot = a_card_top - a_card_h
 
-    for i, (fname, title, view_lbl, (x0, x1, y0, y1)) in enumerate(dex_specs):
+    for i, (fname, title, (x0, x1, y0, y1)) in enumerate(dex_specs):
         bx = x_left + i * (col_w + gap_x)
         cx = bx + col_w / 2.0
 
@@ -155,20 +157,19 @@ def draw():
         sc = _place_centered(cv, rgba, cx, (a_card_top + a_card_bot) / 2.0, col_w - 1.4, a_card_h - 1.4, zorder=3)
         # 25 model mm = 122 px in 1482-wide render
         _draw_scale_bar(cv, bx + 1.6, a_card_bot + 1.6, 122.0 * sc, "25 mm")
-        cv.text(bx + col_w - 1.5, a_card_bot + 1.4, view_lbl, size=SZ_TICK - 0.6, color=C_MUTED, ha="right", va="bottom", z=6)
+        # Per-panel view label (Palm/Opposite oblique) omitted per user request
 
     # -----------------------------------------------------------------------
     # Row 2 / Panel (b): Route B — Parallel Grippers (1 Palm-oblique view each)
+    # (User guidance: omit parenthetical suffix & trailing italic note)
     # -----------------------------------------------------------------------
     y_head_b = a_card_bot - 5.2
     cv.head(
         2.0,
         y_head_b,
         "b",
-        "Route B: Two-finger parallel grippers (fixed CAD + adaptive MANO)",
-        note="Palm oblique, fixed sensor geometry",
+        "Route B: Two-finger parallel grippers",
         size=SZ_HEAD,
-        note_size=SZ_TICK,
     )
 
     grip_arr = np.asarray(Image.open(os.path.join(ASSET_DIR, "gripper_retarget.png")))
@@ -215,7 +216,7 @@ def draw():
         W / 2.0,
         4.0,
         ncol=4,
-        size=SZ_TICK - 0.2,
+        size=SZ_SUB,
         loc="center",
     )
 

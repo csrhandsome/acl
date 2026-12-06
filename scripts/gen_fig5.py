@@ -8,10 +8,19 @@ exports the recommended variant (Version B) to img/fig5_scaling_and_probe.{png,s
 
 User Design Notes:
   - Unified naming: "TouchDojo-0" (formerly HY-X-Touch CNN), "ViT" (formerly HY-X-Touch ViT),
-    "Sharpa CNN" (512-d global bottleneck), and "LingBot-Touch Small-16".
+    "SharpaWave Deform Encoder" (512-d global bottleneck), and "LingBot-Touch Small-16".
   - No PDF generation per repo rules (PNG + SVG only).
-  - Visual system aligned with Fig 1 & Fig 2 (ACL 156 mm full width, Hero Blue #1D4ED8,
-    Accent Amber #D97706, Eval Teal #0F766E, Slate #475569).
+  - ECCV/ACL publication-grade refactor:
+    1) Remove heavy in-plot text boxes ("TouchDojo-0 0.90-0.95 (saturated)" in c,
+       "ViT XS/S (dashed)" over curves in a); keep only concise, non-overlapping labels.
+    2) Clear foreground vs. background hierarchy: TouchDojo-0 XS-L in light-to-deep blue
+       ramp at alpha=0.65, XL hero at alpha=1.0 & thicker stroke; Panel (c) bars at
+       alpha=0.35 background with high-saturation solid seed dots in foreground.
+    3) Unified 3-hue academic palette (#1F4E79 deep blue, #D95F02 brick orange, #1B9E77 teal)
+       across all panels (no sudden violet in Panel c); crisp #111111 spines (lw=0.8) and
+       faint dashed gridlines (alpha=0.25).
+    4) Shared y-axis between (a) and (b) (hide (b) y-label & y-tick labels) with generous
+       horizontal breathing room and increased xlim right margin in (b).
 
 Usage:
     /usr/bin/python3 scripts/gen_fig5.py
@@ -33,30 +42,28 @@ for _cand in (
         sys.path.insert(0, _cand)
         break
 from paperkit import Canvas, PT_PER_MM, chart_axes  # noqa: E402
+from palettes import SZ_BODY, SZ_HEAD, SZ_SUB, setup_unified_font  # noqa: E402
 
 # ---------------------------------------------------------------------------
-# Palette & Typography (matching Fig 1 & Fig 2, ACL 156 mm full-width)
+# Palette & Typography (Unified academic 3-hue palette, ACL 156 mm full-width)
 # ---------------------------------------------------------------------------
-C_INK = "#0F172A"
+C_INK = "#111111"
 C_SLATE = "#475569"
 C_MUTED = "#64748B"
-C_GRID = "#E2E8F0"
+C_GRID = "#94A3B8"
 
-C_HYX_CNN = "#1D4ED8"     # Hero Blue: HY-X-Touch CNN (2D spatial latent)
-C_HYX_VIT = "#D97706"     # Amber: HY-X-Touch ViT (2D spatial latent, unstable at M/L)
-C_SHARPA = "#0F766E"      # Eval Teal: Sharpa CNN (512-d global bottleneck)
-C_LEFT = "#7C3AED"        # Violet: Left hand in L1a.area probe
-C_RIGHT = "#0F766E"       # Teal: Right hand in L1a.area probe
+C_HYX_CNN = "#1F4E79"     # Deep Academic Blue: TouchDojo-0 (2D spatial latent)
+C_HYX_VIT = "#D95F02"     # Brick / Burnt Orange: ViT (2D spatial latent, unstable at M/L)
+C_SHARPA = "#1B9E77"      # Academic Teal: SharpaWave Deform Encoder (512-d global bottleneck)
+C_LEFT = "#1F4E79"        # Deep Blue: Left hand in L1a.area probe (unified with global palette)
+C_RIGHT = "#1B9E77"       # Academic Teal: Right hand in L1a.area probe
 
-CNN_RAMP = ["#93C5FD", "#60A5FA", "#3B82F6", "#1D4ED8", "#1E3A8A"]
-VIT_RAMP = ["#FDE68A", "#F59E0B", "#D97706", "#92400E"]
-SHARPA_RAMP = ["#5EEAD4", "#0F766E"]  # Base, Large
+CNN_RAMP = ["#A6C4DF", "#7BA6CC", "#5186B8", "#2E6A9E", "#1F4E79"]
+VIT_RAMP = ["#FDB863", "#F18F3B", "#D95F02", "#D95F02"]
+SHARPA_RAMP = ["#66C2A5", "#1B9E77"]  # Base, Large
 
-SZ_HEAD = 7.6
-SZ_BODY = 6.5
-SZ_TICK = 5.8
-LW_AXIS = 0.6
-LW_SERIES = 1.15
+LW_AXIS = 0.8
+LW_SERIES = 1.10
 
 # ---------------------------------------------------------------------------
 # Exact observations recovered from TiONE pretraining/*/metrics.jsonl
@@ -209,10 +216,11 @@ assert abs(np.mean(PROBE_RHO["right"][5]) - 0.86) < 0.02
 
 def _style_ax(ax, grid="y", box=True):
     chart_axes(ax, grid=grid, size=SZ_BODY, box=box)
-    ax.tick_params(labelsize=SZ_TICK, length=2.0, width=LW_AXIS, pad=1.5)
+    ax.tick_params(labelsize=SZ_SUB, length=2.2, width=LW_AXIS, pad=1.8, colors=C_INK)
+    ax.grid(axis=grid, which="major", linestyle="--", linewidth=0.45, color=C_GRID, alpha=0.25)
     for sp in ax.spines.values():
         sp.set_linewidth(LW_AXIS)
-        sp.set_color("#64748B")
+        sp.set_color(C_INK)
 
 
 def plot_convergence(ax, compact=False):
@@ -227,83 +235,115 @@ def plot_convergence(ax, compact=False):
     ax.set_xticks([0, 5000, 10000, 15000, 20000])
     ax.set_xticklabels(["0", "5k", "10k", "15k", "20k"])
 
-    # HY-X-Touch CNN (XS->XL)
+    # TouchDojo-0 (XS->L background progression, XL hero foreground)
     for k, sz in enumerate(["XS", "S", "M", "L", "XL"]):
-        ax.plot(STEPS, CURVES[f"HY-X-Touch CNN-{sz}"], color=CNN_RAMP[k], lw=LW_SERIES if k < 4 else 1.35, ls="-", zorder=4)
+        is_hero = (sz == "XL")
+        ax.plot(
+            STEPS,
+            CURVES[f"HY-X-Touch CNN-{sz}"],
+            color=CNN_RAMP[k],
+            lw=1.60 if is_hero else 0.90,
+            alpha=1.0 if is_hero else 0.65,
+            ls="-",
+            zorder=5 if is_hero else 4,
+        )
 
-    # HY-X-Touch ViT (XS, S, M, L)
+    # ViT (XS, S secondary; M, L collapsed baseline)
     for k, sz in enumerate(["XS", "S", "M", "L"]):
-        ax.plot(STEPS, CURVES[f"HY-X-Touch ViT-{sz}"], color=VIT_RAMP[k], lw=1.0, ls=(0, (3.2, 1.6)), zorder=3)
+        is_collapsed = sz in ("M", "L")
+        ax.plot(
+            STEPS,
+            CURVES[f"HY-X-Touch ViT-{sz}"],
+            color=VIT_RAMP[k],
+            lw=1.15 if is_collapsed else 0.90,
+            alpha=0.92 if is_collapsed else 0.65,
+            ls=(0, (3.2, 1.6)),
+            zorder=3,
+        )
 
-    # Sharpa CNN (Base, Large)
+    # SharpaWave Deform Encoder (Base, Large)
     for k, sz in enumerate(["Base", "Large"]):
-        ax.plot(STEPS, CURVES[f"Sharpa CNN-{sz}"], color=SHARPA_RAMP[k], lw=1.1, ls=(0, (1.2, 1.2)), zorder=3)
+        is_large = (sz == "Large")
+        ax.plot(
+            STEPS,
+            CURVES[f"Sharpa CNN-{sz}"],
+            color=SHARPA_RAMP[k],
+            lw=1.20 if is_large else 0.90,
+            alpha=0.95 if is_large else 0.65,
+            ls=(0, (1.2, 1.2)),
+            zorder=3,
+        )
 
-    # Direct in-plot annotations (kept strictly inside axes bounds, with clean white halo over busy curves)
-    ax.text(19400, 2.55e-2, "ViT-M/L (zero-output plateau)", color=C_HYX_VIT,
-            fontsize=SZ_TICK - 0.3, ha="right", va="bottom", fontweight="bold")
-    ax.text(19400, 1.02e-2, "Sharpa CNN (512d)", color=C_SHARPA,
-            fontsize=SZ_TICK - 0.2, ha="right", va="top", fontweight="bold")
-    ax.text(19400, 1.48e-3, "ViT-XS/S (dashed)", color="#B45309",
-            fontsize=SZ_TICK - 0.4, ha="right", va="bottom", fontweight="bold",
-            bbox=dict(fc="white", alpha=0.86, ec="none", pad=0.4), zorder=6)
-    cnn_lbl = "TouchDojo-0 (XS-XL)"
-    ax.text(19400, 1.35e-4, cnn_lbl, color=C_HYX_CNN,
-            fontsize=SZ_TICK - 0.2, ha="right", va="bottom", fontweight="bold")
+    # Minimal in-plot annotations placed strictly in clean whitespace (never over curves)
+    ax.text(19400, 2.65e-2, "ViT M/L (collapsed)", color=C_HYX_VIT,
+            fontsize=SZ_SUB, ha="right", va="bottom")
+    ax.text(19400, 1.00e-2, "512d bottleneck", color=C_SHARPA,
+            fontsize=SZ_SUB, ha="right", va="top")
+    ax.text(19400, 1.35e-4, "TouchDojo-0 (XS→XL)", color=C_HYX_CNN,
+            fontsize=SZ_SUB, ha="right", va="bottom", fontweight="bold")
 
-    ax.set_xlabel("Training step", fontsize=SZ_BODY, labelpad=1.5, color=C_INK)
-    ax.set_ylabel("Pre-train val/loss (log)", fontsize=SZ_BODY, labelpad=1.5, color=C_INK)
+    ax.set_xlabel("Training step", fontsize=SZ_BODY, labelpad=1.8, color=C_INK)
+    ax.set_ylabel("Pre-train val/loss (log)", fontsize=SZ_BODY, labelpad=1.8, color=C_INK)
 
 
-def plot_scaling(ax, compact=False):
+def plot_scaling(ax, compact=False, show_ylabel=True):
     """Panel (b): Final val/loss vs. encoder parameters (log-log)."""
     _style_ax(ax, grid="both", box=True)
     ax.set_xscale("log")
     ax.set_yscale("log")
-    ax.set_xlim(0.02, 52.0)
+    ax.set_xlim(0.018, 95.0)
     ax.set_ylim(1.1e-4, 5.8e-2)
     ax.set_yticks([1e-3, 1e-2])
-    ax.set_yticklabels(["1e-3", "1e-2"])
+    if show_ylabel:
+        ax.set_yticklabels(["1e-3", "1e-2"])
+    else:
+        ax.tick_params(labelleft=False)
     ax.yaxis.set_minor_formatter(lambda v, pos: "")
     ax.xaxis.set_minor_formatter(lambda v, pos: "")
     ax.set_xticks([0.03, 0.1, 0.3, 1, 3, 10, 30])
     ax.set_xticklabels(["0.03", "0.1", "0.3", "1", "3", "10", "30"])
 
-    # HY-X-Touch CNN
+    # TouchDojo-0 (hero scaling curve)
     pts_cnn = SCALING_TABLE["HY-X-Touch CNN"]
     xs_c = [p[1] for p in pts_cnn]
     ys_c = [p[2] for p in pts_cnn]
-    ax.plot(xs_c, ys_c, color=C_HYX_CNN, lw=LW_SERIES + 0.15, marker="o", ms=3.4, mfc=C_HYX_CNN, mec="white", mew=0.5, zorder=5)
+    ax.plot(xs_c, ys_c, color=C_HYX_CNN, lw=1.45, marker="o", ms=3.4, mfc=C_HYX_CNN, mec="white", mew=0.5, zorder=5)
     for lbl, px, py in pts_cnn:
-        dx, dy = (1.14, 1.12) if lbl != "XL" else (1.12, 1.15)
-        ax.text(px * dx, py * dy, lbl, color=C_HYX_CNN, fontsize=SZ_TICK - 0.3, ha="left", va="bottom")
+        dx, dy = (1.14, 1.12) if lbl != "XL" else (1.14, 1.12)
+        ax.text(px * dx, py * dy, lbl, color=C_HYX_CNN, fontsize=SZ_SUB, ha="left", va="bottom")
 
-    # HY-X-Touch ViT
+    # ViT
     pts_vit = SCALING_TABLE["HY-X-Touch ViT"]
     xs_v = [p[1] for p in pts_vit]
     ys_v = [p[2] for p in pts_vit]
-    ax.plot(xs_v, ys_v, color=C_HYX_VIT, lw=LW_SERIES, ls=(0, (3.2, 1.6)), marker="^", ms=3.4, mfc="white", mec=C_HYX_VIT, mew=0.8, zorder=4)
+    ax.plot(xs_v, ys_v, color=C_HYX_VIT, lw=1.10, ls=(0, (3.2, 1.6)), marker="^", ms=3.3, mfc="white", mec=C_HYX_VIT, mew=0.8, zorder=4)
     for lbl, px, py in pts_vit:
         if lbl in ("XS", "S"):
-            ax.text(px * 0.85, py * 0.72, lbl, color=C_HYX_VIT, fontsize=SZ_TICK - 0.3, ha="right", va="top")
+            ax.text(px * 0.85, py * 0.72, lbl, color=C_HYX_VIT, fontsize=SZ_SUB, ha="right", va="top")
         else:
-            ax.text(px, py * 1.18, lbl, color=C_HYX_VIT, fontsize=SZ_TICK - 0.3, ha="center", va="bottom")
+            ax.text(px, py * 1.18, lbl, color=C_HYX_VIT, fontsize=SZ_SUB, ha="center", va="bottom")
 
-    # Sharpa CNN
+    # SharpaWave Deform Encoder
     pts_sh = SCALING_TABLE["Sharpa CNN"]
     xs_s = [p[1] for p in pts_sh]
     ys_s = [p[2] for p in pts_sh]
-    ax.plot(xs_s, ys_s, color=C_SHARPA, lw=LW_SERIES, ls=(0, (1.2, 1.2)), marker="s", ms=3.0, mfc=C_SHARPA, mec="white", mew=0.5, zorder=4)
+    ax.plot(xs_s, ys_s, color=C_SHARPA, lw=1.10, ls=(0, (1.2, 1.2)), marker="s", ms=3.0, mfc=C_SHARPA, mec="white", mew=0.5, zorder=4)
     for lbl, px, py in pts_sh:
         short = {"Tiny": "T", "Small": "S", "Base": "B", "Large": "L"}[lbl]
-        ax.text(px, py * 0.75, short if compact else lbl, color=C_SHARPA, fontsize=SZ_TICK - 0.3, ha="center", va="top")
+        if compact:
+            ax.text(px, py * 0.75, short, color=C_SHARPA, fontsize=SZ_SUB, ha="center", va="top")
+        elif lbl == "Base":
+            ax.text(px, py * 1.18, lbl, color=C_SHARPA, fontsize=SZ_SUB, ha="center", va="bottom")
+        else:
+            ax.text(px, py * 0.75, lbl, color=C_SHARPA, fontsize=SZ_SUB, ha="center", va="top")
 
-    # Key claim annotations
-    ax.text(44.0, 4.8e-4, "-90% loss\n(XS to XL)", color=C_HYX_CNN, fontsize=SZ_TICK, fontweight="bold", ha="right", va="bottom", linespacing=1.05)
-    ax.text(8.5, 6.2e-3, "512d bottleneck\n(24x params, flat)", color=C_SHARPA, fontsize=SZ_TICK - 0.2, ha="center", va="top", linespacing=1.05)
+    # Concise trend annotations kept well inside axes bounds
+    ax.text(28.0, 4.5e-4, "-90% loss\n(XS→XL)", color=C_HYX_CNN, fontsize=SZ_SUB, ha="right", va="bottom", linespacing=1.05)
+    ax.text(7.5, 6.2e-3, "512d flat (24×)", color=C_SHARPA, fontsize=SZ_SUB, ha="center", va="top")
 
-    ax.set_xlabel("Encoder parameters (M, log)", fontsize=SZ_BODY, labelpad=1.5, color=C_INK)
-    ax.set_ylabel("Final val/loss (log)", fontsize=SZ_BODY, labelpad=1.5, color=C_INK)
+    ax.set_xlabel("Encoder parameters (M, log)", fontsize=SZ_BODY, labelpad=1.8, color=C_INK)
+    if show_ylabel:
+        ax.set_ylabel("Final val/loss (log)", fontsize=SZ_BODY, labelpad=1.8, color=C_INK)
 
 
 def plot_probe_rho(ax, compact=False):
@@ -312,31 +352,29 @@ def plot_probe_rho(ax, compact=False):
     labels = ["XS", "S", "M", "L", "XL", "LingBot\nS-16"] if compact else PROBE_MODELS
     x = np.arange(len(labels))
     w = 0.34
-    ax.axhline(0, color="#94A3B8", lw=0.5, ls="--", zorder=1)
+    ax.axhline(0, color=C_GRID, lw=0.6, ls="--", alpha=0.7, zorder=1)
     ax.set_ylim(-0.62, 1.12)
     ax.set_yticks([-0.5, 0.0, 0.5, 1.0])
 
     means_l = [np.mean(v) for v in PROBE_RHO["left"]]
     means_r = [np.mean(v) for v in PROBE_RHO["right"]]
-    ax.bar(x - w / 2, means_l, width=w, fc=C_LEFT, alpha=0.28, ec=C_LEFT, lw=0.6, zorder=2, label="Left hand")
-    ax.bar(x + w / 2, means_r, width=w, fc=C_RIGHT, alpha=0.28, ec=C_RIGHT, lw=0.6, zorder=2, label="Right hand")
+    ax.bar(x - w / 2, means_l, width=w, fc=C_LEFT, alpha=0.35, ec=C_LEFT, lw=0.55, zorder=2, label="Left hand")
+    ax.bar(x + w / 2, means_r, width=w, fc=C_RIGHT, alpha=0.35, ec=C_RIGHT, lw=0.55, zorder=2, label="Right hand")
 
     for i in range(len(labels)):
-        offs = np.array([-0.08, 0.0, 0.08])
-        ax.scatter(np.full(3, x[i] - w / 2) + offs, PROBE_RHO["left"][i], s=7.5, c=C_LEFT, edgecolors="white", linewidths=0.4, zorder=4)
-        ax.scatter(np.full(3, x[i] + w / 2) + offs, PROBE_RHO["right"][i], s=7.5, c=C_RIGHT, edgecolors="white", linewidths=0.4, zorder=4)
+        offs = np.array([-0.075, 0.0, 0.075])
+        ax.scatter(np.full(3, x[i] - w / 2) + offs, PROBE_RHO["left"][i], s=8.5, c=C_LEFT, edgecolors="white", linewidths=0.45, zorder=4)
+        ax.scatter(np.full(3, x[i] + w / 2) + offs, PROBE_RHO["right"][i], s=8.5, c=C_RIGHT, edgecolors="white", linewidths=0.45, zorder=4)
 
     ax.set_xticks(x)
-    ax.set_xticklabels(labels, fontsize=SZ_TICK - (0.5 if compact else 0.4))
+    ax.set_xticklabels(labels, fontsize=SZ_SUB)
     if compact:
-        ax.set_xlabel("TouchDojo-0 (XS-XL) vs. LingBot", fontsize=SZ_TICK - 0.2, labelpad=1.5, color=C_INK)
-    ax.set_ylabel("Spearman $\\rho$ ($\\uparrow$)", fontsize=SZ_BODY, labelpad=1.5, color=C_INK)
+        ax.set_xlabel("TouchDojo-0 (XS–XL) vs. LingBot", fontsize=SZ_SUB, labelpad=1.8, color=C_INK)
+    ax.set_ylabel("Spearman $\\rho$ ($\\uparrow$)", fontsize=SZ_BODY, labelpad=1.8, color=C_INK)
 
-    # Highlight key insights in clean whitespace
-    ax.text(2.0, 0.42, "TouchDojo-0\n0.90-0.95 (saturated)", color=C_INK, fontsize=SZ_TICK - 0.2,
-            ha="center", va="center", linespacing=1.05, bbox=dict(fc="white", alpha=0.82, ec="none", pad=0.6), zorder=5)
-    ax.text(4.82, -0.05, "0.09", color=C_LEFT, fontsize=SZ_TICK, fontweight="bold", ha="center", va="top")
-    ax.legend(frameon=False, fontsize=SZ_TICK - 0.2, loc="lower left", ncol=2, handlelength=1.1, columnspacing=0.8, borderaxespad=0.3)
+    # Keep only the single key numeric callout for the drop; no blocking text box
+    ax.text(4.82, -0.05, "0.09", color=C_LEFT, fontsize=SZ_SUB, fontweight="bold", ha="center", va="top")
+    ax.legend(frameon=False, fontsize=SZ_SUB, loc="lower left", ncol=2, handlelength=1.1, columnspacing=0.8, borderaxespad=0.3)
 
 
 def plot_probe_mae(ax):
@@ -361,18 +399,18 @@ def plot_probe_mae(ax):
         ax.scatter(np.full(3, x[i] + w / 2) + offs, PROBE_MAE["right"][i], s=7.5, c=C_RIGHT, edgecolors="white", linewidths=0.4, zorder=4)
 
     ax.set_xticks(x)
-    ax.set_xticklabels(PROBE_MODELS, fontsize=SZ_TICK - 0.4)
+    ax.set_xticklabels(PROBE_MODELS, fontsize=SZ_SUB)
     ax.set_ylabel("Area MAE (pp, log $\\downarrow$)", fontsize=SZ_BODY, labelpad=1.5, color=C_INK)
-    ax.text(4.65, 0.62, "0.58 pp", color=C_LEFT, fontsize=SZ_TICK, fontweight="bold", ha="right", va="center")
+    ax.text(4.65, 0.62, "0.58 pp", color=C_LEFT, fontsize=SZ_SUB, fontweight="bold", ha="right", va="center")
 
 
 def add_top_legend(cv, x_center, y_mm):
     handles = [
         Line2D([0], [0], color=C_HYX_CNN, lw=1.3, marker="o", ms=3.2, label="TouchDojo-0 (2D spatial)"),
         Line2D([0], [0], color=C_HYX_VIT, lw=1.1, ls=(0, (3.2, 1.6)), marker="^", ms=3.2, mfc="white", label="ViT (2D spatial)"),
-        Line2D([0], [0], color=C_SHARPA, lw=1.1, ls=(0, (1.2, 1.2)), marker="s", ms=3.0, label="Sharpa CNN (512d global)"),
+        Line2D([0], [0], color=C_SHARPA, lw=1.1, ls=(0, (1.2, 1.2)), marker="s", ms=3.0, label="SharpaWave Deform Encoder (512d global)"),
     ]
-    cv.chart_legend(handles, [h.get_label() for h in handles], x_center, y_mm, ncol=3, size=SZ_BODY - 0.4, loc="center")
+    cv.chart_legend(handles, [h.get_label() for h in handles], x_center, y_mm, ncol=3, size=SZ_SUB, loc="center")
 
 
 def _assert_clean(cv, name):
@@ -390,12 +428,13 @@ def build_variant_a(out_dir):
     """Version A: 2-panel (Convergence + Parameter Scaling), 156 x 58 mm."""
     W, H = 156.0, 58.0
     cv = Canvas(W, H, family="serif", size=SZ_BODY)
+    setup_unified_font()
     add_top_legend(cv, W / 2.0, H - 2.6)
 
     x1, w1 = 13.0, 62.0
     x2, w2 = 91.5, 62.5
-    cv.head(x1, H - 6.0, "a", "Pre-training convergence", note="20 epochs, 8 GPUs", size=SZ_HEAD, note_size=SZ_TICK)
-    cv.head(x2, H - 6.0, "b", "Parameter scaling law", note="final val/loss vs. params", size=SZ_HEAD, note_size=SZ_TICK)
+    cv.head(x1, H - 6.0, "a", "Pre-training convergence", note="20 epochs, 8 GPUs", size=SZ_HEAD, note_size=SZ_SUB)
+    cv.head(x2, H - 6.0, "b", "Parameter scaling law", note="final val/loss vs. params", size=SZ_HEAD, note_size=SZ_SUB)
 
     ax1 = cv.axes(x1, 8.5, w1, 38.0)
     ax2 = cv.axes(x2, 8.5, w2, 38.0)
@@ -412,20 +451,21 @@ def build_variant_b(out_dir):
     """Version B (Recommended): 3-panel (Convergence + Scaling + L1a.area Spearman rho), 156 x 58 mm."""
     W, H = 156.0, 58.0
     cv = Canvas(W, H, family="serif", size=SZ_BODY)
+    setup_unified_font()
     add_top_legend(cv, W / 2.0, H - 2.6)
 
-    x1, w1 = 11.5, 38.5
-    x2, w2 = 63.5, 38.5
-    x3, w3 = 114.5, 40.0
+    x1, w1 = 11.5, 42.0
+    x2, w2 = 60.5, 42.5
+    x3, w3 = 116.5, 38.5
     cv.head(x1, H - 6.0, "a", "Pre-training convergence", size=SZ_HEAD)
     cv.head(x2, H - 6.0, "b", "Parameter scaling law", size=SZ_HEAD)
-    cv.head(x3, H - 6.0, "c", "Frozen L1a.area probe", note="SharpaDex", size=SZ_HEAD, note_size=SZ_TICK)
+    cv.head(x3, H - 6.0, "c", "Contact-area probe", size=SZ_HEAD)
 
     ax1 = cv.axes(x1, 9.0, w1, 37.5)
     ax2 = cv.axes(x2, 9.0, w2, 37.5)
     ax3 = cv.axes(x3, 10.5, w3, 36.0)
     plot_convergence(ax1, compact=True)
-    plot_scaling(ax2, compact=True)
+    plot_scaling(ax2, compact=True, show_ylabel=False)
     plot_probe_rho(ax3, compact=True)
 
     _assert_clean(cv, "vB")
@@ -438,14 +478,15 @@ def build_variant_c(out_dir):
     """Version C: 2x2 grid (Convergence, Scaling, Spearman rho, Area MAE), 156 x 96 mm."""
     W, H = 156.0, 96.0
     cv = Canvas(W, H, family="serif", size=SZ_BODY)
+    setup_unified_font()
     add_top_legend(cv, W / 2.0, H - 2.6)
 
     x1, w1 = 13.0, 62.0
     x2, w2 = 91.5, 62.5
-    cv.head(x1, H - 6.0, "a", "Pre-training convergence", note="20 epochs, 8 GPUs", size=SZ_HEAD, note_size=SZ_TICK)
-    cv.head(x2, H - 6.0, "b", "Parameter scaling law", note="final val/loss vs. params", size=SZ_HEAD, note_size=SZ_TICK)
-    cv.head(x1, H - 51.5, "c", "Frozen L1a.area: Spearman $\\rho$", note="3 seeds, SharpaDex val", size=SZ_HEAD, note_size=SZ_TICK)
-    cv.head(x2, H - 51.5, "d", "Frozen L1a.area: Area MAE", note="median + seeds (pp)", size=SZ_HEAD, note_size=SZ_TICK)
+    cv.head(x1, H - 6.0, "a", "Pre-training convergence", note="20 epochs, 8 GPUs", size=SZ_HEAD, note_size=SZ_SUB)
+    cv.head(x2, H - 6.0, "b", "Parameter scaling law", note="final val/loss vs. params", size=SZ_HEAD, note_size=SZ_SUB)
+    cv.head(x1, H - 51.5, "c", "Frozen L1a.area: Spearman $\\rho$", note="3 seeds, SharpaDex val", size=SZ_HEAD, note_size=SZ_SUB)
+    cv.head(x2, H - 51.5, "d", "Frozen L1a.area: Area MAE", note="median + seeds (pp)", size=SZ_HEAD, note_size=SZ_SUB)
 
     ax1 = cv.axes(x1, 53.5, w1, 31.5)
     ax2 = cv.axes(x2, 53.5, w2, 31.5)

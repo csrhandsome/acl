@@ -14,6 +14,10 @@ User Design Notes:
     redundant lock icon, redundant schematic caption); use crisp snowflake (frozen)
     and flame (trainable) vector icons with a minimal 2-item bottom key.
   - Keep TouchDojo-0 visible in the Frozen Encoders block alongside CNN/ViT/JEPA.
+  - User update (Dec 2026): Remove L0/L1/L2 labels; reframe Column 4 into:
+      1) Training-Time Evaluation (latent-only UV reconstruction & scaling)
+      2) Frozen Benchmark Probing (multi-encoder comparison: contact, force, dynamics)
+      3) Sim & Real Validation (downstream simulation & real-world rollouts)
   - No PDF generation per repo rules (PNG + SVG only).
 
 Usage:
@@ -35,7 +39,16 @@ for _cand in (
         sys.path.insert(0, _cand)
         break
 from paperkit import Canvas  # noqa: E402
-from palettes import DEFAULT_PALETTE, get_theme  # noqa: E402
+from palettes import (  # noqa: E402
+    DEFAULT_PALETTE,
+    SZ_BODY,
+    SZ_HEAD,
+    SZ_SUB,
+    get_theme,
+    setup_unified_font,
+)
+
+FONT_FAMILY = setup_unified_font()
 
 # ---------------------------------------------------------------------------
 # Visual system constants (Plate register, ACL full-width 156 mm)
@@ -96,12 +109,9 @@ C_EVAL_SOFT = TH.l2_soft
 
 C_ACCENT = TH.accent
 
-# Budget: 2 stroke weights, 3 text sizes (all >= 5.8 pt)
+# Budget: 2 stroke weights, 3 text sizes (SZ_HEAD=7.2, SZ_BODY=6.3, SZ_SUB=5.8 from palettes.py)
 LW_BASE = 0.6
 LW_HERO = 0.85
-SZ_HEAD = 7.8
-SZ_BODY = 6.5
-SZ_SUB = 5.8
 
 
 def draw_grad_card(cv, x, y, w, h, top_hex, bot_hex, stroke, lw=LW_BASE, radius=1.8, z=3):
@@ -187,7 +197,7 @@ def draw_parallel_gripper(cv, cx, cy):
 def draw_encoder_schematics(cv, x0, y_td0, y_vit, y_jepa):
     """Draw compact vector micro-schematics for TouchDojo-0 (Ours), ViT, and JEPA."""
     lw_s = 0.45
-    sx = x0 + 13.0  # generous gap after "TouchDojo-0"
+    sx = x0 + 15.2  # generous gap after "TouchDojo-0" in DejaVu Serif
 
     # Row 1: TouchDojo-0 (2D spatial-latent encoder, highlighted in hero indigo)
     cv.text(x0, y_td0, "TouchDojo-0", size=SZ_SUB, weight="bold", color=C_HERO, ha="left")
@@ -337,24 +347,29 @@ def draw_hierarchy_schematics(cv, x_center, y_l0, y_l1, y_l2):
     px_i = int(np.argmax(ys))
     cv.ax.add_patch(Circle((xs[px_i], ys[px_i]), 0.38, fc=C_FLAME, ec="none", zorder=8))
 
-    # L2: Cross-Source (Hand <-> Gripper)
-    gx = x_center - 2.4
-    hx = x_center + 2.4
-    cv.ax.add_patch(Circle((gx, y_l2), 1.65, fc="white", ec=C_EVAL_L2, lw=lw_s, zorder=6))
-    cv.line([(gx - 0.6, y_l2 - 0.8), (gx - 0.6, y_l2 + 0.7)], color=C_SLATE, lw=0.55)
-    cv.line([(gx + 0.6, y_l2 - 0.8), (gx + 0.6, y_l2 + 0.7)], color=C_SLATE, lw=0.55)
-    cv.line([(gx - 0.6, y_l2 - 0.8), (gx + 0.6, y_l2 - 0.8)], color=C_SLATE, lw=0.55)
-    cv.ax.add_patch(Circle((hx, y_l2), 1.65, fc="white", ec=C_EVAL_L2, lw=lw_s, ls="--", zorder=6))
-    cv.ax.add_patch(Circle((hx, y_l2 - 0.3), 0.45, fc=C_EVAL_SOFT, ec=C_SLATE, lw=0.4, zorder=7))
-    for ang in (-0.85, -0.3, 0.25, 0.8):
-        cv.line(
-            [
-                (hx + 0.35 * np.sin(ang), y_l2 - 0.1 + 0.35 * np.cos(ang)),
-                (hx + 1.05 * np.sin(ang), y_l2 - 0.1 + 1.05 * np.cos(ang)),
-            ],
-            color=C_SLATE, lw=0.45,
+    # 3. Sim & Real Validation: two crisp side-by-side placeholder frames (Sim | Real)
+    pw, ph = 3.8, 4.4
+    gap_p = 0.5
+    xc_sr = x_center + 0.5
+    sx0 = xc_sr - pw - gap_p / 2.0
+    rx0 = xc_sr + gap_p / 2.0
+    py0 = y_l2 - ph / 2.0
+    cv.ax.add_patch(
+        FancyBboxPatch(
+            (sx0, py0), pw, ph,
+            boxstyle="round,pad=0.0,rounding_size=0.4",
+            fc="white", ec=C_EVAL_L2, lw=lw_s, ls="--", zorder=6,
         )
-    cv.arrow([(gx + 1.75, y_l2), (hx - 1.75, y_l2)], color=C_EVAL_L2, lw=0.55, head=0.75, both=True)
+    )
+    cv.text(sx0 + pw / 2.0, y_l2, "Sim", size=SZ_SUB - 0.7, weight="bold", color=C_EVAL_L2)
+    cv.ax.add_patch(
+        FancyBboxPatch(
+            (rx0, py0), pw, ph,
+            boxstyle="round,pad=0.0,rounding_size=0.4",
+            fc="white", ec=C_EVAL_L2, lw=lw_s, ls="--", zorder=6,
+        )
+    )
+    cv.text(rx0 + pw / 2.0, y_l2, "Real", size=SZ_SUB - 0.7, weight="bold", color=C_EVAL_L2)
 
 
 def draw():
@@ -364,23 +379,22 @@ def draw():
     uv_path = os.path.join(asset_dir, "_mano_uv_atlas.png")
 
     cv = Canvas(W, H, family="serif", size=SZ_BODY)
+    setup_unified_font()
 
     # -----------------------------------------------------------------------
     # Column 1: Heterogeneous Inputs (x = 2..33.5, Soft Sky Blue gradient)
     # -----------------------------------------------------------------------
     cv.text(17.75, T(4.0), "1. Tactile Inputs", size=SZ_HEAD, weight="bold", color=C_IN_STROKE)
 
-    draw_grad_card(cv, 2.0, T(32.5), 31.5, 24.7, C_IN_TOP, C_IN_BOT, C_IN_STROKE, lw=LW_BASE, radius=1.8, z=3)
-    cv.text(17.75, T(10.5), "Route A: Dexterous Hands", size=SZ_BODY, weight="bold", color=C_INK)
-    cv.text(17.75, T(13.5), "FK + Inverse Retargeting", size=SZ_SUB, color=C_MUTED)
-    draw_dexterous_hands(cv, 17.75, T(22.2))
-    cv.text(17.75, T(30.4), "5 corpora (22-DoF, 3–5 fingers)", size=SZ_SUB, color=C_SLATE)
+    draw_grad_card(cv, 1.0, T(32.5), 34.0, 24.7, C_IN_TOP, C_IN_BOT, C_IN_STROKE, lw=LW_BASE, radius=1.8, z=3)
+    cv.text(18.0, T(11.0), "Route A: Dexterous Hands", size=SZ_BODY, weight="bold", color=C_INK)
+    draw_dexterous_hands(cv, 18.0, T(20.6))
+    cv.text(18.0, T(29.8), "Kinematic Retargeting", size=SZ_SUB, color=C_SLATE)
 
-    draw_grad_card(cv, 2.0, T(60.0), 31.5, 24.7, C_IN_TOP, C_IN_BOT, C_IN_STROKE, lw=LW_BASE, radius=1.8, z=3)
-    cv.text(17.75, T(38.0), "Route B: Parallel Grippers", size=SZ_BODY, weight="bold", color=C_INK)
-    cv.text(17.75, T(41.1), "Static Surface Mapping", size=SZ_SUB, color=C_MUTED)
-    draw_parallel_gripper(cv, 17.75, T(50.3))
-    cv.text(17.75, T(57.9), "Visuo-tactile pads (Thumb / Index)", size=SZ_SUB, color=C_SLATE)
+    draw_grad_card(cv, 1.0, T(60.0), 34.0, 24.7, C_IN_TOP, C_IN_BOT, C_IN_STROKE, lw=LW_BASE, radius=1.8, z=3)
+    cv.text(18.0, T(38.5), "Route B: Parallel Grippers", size=SZ_BODY, weight="bold", color=C_INK)
+    draw_parallel_gripper(cv, 18.0, T(48.4))
+    cv.text(18.0, T(57.3), "Static UV Mapping", size=SZ_SUB, color=C_SLATE)
 
     # -----------------------------------------------------------------------
     # Column 2 (HERO): Canonical MANO UV Atlas (x = 37.5..73.0, Cobalt Blue)
@@ -389,7 +403,7 @@ def draw():
 
     draw_grad_card(cv, 37.5, T(60.0), 35.5, 52.2, C_HERO_TOP, C_HERO_BOT, C_HERO, lw=LW_HERO, radius=2.2, z=3)
     cv.text(55.25, T(11.0), "Canonical MANO UV Atlas", size=SZ_BODY, weight="bold", color=C_HERO)
-    cv.text(55.25, T(14.3), "Bimanual 128 × 256 · 30 FPS", size=SZ_SUB, color=C_INK)
+    cv.text(55.25, T(14.3), "Bimanual 128 × 256", size=SZ_SUB, color=C_INK)
 
     # Step 1: MANO UV Validity Mask (centered label + centered downward arrow)
     cv.image(mask_path, cx=55.25, cy=T(22.4), w=22.0, z=8, knockout_white=False, crop=False)
@@ -405,8 +419,8 @@ def draw():
     uv_x0 = 55.25 - uv_w / 2.0
     uv_y0 = uv_cy - uv_h / 2.0
 
-    cv.text(55.25 - uv_w / 4.0, T(38.2), "Hand Layout", size=SZ_SUB, color=C_MUTED)
-    cv.text(55.25 + uv_w / 4.0, T(38.2), "Actual UV Input", size=SZ_SUB, weight="bold", color=C_HERO)
+    cv.text(55.25 - uv_w / 4.0 - 0.5, T(38.2), "Hand Layout", size=SZ_SUB, color=C_MUTED)
+    cv.text(55.25 + uv_w / 4.0 + 0.4, T(38.2), "Actual UV Input", size=SZ_SUB, weight="bold", color=C_HERO)
 
     cv.image(uv_path, cx=55.25, cy=uv_cy, w=uv_w, z=8, knockout_white=False, crop=False)
     cv.ax.add_patch(
@@ -418,8 +432,8 @@ def draw():
     cv.ax.plot([55.25, 55.25], [uv_y0, uv_y0 + uv_h], color="white", lw=0.5, ls="--", alpha=0.75, zorder=11)
 
     # Arrows: Route A & B -> Hero
-    cv.arrow([(33.5, T(20.2)), (37.5, T(20.2))], color=C_IN_STROKE, lw=LW_BASE, head=1.3)
-    cv.arrow([(33.5, T(47.8)), (37.5, T(47.8))], color=C_IN_STROKE, lw=LW_BASE, head=1.3)
+    cv.arrow([(35.0, T(20.2)), (37.5, T(20.2))], color=C_IN_STROKE, lw=LW_BASE, head=1.3)
+    cv.arrow([(35.0, T(47.8)), (37.5, T(47.8))], color=C_IN_STROKE, lw=LW_BASE, head=1.3)
 
     # -----------------------------------------------------------------------
     # Column 3: Frozen Encoders (Ice Blue + Snow) & Trainable Probes (Coral + Flame)
@@ -429,15 +443,15 @@ def draw():
 
     # Top card: Frozen Encoders (Soft Lavender-Orchid)
     draw_grad_card(cv, 77.0, T(35.8), 28.0, 28.0, C_ICE_TOP, C_ICE_BOT, C_ICE_STROKE, lw=LW_BASE, radius=1.8, z=3)
-    cv.icon_snow(81.0, T(11.3), 2.5, color=C_SNOW, lw=0.55)
-    cv.text(92.4, T(11.3), "Frozen Encoders", size=SZ_BODY, weight="bold", color=C_INK)
+    cv.icon_snow(80.5, T(11.3), 2.3, color=C_SNOW, lw=0.55)
+    cv.text(92.8, T(11.3), "Frozen Encoders", size=SZ_BODY, weight="bold", color=C_INK)
     cv.rule(79.0, 103.0, T(14.5), lw=0.45, color=C_ICE_SOFT)
-    draw_encoder_schematics(cv, 78.6, T(19.0), T(25.5), T(31.8))
+    draw_encoder_schematics(cv, 78.2, T(19.0), T(25.5), T(31.8))
 
     # Bottom card: Trainable Decoder / Probes (Warm Coral-Rose + Flame SVG)
     draw_grad_card(cv, 77.0, T(60.0), 28.0, 20.2, C_WARM_TOP, C_WARM_BOT, C_WARM, lw=LW_BASE, radius=1.8, z=3)
-    cv.icon_flame(80.6, T(43.3), 2.7, color=C_FLAME)
-    cv.text(92.5, T(43.3), "Decoder / Probes", size=SZ_BODY, weight="bold", color=C_WARM_DARK)
+    cv.icon_flame(80.3, T(43.3), 2.5, color=C_FLAME)
+    cv.text(92.8, T(43.3), "Decoder / Probes", size=SZ_BODY, weight="bold", color=C_WARM_DARK)
     cv.rule(79.0, 103.0, T(46.6), lw=0.45, color=C_WARM_SOFT)
     draw_probe_schematics(cv, [82.6, 91.0, 99.4], T(51.8), T(57.2))
 
@@ -446,34 +460,33 @@ def draw():
     cv.arrow([(91.0, T(35.8)), (91.0, T(39.8))], color=C_WARM, lw=LW_BASE, head=1.3)
 
     # -----------------------------------------------------------------------
-    # Column 4: Evaluation Hierarchy L0-L2 (Warm Rose -> Orange -> Amber ramp)
+    # Column 4: Evaluation Suite (no L0/L1/L2 labels per user preference)
     # -----------------------------------------------------------------------
-    cv.text(131.75, T(4.0), "4. TouchDojo Hierarchy", size=SZ_HEAD, weight="bold", color=C_EVAL)
+    cv.text(131.75, T(4.0), "4. Evaluation Suite", size=SZ_HEAD, weight="bold", color=C_EVAL)
 
-    # L0 band (User guidance: drop L0.1/L0.2 split because L0.2 overlaps with L1a probing)
+    # Tier 1: Training-Time Evaluation
     draw_grad_card(cv, 109.5, T(21.5), 44.5, 13.7, C_EVAL_L0_TOP, C_EVAL_L0_BOT, C_EVAL_L0, lw=LW_BASE, radius=1.8, z=3)
-    cv.box(109.5, T(21.5), 8.2, 13.7, fill=C_EVAL_L0, stroke="none", radius=1.8, z=4)
-    cv.text(113.6, T(14.65), "L0", size=SZ_HEAD, weight="bold", color="white")
-    cv.text(119.2, T(11.1), "Information Retention", size=SZ_BODY, weight="bold", color=C_EVAL_L0, ha="left")
-    cv.text(119.2, T(15.1), "Latent-only UV Recon.", size=SZ_SUB, color=C_INK, ha="left")
-    cv.text(119.2, T(18.5), "Contact MAE, Dice, IoU", size=SZ_SUB, color=C_MUTED, ha="left")
+    cv.box(109.5, T(21.5), 6.4, 13.7, fill=C_EVAL_L0, stroke="none", radius=1.8, z=4)
+    cv.text(112.7, T(14.65), "1", size=SZ_HEAD, weight="bold", color="white")
+    cv.text(117.5, T(12.3), "Training-Time Eval", size=SZ_BODY, weight="bold", color=C_EVAL_L0, ha="left")
+    cv.text(117.5, T(17.0), "Latent-only UV", size=SZ_SUB, color=C_INK, ha="left")
 
-    # L1 band
+    # Tier 2: Frozen Benchmark Probing
     draw_grad_card(cv, 109.5, T(43.0), 44.5, 19.0, C_EVAL_L1_TOP, C_EVAL_L1_BOT, C_EVAL_L1, lw=LW_BASE, radius=1.8, z=3)
-    cv.box(109.5, T(43.0), 8.2, 19.0, fill=C_EVAL_L1, stroke="none", radius=1.8, z=4)
-    cv.text(113.6, T(33.5), "L1", size=SZ_HEAD, weight="bold", color="white")
-    cv.text(119.2, T(27.0), "Frozen Readability", size=SZ_BODY, weight="bold", color=C_EVAL_L1, ha="left")
-    cv.text(119.2, T(31.2), "L1a Contact (load, area)", size=SZ_SUB, color=C_INK, ha="left")
-    cv.text(119.2, T(35.0), "L1b Force / Wrench", size=SZ_SUB, color=C_INK, ha="left")
-    cv.text(119.2, T(38.8), "L1c Dynamics (ΔF, slip)", size=SZ_SUB, color=C_INK, ha="left")
+    cv.box(109.5, T(43.0), 6.4, 19.0, fill=C_EVAL_L1, stroke="none", radius=1.8, z=4)
+    cv.text(112.7, T(33.5), "2", size=SZ_HEAD, weight="bold", color="white")
+    cv.text(117.5, T(27.0), "Frozen Benchmark", size=SZ_BODY, weight="bold", color=C_EVAL_L1, ha="left")
+    cv.text(117.5, T(31.2), "Contact (load, area, pattern)", size=SZ_SUB, color=C_INK, ha="left")
+    cv.text(117.5, T(35.0), "Verified Force / Wrench", size=SZ_SUB, color=C_INK, ha="left")
+    cv.text(117.5, T(38.8), "Temporal Dynamics (ΔF, slip)", size=SZ_SUB, color=C_INK, ha="left")
 
-    # L2 band
+    # Tier 3: Sim & Real Validation
     draw_grad_card(cv, 109.5, T(60.0), 44.5, 14.5, C_EVAL_L2_TOP, C_EVAL_L2_BOT, C_EVAL_L2, lw=LW_BASE, radius=1.8, z=3)
-    cv.box(109.5, T(60.0), 8.2, 14.5, fill=C_EVAL_L2, stroke="none", radius=1.8, z=4)
-    cv.text(113.6, T(52.75), "L2", size=SZ_HEAD, weight="bold", color="white")
-    cv.text(119.2, T(48.6), "Generalization & Robustness", size=SZ_BODY, weight="bold", color=C_EVAL_L2, ha="left")
-    cv.text(119.2, T(52.8), "Cross-Src · Hand ↔ Gripper", size=SZ_SUB, color=C_INK, ha="left")
-    cv.text(119.2, T(56.4), "Cross-Qty · Perturbations", size=SZ_SUB, color=C_MUTED, ha="left")
+    cv.box(109.5, T(60.0), 6.4, 14.5, fill=C_EVAL_L2, stroke="none", radius=1.8, z=4)
+    cv.text(112.7, T(52.75), "3", size=SZ_HEAD, weight="bold", color="white")
+    cv.text(117.5, T(48.6), "Sim & Real Validation", size=SZ_BODY, weight="bold", color=C_EVAL_L2, ha="left")
+    cv.text(117.5, T(52.8), "Policy Rollouts", size=SZ_SUB, color=C_INK, ha="left")
+    cv.text(117.5, T(56.4), "Simulation · Real-World", size=SZ_SUB, color=C_MUTED, ha="left")
 
     draw_hierarchy_schematics(cv, 148.0, T(15.0), T(34.5), T(53.8))
 
@@ -491,7 +504,7 @@ def draw():
     cv.text(48.6, T(65.0), "Frozen encoder weights", size=SZ_SUB, color=C_MUTED, ha="left")
 
     cv.icon_flame(89.5, T(65.0), 2.5, color=C_FLAME)
-    cv.text(92.0, T(65.0), "Trainable decoder / probes", size=SZ_SUB, color=C_MUTED, ha="left")
+    cv.text(92.0, T(65.0), "Trainable decoder / probes / policy", size=SZ_SUB, color=C_MUTED, ha="left")
 
     # -----------------------------------------------------------------------
     # Geometric audits & export (PNG + SVG only, no PDF per AGENTS.md)

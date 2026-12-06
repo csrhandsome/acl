@@ -1,44 +1,21 @@
 \section{Related Work}
 \label{sec:related}
 
-\subsection{Tactile Sensors and Datasets}
-Tactile sensing spans heterogeneous modalities with distinct spatial support and physical semantics.
-Vision-based optical sensors such as GelSight \citep{yuan2017gelsight} and DIGIT \citep{lambeta2020digit} capture high-resolution elastomer deformation on parallel-jaw fingers, encoding local contact geometry.
-Articulated dexterous hands instead rely on distributed taxel arrays or magnetic tactile skins embedded across multiple fingers \citep{wu20243dtacdex,sharma2025sparshskin,han2026lingbottouch}, whereas six-axis wrench sensors measure net force and torque without resolving spatial contact distributions \citep{jiang2026taffoundation}.
-Because these signals differ in transduction principle, topology, coverage, and units \citep{chen2026genforce}, naively pooling raw observations across robots is ill-posed.
+\paragraph{Tactile Sensors and Datasets.}
+Tactile sensing spans heterogeneous modalities---including vision-based optical sensors \citep{yuan2017gelsight,lambeta2020digit}, distributed taxel arrays and magnetic skins on dexterous hands \citep{wu20243dtacdex,sharma2025sparshskin,han2026lingbottouch}, and six-axis wrench sensors \citep{jiang2026taffoundation}---that differ in transduction principle, spatial topology, and physical units \citep{chen2026genforce}.
+Existing corpora reflect this fragmentation: early datasets pair optical touch with vision or simulation \citep{yang2022touchandgo,gao2022objectfolder}, while recent efforts align multi-sensor optical streams and manipulation forces \citep{feng2025anytouch,feng2026anytouch2,wei2026tacverse}.
+However, these datasets remain largely confined to optical gripper sensors and lack an explicit cross-embodiment data contract specifying spatial validity and magnitude semantics.
 
-Existing tactile datasets reflect this diversity of supervision.
-Touch and Go \citep{yang2022touchandgo} pairs egocentric video with human-collected optical touch, and ObjectFolder~2.0 \citep{gao2022objectfolder} provides simulated multisensory objects for studying sim-to-real transfer.
-More recently, TacQuad \citep{feng2025anytouch} aligns observations across four optical sensors, ToucHD \citep{feng2026anytouch2} adds manipulation sequences, tactile actions, and paired force measurements for dynamic perception, and TacVerse \citep{wei2026tacverse} curates multi-sensor optical recordings for cross-sensor perception.
-While these corpora advance multimodal and force-grounded supervision, they remain largely scoped to optical gripper sensors.
-Benchmarking frozen representations across embodiments further requires an explicit data contract specifying where each measurement is valid and how its magnitude should be interpreted.
+\paragraph{Cross-Sensor and Cross-Embodiment Unification.}
+Prior unification efforts follow two main directions.
+The first aligns heterogeneous sensors in a shared latent or physical force space, binding optical touch to multimodal embeddings or shared backbones \citep{yang2024binding,zhao2024transferable,feng2025anytouch,feng2026anytouch2}, or anchoring deformations to common force and wrench targets \citep{chen2026genforce,chen2026uniforce,jiang2026taffoundation}; yet these approaches lack a shared anatomical coordinate system bridging grippers and multi-fingered hands.
+The second establishes explicit geometric correspondences via canonicalized 3D arrays, sensor topologies, or MANO hand surfaces \citep{wu20243dtacdex,kovtun2026tactilejepa,zhang2025unitachand,zhang2026ttp,kweon2026touchjepa}.
+Most closely related, FTP-1 \citep{yuan2026ftp1} abstracts tactile streams into 24 functional slots, and LingBot-Touch \citep{han2026lingbottouch} projects fingertip readings onto canonical coordinates with coverage masks.
+Building on canonical MANO geometry \citep{romero2017embodied}, \bench{} unifies both dexterous hands and parallel grippers onto a shared UV atlas under a benchmark-ready contract that enforces fixed scaling, validity masks, and explicit label provenance.
 
-\subsection{Cross-Sensor and Cross-Embodiment Unification}
-\label{sec:related_unification}
-Prior unification efforts follow two main strategies.
-A first line of work aligns heterogeneous sensors in a shared representation or physical force space.
-UniTouch \citep{yang2024binding} binds optical tactile observations to a pretrained multimodal embedding space, while T3 \citep{zhao2024transferable} pairs sensor-specific encoders with a shared transformer backbone.
-AnyTouch \citep{feng2025anytouch} and AnyTouch~2 \citep{feng2026anytouch2} learn unified static--dynamic representations across multiple optical sensors.
-Focusing on force transfer, GenForce \citep{chen2026genforce} translates heterogeneous sensor deformations via unified marker representations, UniForce \citep{chen2026uniforce} learns a shared latent force space through force-balance and dynamics constraints, and TaF-Foundation \citep{jiang2026taffoundation} anchors heterogeneous sensors to a common physical target via six-axis wrench supervision.
-Although effective across optical or gripper-mounted sensors, latent or force-level alignment alone does not provide a shared anatomical coordinate system bridging parallel grippers and multi-fingered hands.
-
-A second line of work establishes explicit geometric or structural correspondences.
-3DTacDex \citep{wu20243dtacdex} canonicalizes local 3D tactile arrays on dexterous hands, and Tactile-JEPA \citep{kovtun2026tactilejepa} leverages sensor spatial topology to learn per-taxel representations across distributed arrays.
-UniTacHand \citep{zhang2025unitachand} and TTP \citep{zhang2026ttp} map human and robotic hand touch onto canonical MANO surfaces to facilitate cross-embodiment skill transfer, while Touch-JEPA \citep{kweon2026touchjepa} learns hand-surface tactile representations from hand--object video with transfer to robotic hands.
-To bridge hands and grippers, FTP-1 \citep{yuan2026ftp1} abstracts heterogeneous tactile streams into 24 functional slots, while LingBot-Touch \citep{han2026lingbottouch} projects fingertip readings onto canonical fingertip coordinates with coverage masks.
-Building on canonical hand geometry, \bench{} maps both articulated dexterous hands and parallel grippers onto a shared MANO UV atlas \citep{romero2017embodied}.
-Unlike policy-oriented unification schemes, \bench{} enforces a benchmark-ready contract: fixed scaling preserves within-source intensity trends, validity masks separate observed zero contact from uninstrumented surface regions, and label provenance distinguishes contact proxies from verified physical-force measurements.
-
-\subsection{Tactile Representation Benchmarks}
-\label{sec:related_benchmarks}
-Existing evaluations of tactile representations largely fall into two paradigms: task-coupled evaluation and frozen-probe suites.
-Under the first paradigm, the ObjectFolder Benchmark \citep{gao2023objectfolder} evaluates multisensory object recognition, reconstruction, and manipulation, while Octopi \citep{yu2024octopi} and TouchThinker \citep{lyu2026touchthinker} assess open-world tactile property and interaction reasoning.
-In manipulation, frameworks such as FTP-1 \citep{yuan2026ftp1} and TTP \citep{zhang2026ttp} gauge cross-embodiment transfer through downstream policy success---a protocol also common for frozen visual encoders such as R3M \citep{nair2023r3m}.
-However, end-to-end or policy-level metrics conflate representation quality with downstream policy capacity and adaptation: under a controlled Diffusion Policy benchmark spanning over 5,000 real-world rollouts, \citet{murooka2026evaluating} show that the exact same pretrained Sparsh encoder achieves $65.3\%$ success when frozen versus $81.7\%$ when fine-tuned end-to-end.
-
-To isolate frozen representation quality, recent suites adopt standardized probing.
-TacBench, introduced with Sparsh \citep{higuera2024sparsh} and adopted for linear-probe encoder comparisons \citep{wang2026potential}, standardizes downstream evaluation across vision-based tactile sensors.
-AnyTouch \citep{feng2025anytouch} and AnyTouch~2 \citep{feng2026anytouch2} evaluate static and dynamic tactile properties across optical sensors, TacVerse \citep{wei2026tacverse} benchmarks zero-shot and few-shot cross-sensor transfer, UniForce \citep{chen2026uniforce} and TaF-Foundation \citep{jiang2026taffoundation} probe frozen encoders on force and wrench targets, and Touch-JEPA \citep{kweon2026touchjepa} probes frozen features for contact state and intensity.
-Meanwhile, broader representation-benchmarking studies on sparse autoencoders and multimodal models \citep{karvonen2025saebench,olson2025probing,lou2025saev} emphasize that single reconstruction losses or single-task metrics obscure internal latent structure and motivate multi-dimensional probing.
-However, existing frozen-probe tactile suites remain confined to gripper-mounted sensors or isolated targets and omit unified spatial reconstruction and cross-embodiment transfer.
-Operating on a canonical MANO UV surface, \bench{} closes this gap with a three-tier diagnostic hierarchy: latent-only spatial reconstruction (L0), standardized frozen probing of contact proxies, verified physical forces, and temporal cues (L1), and generalization across sources, embodiments, and perturbations (L2).
+\paragraph{Tactile Representation Benchmarks.}
+Existing evaluations fall into task-coupled and frozen-probe paradigms.
+Task-coupled suites assess object recognition, open-world reasoning, or downstream policy success \citep{gao2023objectfolder,yu2024octopi,lyu2026touchthinker,yuan2026ftp1,zhang2026ttp,nair2023r3m}, but conflate representation quality with policy capacity and fine-tuning adaptation \citep{murooka2026evaluating}.
+To isolate frozen features, recent benchmarks adopt standardized probing across optical sensors \citep{higuera2024sparsh,wang2026potential,feng2025anytouch,feng2026anytouch2,wei2026tacverse}, physical force and wrench targets \citep{chen2026uniforce,jiang2026taffoundation}, or contact states \citep{kweon2026touchjepa}.
+However, these suites remain restricted to gripper-mounted sensors or isolated targets, omitting unified spatial reconstruction and downstream embodied verification under a single frozen-backbone protocol.
+\bench{} closes this gap on a canonical MANO UV surface via a three-stage suite: latent-only spatial reconstruction, standardized frozen probing across physical and temporal cues, and downstream manipulation validation.

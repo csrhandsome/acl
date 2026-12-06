@@ -1,20 +1,22 @@
-"""Generate Section 4 Figure: Pre-training & Frozen Evaluation Protocol (editable SVG + 600-dpi PNG, no PDF).
+"""Generate Evaluation Protocol Figure: Connected 3-Stage Pipeline (PNG + SVG only).
 
 User Design Notes:
-  - Naming: TouchDojo / TouchDojo-0; name the ViT baseline "ViT" (not "Recon-ViT").
-  - Palette (user-guided): unified top-journal SCI palette from Xplore-LAB
-    (https://xplore-lab.github.io/palettes/, 第14期 配色 09:
-    #87B6A2, #4191C7, #7976A3, #BA5B59, #E39A56, #4B5F66) shared with Fig 1.
-    Flat pastel fills (no intra-box gradients): cerulean MANO UV & TouchDojo-0
-    hero + sage-teal baselines -> slate-violet Freeze Gate -> terracotta-rose
-    Shared Decoder/L0 & warm ochre/gold Standard Probes/L1-L2.
-  - Core narrative:
-      1. TouchDojo-0 (Ours) pre-trained across XS -> XL scales (validating scaling law).
-      2. Strictly decoupled via a vertical Freeze Gate (snowflake) alongside controlled
-         and external encoders under shared validity masks & episode splits.
-      3. Fair comparison using identical trainable heads (flame): Shared Small Decoder (L0.2)
-         and Low-Capacity Probes (L1/L2).
-  - No PDF generation per repo rules (PNG + SVG only).
+  - Address previous critique: do NOT separate the 3 stages into disconnected islands,
+    and do NOT hand-draw toy MANO UV thumbnails when real assets exist in assets/fig1/.
+  - Connect the 3 evaluation stages along a clear left-to-right spine (inspired by Fig 1):
+      1) Stage 1 (Training-Time Evaluation): Real MANO UV Atlas -> Trainable Encoder
+         (TouchDojo-0 XS-XL / SharpaWave Deform Encoder / ViT, flame) + Trainable Decoder (flame) -> verify
+         Reconstruction Loss & Scaling.
+      2) Freeze Gate (snowflake): Explicitly freezes the trained Encoder and brings in
+         External Frozen Encoders (LingBot-Touch, Tactile-JEPA, etc.) on the same spine.
+      3) Stage 2 (Frozen Benchmark Probing, top-right) & Stage 3 (Sim & Real Validation,
+         bottom-right): Both consume the SAME Frozen Encoders!
+         - Stage 2 trains lightweight Probes (Proj., k-NN, Attn.) for Contact, Force, Dynamics.
+         - Stage 3 trains a Policy Head (flame) and evaluates in Simulation & Real-World
+           (with two BLANK dashed image slots for user-supplied Sim/Real screenshots).
+  - Unified PingFang SC font (assets/shared/fonts/) + strict 3-tier font sizes
+    (SZ_HEAD=7.8, SZ_BODY=6.5, SZ_SUB=5.8) from palettes.py.
+  - No L0/L1/L2 labels; no PDF generation per AGENTS.md.
 
 Usage:
     /usr/bin/python3 scripts/gen_fig_protocol.py
@@ -33,373 +35,291 @@ for _cand in (
         sys.path.insert(0, _cand)
         break
 from paperkit import Canvas  # noqa: E402
-from palettes import DEFAULT_PALETTE, get_theme  # noqa: E402
+from palettes import (  # noqa: E402
+    DEFAULT_PALETTE,
+    SZ_BODY,
+    SZ_HEAD,
+    SZ_SUB,
+    get_theme,
+    setup_unified_font,
+)
+
+FONT_FAMILY = setup_unified_font()
 
 # ---------------------------------------------------------------------------
-# Visual system constants (matching Fig 1, ACL full-width 156 mm)
+# Visual system constants (ACL full-width 156 mm)
 # ---------------------------------------------------------------------------
-W, H = 156.0, 74.0
+W, H = 156.0, 78.0
 T = lambda top_mm: H - top_mm  # top-down mm helper  # noqa: E731
 
-# Unified SCI Palette loaded from scripts/palettes.py (user-guided centralized palette lists)
-PALETTE_NAME = DEFAULT_PALETTE  # e.g. "xplore_015_09", "xplore_006_02", "xplore_002_mech"
-TH = get_theme(PALETTE_NAME)
-
+TH = get_theme(DEFAULT_PALETTE)
 C_INK = TH.ink
 C_SLATE = TH.slate
 C_MUTED = TH.muted
 C_RULE = TH.rule
 
-# Controlled & External Baselines
-C_BLUE = TH.in_stroke
-C_BLUE_FILL = TH.in_fill
-C_BLUE_SOFT = TH.in_soft
+# Stage 1: Training-Time Evaluation (Sage-Teal)
+C_TRAIN = TH.in_stroke
+C_TRAIN_FILL = TH.in_fill
+C_TRAIN_SOFT = TH.in_soft
 
-# Hero: Unified MANO UV & TouchDojo-0
-C_INDIGO = TH.hero
-C_INDIGO_FILL = TH.hero_fill
-C_INDIGO_SOFT = TH.hero_soft
+# Freeze Gate (Slate-Violet)
+C_FROZ = TH.frozen
+C_FROZ_FILL = TH.frozen_fill
+C_FROZ_SOFT = TH.frozen_soft
 
-# Freeze Gate
-C_LAV = TH.frozen
-C_LAV_FILL = TH.frozen_fill
-C_LAV_SOFT = TH.frozen_soft
+# Stage 2: Frozen Benchmark Probing (Cerulean Blue Hero)
+C_BENCH = TH.hero
+C_BENCH_FILL = TH.hero_fill
+C_BENCH_SOFT = TH.hero_soft
 
-# Shared Decoder & L0 Retention
-C_ROSE = TH.warm
-C_ROSE_DARK = TH.warm_dark
-C_ROSE_FILL = TH.warm_fill
-C_ROSE_SOFT = TH.warm_soft
-
-# Standard Probes & L1 Readability
-C_ORANGE = TH.l1
-C_ORANGE_FILL = TH.l1_fill
-C_ORANGE_SOFT = TH.l1_soft
-
-# L2 Generalization
-C_AMBER = TH.l2
-C_AMBER_FILL = TH.l2_fill
-C_AMBER_SOFT = TH.l2_soft
+# Stage 3: Sim & Real Validation (Warm Ochre/Amber)
+C_SIM = TH.l2
+C_SIM_FILL = TH.l2_fill
+C_SIM_SOFT = TH.l2_soft
 
 C_FLAME = TH.flame
 C_SNOW = TH.snow
+C_ACCENT = TH.accent
 
-LW_BASE = 0.6
-LW_HERO = 0.85
-SZ_HEAD = 7.6
-SZ_BODY = 6.4
-SZ_SUB = 5.8
+LW_OUTER = 0.75
+LW_INNER = 0.55
 
 
-def draw_scaling_staircase(cv, x0, y_base):
-    """Draw XS -> XL 5-step ascending encoder blocks + compact scaling law mini-curve."""
-    scales = ["XS", "S", "M", "L", "XL"]
-    heights = [3.6, 5.2, 7.0, 9.0, 11.0]
-    bw = 3.4
-    gap = 0.85
-    # Lightness ramp within Hero hue for XS -> XL
-    fills = list(TH.hero_ramp)
-    txt_cols = [C_INDIGO, C_INDIGO, C_INK, "white", "white"]
-
-    for i, (lbl, bh, fc, tc) in enumerate(zip(scales, heights, fills, txt_cols)):
-        bx = x0 + i * (bw + gap)
+def draw_encoder_icon(cv, cx, cy, stroke, fc="white"):
+    """3-layer spatial encoder trapezoid/block icon."""
+    xs = [cx - 4.2, cx - 1.4, cx + 1.2]
+    hs = [5.0, 3.8, 2.6]
+    ws = [2.2, 2.0, 1.8]
+    for xi, wi, hi in zip(xs, ws, hs):
         cv.ax.add_patch(
             FancyBboxPatch(
-                (bx, y_base), bw, bh,
-                boxstyle="round,pad=0.0,rounding_size=0.35",
-                fc=fc, ec=C_INDIGO, lw=0.45, zorder=6,
+                (xi, cy - hi / 2.0), wi, hi,
+                boxstyle="round,pad=0.0,rounding_size=0.25",
+                fc=fc, ec=stroke, lw=0.5, zorder=6,
             )
         )
-        cv.text(bx + bw / 2.0, y_base + bh / 2.0, lbl, size=SZ_SUB, weight="bold", color=tc)
 
-    # Compact scaling law mini-plot right beside the staircase (comfortably inside x=64.5)
-    px0 = x0 + 5 * (bw + gap) + 1.8
-    py0 = y_base + 0.1
-    pw, ph = 19.6, 10.9
+
+def draw_decoder_icon(cv, cx, cy, stroke):
+    """Symmetric decoder trapezoid + small reconstructed patch."""
     cv.ax.add_patch(
-        FancyBboxPatch(
-            (px0, py0), pw, ph,
-            boxstyle="round,pad=0.0,rounding_size=0.6",
-            fc="white", ec=C_INDIGO_SOFT, lw=0.5, zorder=5,
+        Polygon(
+            [(cx - 3.6, cy + 1.4), (cx - 0.6, cy + 2.4), (cx - 0.6, cy - 2.4), (cx - 3.6, cy - 1.4)],
+            closed=True, fc="white", ec=stroke, lw=0.5, zorder=6,
         )
     )
-    # Mini axes
-    ax_l, ax_b = px0 + 2.0, py0 + 1.7
-    ax_r, ax_t = px0 + pw - 1.6, py0 + ph - 1.5
-    cv.line([(ax_l, ax_b), (ax_l, ax_t)], color=C_SLATE, lw=0.4)
-    cv.line([(ax_l, ax_b), (ax_r, ax_b)], color=C_SLATE, lw=0.4)
-
-    # Actual log-scaled param vs. val-loss shape (XS: 2.38e-3 -> XL: 2.5e-4, ~90% drop)
-    xs = np.linspace(ax_l + 0.9, ax_r - 0.9, 5)
-    ys = ax_b + (ax_t - ax_b) * np.array([0.86, 0.56, 0.36, 0.21, 0.11])
-    cv.ax.plot(xs, ys, color=C_INDIGO, lw=0.95, zorder=7)
-    for x_pt, y_pt in zip(xs, ys):
-        cv.ax.add_patch(Circle((x_pt, y_pt), 0.42, fc=C_INDIGO, ec="white", lw=0.25, zorder=8))
-
-    cv.text(px0 + pw / 2.0 + 1.2, py0 + ph - 2.3, "Val Loss ↓90%", size=SZ_SUB, weight="bold", color=C_INDIGO)
-    # Place x-axis label cleanly below the mini-plot box aligned with staircase caption
-    cv.text(px0 + pw / 2.0, y_base - 2.3, "Params (0.03M → 3.4M)", size=5.4, color=C_SLATE)
+    cv.ax.add_patch(Rectangle((cx + 0.4, cy - 2.2), 3.6, 4.4, fc=TH.dark_bg, ec=stroke, lw=0.5, zorder=6))
+    cv.ax.add_patch(Circle((cx + 1.8, cy + 0.6), 0.75, fc=C_ACCENT, ec="none", zorder=7))
+    cv.ax.add_patch(Circle((cx + 2.8, cy - 0.6), 0.55, fc=TH.hero_base, ec="none", zorder=7))
 
 
-def draw_latent_grid(cv, cx, cy):
-    """Draw a compact 2D spatial latent tensor grid icon inside the Freeze Gate."""
-    cell = 1.65
-    n = 4
-    w_tot = n * cell
-    x0, y0 = cx - w_tot / 2.0, cy - w_tot / 2.0
-    # Subtle violet/indigo intensity pattern
-    vals = [
-        [0.15, 0.35, 0.75, 0.25],
-        [0.20, 0.90, 0.60, 0.15],
-        [0.10, 0.45, 0.30, 0.80],
-        [0.15, 0.20, 0.50, 0.30],
-    ]
-    pal = list(TH.frozen_grid)
-    for r in range(n):
-        for c in range(n):
-            v = vals[r][c]
-            fc = pal[3] if v > 0.7 else (pal[2] if v > 0.4 else (pal[1] if v > 0.2 else pal[0]))
-            cv.ax.add_patch(
-                Rectangle(
-                    (x0 + c * cell, y0 + (n - 1 - r) * cell), cell, cell,
-                    fc=fc, ec=C_LAV, lw=0.35, zorder=6,
-                )
-            )
+def draw_probe_triad(cv, cx, cy):
+    """Standardized low-capacity probe icons (Proj., k-NN, Attn.)."""
+    px = cx - 5.2
+    for dy in (-1.1, 1.1):
+        cv.ax.add_patch(Circle((px - 1.2, cy + dy), 0.45, fc="white", ec=C_BENCH, lw=0.45, zorder=6))
+        cv.ax.add_patch(Circle((px + 1.2, cy + dy), 0.45, fc="white", ec=C_BENCH, lw=0.45, zorder=6))
+    cv.line([(px - 0.8, cy - 1.1), (px + 0.8, cy + 1.1)], color=C_BENCH, lw=0.4)
+    cv.line([(px - 0.8, cy + 1.1), (px + 0.8, cy - 1.1)], color=C_BENCH, lw=0.4)
 
+    kx = cx
+    cv.ax.add_patch(Circle((kx, cy), 1.8, fc="white", ec=C_BENCH, lw=0.45, ls="--", zorder=6))
+    for dx, dy in [(-0.6, 0.5), (0.6, 0.6), (0.4, -0.6), (-0.5, -0.5)]:
+        cv.ax.add_patch(Circle((kx + dx, cy + dy), 0.32, fc=C_BENCH, ec="none", zorder=7))
 
-def draw_l0_decoder_schematic(cv, cx, cy):
-    """Draw Shared Small Decoder (L0.2): latent z -> trapezoid decoder -> reconstructed UV map."""
-    lw_s = 0.45
-    x0 = cx - 9.2
-    # Latent bar z
+    ax = cx + 5.2
     cv.ax.add_patch(
-        FancyBboxPatch(
-            (x0, cy - 2.4), 1.6, 4.8,
-            boxstyle="round,pad=0.0,rounding_size=0.25",
-            fc=C_LAV_SOFT, ec=C_LAV, lw=lw_s, zorder=6,
-        )
+        Polygon([(ax, cy + 1.5), (ax - 1.4, cy - 1.2), (ax + 1.4, cy - 1.2)], closed=True, fc="white", ec=C_BENCH, lw=0.45, zorder=6)
     )
-    cv.text(x0 + 0.8, cy, "z", size=SZ_SUB, weight="bold", color=C_LAV)
-    cv.line([(x0 + 1.6, cy), (x0 + 3.2, cy)], color=C_ROSE, lw=lw_s)
-
-    # Expanding trapezoid decoder
-    dec_poly = Polygon(
-        [(x0 + 3.2, cy - 1.7), (x0 + 8.6, cy - 3.1), (x0 + 8.6, cy + 3.1), (x0 + 3.2, cy + 1.7)],
-        fc="white", ec=C_ROSE, lw=0.6, zorder=6,
-    )
-    cv.ax.add_patch(dec_poly)
-    cv.text(x0 + 5.9, cy, "Dec", size=SZ_SUB, weight="bold", color=C_ROSE_DARK)
-    cv.line([(x0 + 8.6, cy), (x0 + 10.4, cy)], color=C_ROSE, lw=lw_s)
-
-    # Mini reconstructed UV contact map
-    cv.ax.add_patch(Rectangle((x0 + 10.4, cy - 3.0), 7.8, 6.0, fc=TH.dark_bg, ec=C_ROSE, lw=0.55, zorder=6))
-    cv.ax.add_patch(Circle((x0 + 12.8, cy + 0.8), 1.15, fc=TH.accent, alpha=0.92, ec="none", zorder=7))
-    cv.ax.add_patch(Circle((x0 + 15.6, cy - 0.7), 0.95, fc=TH.hero_base, alpha=0.90, ec="none", zorder=7))
-    cv.ax.add_patch(Circle((x0 + 14.3, cy + 1.5), 0.65, fc=C_ROSE, alpha=0.88, ec="none", zorder=7))
-
-
-def draw_probe_icons(cv, cx_list, y_icon, y_label):
-    """Draw Projected, k-NN, and Attentive probe micro-schematics in warm orange/coral."""
-    lw_s = 0.45
-    c_proj, c_knn, c_attn = cx_list
-
-    # Col 1: Projected readout
-    for dy in (-1.2, 0.0, 1.2):
-        cv.ax.add_patch(Circle((c_proj - 1.7, y_icon + dy), 0.3, fc="white", ec=C_SLATE, lw=lw_s, zorder=6))
-        cv.line([(c_proj - 1.4, y_icon + dy), (c_proj - 0.4, y_icon)], color=C_MUTED, lw=0.35)
-    cv.ax.add_patch(
-        FancyBboxPatch(
-            (c_proj - 0.4, y_icon - 1.2), 1.1, 2.4,
-            boxstyle="round,pad=0.0,rounding_size=0.2",
-            fc=C_ORANGE_FILL, ec=C_ORANGE, lw=lw_s, zorder=6,
-        )
-    )
-    cv.line([(c_proj + 0.7, y_icon), (c_proj + 1.45, y_icon)], color=C_ORANGE, lw=lw_s)
-    cv.ax.add_patch(Circle((c_proj + 1.75, y_icon), 0.36, fc=C_ORANGE_SOFT, ec=C_ORANGE, lw=lw_s, zorder=7))
-    cv.text(c_proj, y_label, "Proj.", size=SZ_SUB, color=C_INK)
-
-    # Col 2: k-NN probe
-    cv.ax.add_patch(Circle((c_knn, y_icon), 1.55, fc=C_ORANGE_FILL, ec=C_ORANGE, lw=0.4, ls="--", zorder=5))
-    cv.ax.add_patch(Circle((c_knn, y_icon), 0.36, fc=C_ORANGE, ec="none", zorder=7))
-    for dx, dy in [(-0.8, 0.7), (0.85, 0.6), (-0.5, -0.9)]:
-        cv.ax.add_patch(Circle((c_knn + dx, y_icon + dy), 0.28, fc="white", ec=C_SLATE, lw=lw_s, zorder=6))
-    for dx, dy in [(-2.0, -1.25), (1.95, -1.05)]:
-        cv.ax.add_patch(Circle((c_knn + dx, y_icon + dy), 0.22, fc=C_ORANGE_SOFT, ec=C_MUTED, lw=0.35, zorder=6))
-    cv.text(c_knn, y_label, "k-NN", size=SZ_SUB, color=C_INK)
-
-    # Col 3: Attentive readout
-    q_x, q_y = c_attn, y_icon + 1.35
-    cv.ax.add_patch(Circle((q_x, q_y), 0.4, fc=C_ORANGE_SOFT, ec=C_ORANGE, lw=lw_s, zorder=7))
-    for dx in (-1.55, -0.52, 0.52, 1.55):
-        kx, ky = c_attn + dx, y_icon - 1.25
-        cv.line([(kx, ky + 0.32), (q_x, q_y - 0.4)], color=C_ORANGE if abs(dx) < 1.0 else C_MUTED, lw=0.4)
-        cv.ax.add_patch(Rectangle((kx - 0.3, ky - 0.36), 0.6, 0.68, fc="white", ec=C_SLATE, lw=lw_s, zorder=6))
-    cv.text(c_attn, y_label, "Attn.", size=SZ_SUB, color=C_INK)
 
 
 def draw():
-    os.makedirs("img", exist_ok=True)
     os.makedirs("assets/fig_protocol", exist_ok=True)
+    uv_path = os.path.join("assets", "fig1", "_mano_uv_atlas.png")
+    assert os.path.exists(uv_path), f"Missing real MANO UV asset: {uv_path}"
 
     cv = Canvas(W, H, family="serif", size=SZ_BODY)
+    setup_unified_font()
 
-    # -----------------------------------------------------------------------
-    # Column Headers (Left -> Center -> Right)
-    # -----------------------------------------------------------------------
-    cv.text(41.0, T(3.8), "1. Encoder Pre-training & Scaling", size=SZ_HEAD, weight="bold", color=C_INDIGO)
-    cv.text(77.0, T(3.8), "2. Freeze Gate", size=SZ_HEAD, weight="bold", color=C_LAV)
-    cv.text(122.0, T(3.8), "3. Standardized Trainable Readout & Fair Comparison", size=SZ_HEAD, weight="bold", color=C_ROSE_DARK)
+    # Top section headers (3-tier hierarchy: SZ_HEAD = 7.8)
+    cv.text(24.5, T(4.0), "1. Training-Time Evaluation", size=SZ_HEAD, weight="bold", color=C_TRAIN)
+    cv.text(60.5, T(4.0), "2. Freeze Gate", size=SZ_HEAD, weight="bold", color=C_FROZ)
+    cv.text(114.5, T(4.0), "3. Downstream Frozen Evaluation", size=SZ_HEAD, weight="bold", color=C_BENCH)
 
-    # -----------------------------------------------------------------------
-    # Left Input Strip: Unified MANO UV Corpus (x = 2.0..14.0) — Hero Cerulean matching Fig 1
-    # -----------------------------------------------------------------------
-    cv.box(2.0, T(65.5), 12.2, 58.0, fill=C_INDIGO_FILL, stroke=C_INDIGO, lw=LW_BASE, radius=1.8, z=3)
-    cv.text(8.1, T(13.0), "Unified", size=SZ_BODY, weight="bold", color=C_INDIGO)
-    cv.text(8.1, T(16.2), "MANO UV", size=SZ_BODY, weight="bold", color=C_INDIGO)
-    cv.text(8.1, T(19.6), "6 Corpora", size=SZ_SUB, color=C_MUTED)
+    # =======================================================================
+    # STAGE 1: Training-Time Evaluation (x = 2.0 .. 47.0, y = T(68.5)..T(7.5))
+    # =======================================================================
+    s1_x, s1_w = 2.0, 45.0
+    s1_y, s1_h = T(68.5), 61.0
+    cv.box(s1_x, s1_y, s1_w, s1_h, fill=C_TRAIN_FILL, stroke=C_TRAIN, lw=LW_OUTER, radius=2.2, z=2)
 
-    # Embed real MANO UV mask thumbnail vertically stacked with real UV map thumbnail
-    cv.image("assets/fig1/_mano_mask_sample.png", cx=8.1, cy=T(29.0), w=9.8, z=8, knockout_white=False, crop=False)
-    cv.ax.add_patch(Rectangle((8.1 - 4.9, T(29.0) - 2.45), 9.8, 4.9, fc="none", ec=C_INDIGO, lw=0.4, zorder=9))
-    cv.text(8.1, T(33.8), "Valid Mask", size=5.4, color=C_SLATE)
+    # Top card: Real Unified MANO UV Input
+    cv.box(4.5, T(27.5), 40.0, 18.0, fill="white", stroke=C_TRAIN_SOFT, lw=LW_INNER, radius=1.6, z=3)
+    cv.text(24.5, T(11.8), "Unified MANO UV Input", size=SZ_BODY, weight="bold", color=C_INK)
+    cv.image(uv_path, cx=24.5, cy=T(19.6), w=23.0, z=6, knockout_white=False, crop=False)
+    cv.ax.add_patch(Rectangle((24.5 - 11.5, T(19.6) - 5.75), 23.0, 11.5, fc="none", ec=C_TRAIN, lw=0.45, zorder=7))
 
-    cv.image("assets/fig1/_mano_uv_atlas.png", cx=8.1, cy=T(44.5), w=9.8, z=8, knockout_white=False, crop=False)
-    cv.ax.add_patch(Rectangle((8.1 - 4.9, T(44.5) - 2.45), 9.8, 4.9, fc="none", ec=C_INDIGO, lw=0.45, zorder=9))
-    cv.text(8.1, T(49.5), "128 × 256", size=5.4, weight="bold", color=C_INK)
-    cv.text(8.1, T(52.5), "30 FPS", size=5.4, color=C_MUTED)
+    # Middle card: Trainable Encoder (connected directly to Freeze Gate!)
+    cv.box(4.5, T(46.0), 40.0, 15.0, fill="white", stroke=C_TRAIN, lw=0.65, radius=1.6, z=3)
+    cv.icon_flame(8.0, T(34.2), 2.3, color=C_FLAME)
+    cv.text(25.5, T(34.2), "Trainable Encoder", size=SZ_BODY, weight="bold", color=C_INK)
+    # Use the official encoder name and an ampersand for the separate ViT baseline.
+    cv.text(24.5, T(38.3), "TouchDojo-0 (XS–XL)", size=SZ_SUB, weight="bold", color=C_TRAIN)
+    cv.text(24.5, T(41.35), "SharpaWave Deform Encoder", size=SZ_SUB, color=C_MUTED)
+    cv.text(24.5, T(44.2), "ViT & JEPA", size=SZ_SUB, color=C_MUTED)
 
-    cv.rule(3.6, 12.6, T(56.0), lw=0.4, color=C_INDIGO_SOFT)
-    cv.text(8.1, T(59.4), "Episode", size=5.4, weight="bold", color=C_INDIGO)
-    cv.text(8.1, T(62.4), "Splits", size=5.4, color=C_SLATE)
+    # Bottom card: Trainable Decoder -> Recon Loss & Scaling Check
+    cv.box(4.5, T(66.0), 40.0, 16.5, fill="white", stroke=C_TRAIN_SOFT, lw=LW_INNER, radius=1.6, z=3)
+    cv.icon_flame(8.0, T(52.5), 2.3, color=C_FLAME)
+    cv.text(25.5, T(52.5), "Recon. Decoder & Loss", size=SZ_BODY, weight="bold", color=C_INK)
+    draw_decoder_icon(cv, 10.2, T(59.8), C_TRAIN)
+    cv.text(28.5, T(58.0), "Latent-Only UV Recon.", size=SZ_SUB, color=C_INK)
+    cv.text(28.5, T(61.8), "Val Loss · Scaling", size=SZ_SUB, color=C_MUTED)
 
-    # -----------------------------------------------------------------------
-    # Stage 1 (x = 17.5..64.5, w = 47.0): Ours (Hero) + Baselines / External
-    # -----------------------------------------------------------------------
-    # Top Hero Lane: TouchDojo-0 (Ours) — XS -> XL Scaling Law
-    cv.box(17.5, T(35.0), 47.0, 27.5, fill=C_INDIGO_FILL, stroke=C_INDIGO, lw=LW_HERO, radius=2.0, z=3)
-    cv.text(19.6, T(10.8), "TouchDojo-0 (Ours)", size=SZ_BODY, weight="bold", color=C_INDIGO, ha="left")
-    cv.icon_flame(51.8, T(10.8), 2.3, color=C_FLAME)
-    cv.text(53.7, T(10.8), "Pre-train", size=SZ_SUB, weight="bold", color=C_FLAME, ha="left")
-    cv.text(19.6, T(14.0), "2D Spatial-Latent Encoder · Scaling Law Validation", size=SZ_SUB, color=C_MUTED, ha="left")
-    draw_scaling_staircase(cv, 19.6, T(30.4))
-    cv.text(30.0, T(32.7), "XS → XL capacity ramp", size=5.4, color=C_SLATE)
+    # Internal vertical arrows in Stage 1
+    cv.arrow([(24.5, T(27.5)), (24.5, T(31.0))], color=C_TRAIN, lw=0.65, head=1.15)
+    cv.arrow([(24.5, T(46.0)), (24.5, T(49.5))], color=C_TRAIN, lw=0.65, head=1.15)
 
-    # Bottom Lane: Controlled & External Encoders
-    cv.box(17.5, T(65.5), 47.0, 28.0, fill=C_BLUE_FILL, stroke=C_BLUE, lw=LW_BASE, radius=2.0, z=3)
-    cv.text(19.6, T(40.6), "Controlled & External Encoders", size=SZ_BODY, weight="bold", color=C_INK, ha="left")
+    # =======================================================================
+    # FREEZE GATE (x = 50.5 .. 70.5) — Connects Stage 1 Encoder to Stage 2 & 3
+    # =======================================================================
+    fg_x, fg_w = 50.5, 20.0
+    cv.ax.add_patch(
+        FancyBboxPatch(
+            (fg_x, s1_y), fg_w, s1_h,
+            boxstyle="round,pad=0.0,rounding_size=2.2",
+            fc=C_FROZ_FILL, ec=C_FROZ, lw=LW_OUTER, ls="--", zorder=2,
+        )
+    )
+    cv.icon_snow(60.5, T(13.5), 3.4, color=C_SNOW, lw=0.6)
+    cv.text(60.5, T(19.5), "Freeze", size=SZ_BODY, weight="bold", color=C_FROZ)
 
-    # Left white sub-card: Controlled Baselines
-    cv.box(19.3, T(63.4), 21.4, 20.0, fill="white", stroke=C_BLUE_SOFT, lw=0.5, radius=1.3, z=4)
-    cv.icon_flame(21.4, T(46.2), 2.0, color=C_FLAME)
-    cv.text(23.1, T(46.2), "UV Pre-trained", size=SZ_SUB, weight="bold", color=C_BLUE, ha="left")
-    cv.rule(20.7, 39.3, T(48.7), lw=0.4, color=C_RULE)
-    cv.text(21.0, T(51.8), "• Sharpa CNN (512d)", size=SZ_SUB, color=C_INK, ha="left")
-    cv.text(21.0, T(55.5), "• ViT (512d)", size=SZ_SUB, color=C_INK, ha="left")
-    cv.text(21.0, T(59.2), "• JEPA (1f / 16f)", size=SZ_SUB, color=C_INK, ha="left")
+    # Top sub-box: Frozen Trained Encoder (from Stage 1!)
+    cv.box(52.3, T(38.5), 16.4, 14.0, fill="white", stroke=C_FROZ, lw=0.6, radius=1.4, z=3)
+    draw_encoder_icon(cv, 60.5, T(28.5), C_FROZ)
+    cv.text(60.5, T(34.0), "Trained", size=SZ_SUB, weight="bold", color=C_INK)
+    cv.text(60.5, T(36.8), "Encoder", size=SZ_SUB, color=C_MUTED)
 
-    # Right white sub-card: External & Non-learned
-    cv.box(41.9, T(63.4), 20.8, 20.0, fill="white", stroke=C_BLUE_SOFT, lw=0.5, radius=1.3, z=4)
-    cv.text(52.3, T(46.2), "External / Baselines", size=SZ_SUB, weight="bold", color=C_SLATE)
-    cv.rule(43.3, 61.3, T(48.7), lw=0.4, color=C_RULE)
-    cv.text(43.6, T(51.8), "• LingBot-Touch", size=SZ_SUB, color=C_INK, ha="left")
-    cv.text(43.6, T(55.5), "• AnyTouch2 / Sparsh", size=SZ_SUB, color=C_INK, ha="left")
-    cv.text(43.6, T(59.2), "• Raw / PCA / Rand.", size=SZ_SUB, color=C_MUTED, ha="left")
+    # Plus External Frozen Encoders entering the benchmark!
+    cv.text(60.5, T(42.0), "+ External", size=SZ_SUB, weight="bold", color=C_FROZ)
+    cv.box(52.3, T(65.5), 16.4, 20.0, fill="white", stroke=C_FROZ_SOFT, lw=LW_INNER, radius=1.4, z=3)
+    cv.icon_snow(55.0, T(48.8), 2.0, color=C_SNOW, lw=0.5)
+    cv.text(62.0, T(48.8), "Baselines", size=SZ_SUB, weight="bold", color=C_INK)
+    cv.rule(54.0, 67.0, T(51.8), lw=0.4, color=C_FROZ_SOFT)
+    cv.text(60.5, T(55.2), "LingBot-Touch", size=SZ_SUB, color=C_MUTED)
+    cv.text(60.5, T(58.8), "Tactile-JEPA", size=SZ_SUB, color=C_MUTED)
+    cv.text(60.5, T(62.4), "AnyTouch2/Sparsh", size=SZ_SUB, color=C_MUTED)
 
-    # Arrows: Unified MANO UV -> Stage 1 lanes
-    cv.arrow([(14.2, T(21.2)), (17.5, T(21.2))], color=C_INDIGO, lw=LW_HERO, head=1.3)
-    cv.arrow([(14.2, T(51.5)), (17.5, T(51.5))], color=C_BLUE, lw=LW_BASE, head=1.3)
+    # Spine Arrow: Stage 1 Trainable Encoder -> Freeze Gate Frozen Encoder
+    cv.arrow([(44.5, T(38.5)), (50.5, T(38.5))], color=C_FROZ, lw=0.8, head=1.3)
 
-    # -----------------------------------------------------------------------
-    # Stage 2 (x = 68.5..85.5, w = 17.0): Freeze Gate & Offline Feature Cache
-    # -----------------------------------------------------------------------
-    cv.box(68.5, T(65.5), 17.0, 58.0, fill=C_LAV_FILL, stroke=C_LAV, lw=LW_HERO, radius=2.0, dashed=True, z=3)
-    cv.icon_snow(77.0, T(12.2), 3.1, color=C_SNOW, lw=0.6)
-    cv.text(77.0, T(17.4), "Freeze", size=SZ_BODY, weight="bold", color=C_LAV)
-    cv.text(77.0, T(20.6), "Weights", size=SZ_BODY, weight="bold", color=C_LAV)
+    # =======================================================================
+    # STAGE 2 (Top-Right): Frozen Benchmark Probing (x = 75.0 .. 154.0)
+    # =======================================================================
+    s2_x, s2_w = 75.0, 79.0
+    s2_y, s2_h = T(36.5), 29.0
+    cv.box(s2_x, s2_y, s2_w, s2_h, fill=C_BENCH_FILL, stroke=C_BENCH, lw=LW_OUTER, radius=2.2, z=2)
+    cv.text(77.5, T(10.8), "Frozen Benchmark Probing", size=SZ_BODY, weight="bold", color=C_BENCH, ha="left")
+    cv.text(151.5, T(10.8), "Multi-Encoder Fair Eval", size=SZ_SUB, color=C_MUTED, ha="right")
 
-    cv.rule(70.5, 83.5, T(24.0), lw=0.45, color=C_LAV_SOFT)
+    # Card 2a: Standardized Probes (Flame)
+    cv.box(77.2, T(34.5), 24.5, 20.5, fill="white", stroke=C_BENCH_SOFT, lw=LW_INNER, radius=1.5, z=3)
+    draw_probe_triad(cv, 89.45, T(19.0))
+    cv.icon_flame(79.0, T(25.2), 1.9, color=C_FLAME)
+    cv.text(90.8, T(25.2), "Standard Probes", size=SZ_BODY, weight="bold", color=C_INK)
+    cv.text(89.45, T(29.0), "Proj. · k-NN · Attn.", size=SZ_SUB, color=C_MUTED)
+    cv.text(89.45, T(32.2), "Fixed Episode Splits", size=SZ_SUB, color=C_MUTED)
 
-    cv.text(77.0, T(27.8), "Offline Latent", size=SZ_SUB, weight="bold", color=C_INK)
-    draw_latent_grid(cv, 77.0, T(35.6))
-    cv.text(77.0, T(42.2), "z (frozen)", size=SZ_SUB, color=C_LAV, style="italic")
+    # Card 2b: Physical & Temporal Targets
+    cv.box(104.5, T(34.5), 26.5, 20.5, fill="white", stroke=C_BENCH_SOFT, lw=LW_INNER, radius=1.5, z=3)
+    cv.text(117.75, T(17.5), "Readout Targets", size=SZ_BODY, weight="bold", color=C_INK)
+    cv.rule(107.0, 128.5, T(20.5), lw=0.4, color=C_BENCH_SOFT)
+    cv.text(117.75, T(24.0), "Contact (load, area)", size=SZ_SUB, color=C_INK)
+    cv.text(117.75, T(27.8), "Verified Force / Wrench", size=SZ_SUB, color=C_INK)
+    cv.text(117.75, T(31.6), "Temporal (ΔF, event, slip)", size=SZ_SUB, color=C_MUTED)
 
-    cv.rule(70.5, 83.5, T(45.8), lw=0.45, color=C_LAV_SOFT)
+    # Card 2c: Metrics
+    cv.box(133.8, T(34.5), 18.0, 20.5, fill="white", stroke=C_BENCH_SOFT, lw=LW_INNER, radius=1.5, z=3)
+    cv.text(142.8, T(18.5), "R² / MAE", size=SZ_BODY, weight="bold", color=C_BENCH)
+    cv.text(142.8, T(22.5), "NRMSE / F1", size=SZ_BODY, weight="bold", color=C_BENCH)
+    cv.rule(136.0, 149.5, T(25.5), lw=0.4, color=C_BENCH_SOFT)
+    cv.text(142.8, T(28.8), "3 Seeds", size=SZ_SUB, color=C_INK)
+    cv.text(142.8, T(32.0), "95% Boot. CI", size=SZ_SUB, color=C_MUTED)
 
-    cv.text(77.0, T(49.6), "Shared Protocol", size=SZ_SUB, weight="bold", color=C_INK)
-    cv.text(77.0, T(53.4), "• Identical Inputs", size=5.5, color=C_SLATE)
-    cv.text(77.0, T(56.8), "• Validity Masks", size=5.5, color=C_SLATE)
-    cv.text(77.0, T(60.2), "• Episode Splits", size=5.5, color=C_SLATE)
+    cv.arrow([(101.7, T(24.2)), (104.5, T(24.2))], color=C_BENCH, lw=0.65, head=1.1)
+    cv.arrow([(131.0, T(24.2)), (133.8, T(24.2))], color=C_BENCH, lw=0.65, head=1.1)
 
-    # Arrows: Stage 1 -> Freeze Gate
-    cv.arrow([(64.5, T(21.2)), (68.5, T(21.2))], color=C_INDIGO, lw=LW_HERO, head=1.3)
-    cv.arrow([(64.5, T(51.5)), (68.5, T(51.5))], color=C_BLUE, lw=LW_BASE, head=1.3)
+    # =======================================================================
+    # STAGE 3 (Bottom-Right): Sim & Real Validation (x = 75.0 .. 154.0)
+    # =======================================================================
+    s3_y, s3_h = T(68.5), 29.0
+    cv.box(s2_x, s3_y, s2_w, s3_h, fill=C_SIM_FILL, stroke=C_SIM, lw=LW_OUTER, radius=2.2, z=2)
+    cv.text(77.5, T(42.8), "Sim & Real Validation", size=SZ_BODY, weight="bold", color=C_SIM, ha="left")
+    cv.text(151.5, T(42.8), "Downstream Policy Rollouts", size=SZ_SUB, color=C_MUTED, ha="right")
 
-    # -----------------------------------------------------------------------
-    # Stage 3 (x = 90.0..154.0): Shared Trainable Heads (Flame) -> L0 / L1 / L2
-    # -----------------------------------------------------------------------
-    # Top Branch: L0 Shared Small Decoder (x = 90.0..118.5, top = 7.5..33.0)
-    cv.box(90.0, T(33.0), 28.5, 25.5, fill=C_ROSE_FILL, stroke=C_ROSE, lw=LW_BASE, radius=2.0, z=3)
-    cv.icon_flame(93.4, T(11.0), 2.5, color=C_FLAME)
-    cv.text(105.6, T(11.0), "Shared Decoder", size=SZ_BODY, weight="bold", color=C_ROSE_DARK)
-    cv.rule(92.0, 116.5, T(14.0), lw=0.45, color=C_ROSE_SOFT)
-    draw_l0_decoder_schematic(cv, 104.25, T(21.8))
-    cv.text(104.25, T(29.8), "L0.2 Unified · L0.1 Native", size=SZ_SUB, color=C_SLATE)
+    # Card 3a: Policy Head (Flame)
+    cv.box(77.2, T(66.5), 18.0, 20.5, fill="white", stroke=C_SIM_SOFT, lw=LW_INNER, radius=1.5, z=3)
+    cv.icon_flame(80.2, T(49.8), 2.1, color=C_FLAME)
+    cv.text(87.8, T(49.8), "Policy", size=SZ_BODY, weight="bold", color=C_INK)
+    cv.rule(79.5, 92.8, T(53.0), lw=0.4, color=C_SIM_SOFT)
+    cv.text(86.2, T(56.8), "Frozen Enc.", size=SZ_SUB, color=C_FROZ)
+    cv.text(86.2, T(60.2), "+ Action Head", size=SZ_SUB, color=C_MUTED)
+    cv.text(86.2, T(63.6), "(BC / DP / ACT)", size=SZ_SUB, color=C_MUTED)
 
-    # Bottom Branch: L1/L2 Low-Capacity Probes (x = 90.0..118.5, top = 36.5..65.5)
-    cv.box(90.0, T(65.5), 28.5, 29.0, fill=C_ORANGE_FILL, stroke=C_ORANGE, lw=LW_BASE, radius=2.0, z=3)
-    cv.icon_flame(93.4, T(40.0), 2.5, color=C_FLAME)
-    cv.text(105.6, T(40.0), "Standard Probes", size=SZ_BODY, weight="bold", color=C_ORANGE)
-    cv.rule(92.0, 116.5, T(43.2), lw=0.45, color=C_ORANGE_SOFT)
-    draw_probe_icons(cv, [95.2, 104.25, 113.3], T(50.0), T(55.6))
-    cv.rule(92.0, 116.5, T(58.5), lw=0.4, color=C_ORANGE_SOFT)
-    cv.text(104.25, T(62.0), "≥ 3 seeds · 95% bootstrap CI", size=SZ_SUB, color=C_SLATE)
+    # Card 3b: Two BLANK Placeholder Slots for Simulation & Real-World Images
+    ph_w, ph_h = 17.5, 16.5
+    ph_top = T(62.5)
+    # Simulation blank slot
+    cv.ax.add_patch(
+        FancyBboxPatch(
+            (98.0, ph_top), ph_w, ph_h,
+            boxstyle="round,pad=0.0,rounding_size=1.0",
+            fc="white", ec=C_SIM, lw=0.7, ls="--", zorder=4,
+        )
+    )
+    cv.text(98.0 + ph_w / 2.0, ph_top + ph_h / 2.0, "Simulation\n[Image Slot]", size=SZ_SUB, color=C_MUTED)
+    cv.text(98.0 + ph_w / 2.0, T(65.0), "Simulation", size=SZ_BODY, weight="bold", color=C_INK)
 
-    # Arrows: Freeze Gate -> Shared Decoder & Standard Probes
-    cv.arrow([(85.5, T(20.2)), (90.0, T(20.2))], color=C_ROSE, lw=LW_HERO, head=1.3)
-    cv.arrow([(85.5, T(51.0)), (90.0, T(51.0))], color=C_ORANGE, lw=LW_HERO, head=1.3)
+    # Real-World blank slot
+    cv.ax.add_patch(
+        FancyBboxPatch(
+            (117.0, ph_top), ph_w, ph_h,
+            boxstyle="round,pad=0.0,rounding_size=1.0",
+            fc="white", ec=C_SIM, lw=0.7, ls="--", zorder=4,
+        )
+    )
+    cv.text(117.0 + ph_w / 2.0, ph_top + ph_h / 2.0, "Real-World\n[Image Slot]", size=SZ_SUB, color=C_MUTED)
+    cv.text(117.0 + ph_w / 2.0, T(65.0), "Real-World", size=SZ_BODY, weight="bold", color=C_INK)
 
-    # Right Eval Targets (x = 122.5..154.0, w = 31.5)
-    # L0 Target Card
-    cv.box(122.5, T(29.0), 31.5, 21.5, fill=C_ROSE_FILL, stroke=C_ROSE, lw=LW_BASE, radius=1.8, z=3)
-    cv.box(122.5, T(29.0), 7.0, 21.5, fill=C_ROSE, stroke="none", radius=1.8, z=4)
-    cv.text(126.0, T(18.25), "L0", size=SZ_HEAD, weight="bold", color="white")
-    cv.text(131.0, T(12.2), "Retention", size=SZ_BODY, weight="bold", color=C_ROSE, ha="left")
-    cv.text(131.0, T(16.8), "UV Contact Recon.", size=SZ_SUB, color=C_INK, ha="left")
-    cv.text(131.0, T(21.2), "MAE · Dice · IoU", size=SZ_SUB, color=C_MUTED, ha="left")
-    cv.text(131.0, T(25.2), "Peak & Load Err.", size=SZ_SUB, color=C_MUTED, ha="left")
+    # Card 3c: Outcomes (TBD)
+    cv.box(137.3, T(66.5), 14.5, 20.5, fill="white", stroke=C_SIM_SOFT, lw=LW_INNER, radius=1.5, z=3)
+    cv.text(144.55, T(50.5), "Metrics", size=SZ_BODY, weight="bold", color=C_SIM)
+    cv.text(144.55, T(54.2), "/ Loss", size=SZ_BODY, weight="bold", color=C_SIM)
+    cv.rule(139.5, 149.6, T(57.2), lw=0.4, color=C_SIM_SOFT)
+    cv.text(144.55, T(60.5), "Success /", size=SZ_SUB, color=C_MUTED)
+    cv.text(144.55, T(63.8), "Ctrl (TBD)", size=SZ_SUB, color=C_MUTED)
 
-    # L1 Target Card
-    cv.box(122.5, T(47.2), 31.5, 16.0, fill=C_ORANGE_FILL, stroke=C_ORANGE, lw=LW_BASE, radius=1.8, z=3)
-    cv.box(122.5, T(47.2), 7.0, 16.0, fill=C_ORANGE, stroke="none", radius=1.8, z=4)
-    cv.text(126.0, T(39.2), "L1", size=SZ_HEAD, weight="bold", color="white")
-    cv.text(131.0, T(34.6), "Readability", size=SZ_BODY, weight="bold", color=C_ORANGE, ha="left")
-    cv.text(131.0, T(39.2), "L1a Contact · L1b Force", size=SZ_SUB, color=C_INK, ha="left")
-    cv.text(131.0, T(43.2), "L1c ΔF, Event, Slip", size=SZ_SUB, color=C_MUTED, ha="left")
+    cv.arrow([(95.2, T(54.2)), (98.0, T(54.2))], color=C_SIM, lw=0.65, head=1.1)
+    cv.arrow([(134.5, T(54.2)), (137.3, T(54.2))], color=C_SIM, lw=0.65, head=1.1)
 
-    # L2 Target Card
-    cv.box(122.5, T(65.5), 31.5, 16.0, fill=C_AMBER_FILL, stroke=C_AMBER, lw=LW_BASE, radius=1.8, z=3)
-    cv.box(122.5, T(65.5), 7.0, 16.0, fill=C_AMBER, stroke="none", radius=1.8, z=4)
-    cv.text(126.0, T(57.5), "L2", size=SZ_HEAD, weight="bold", color="white")
-    cv.text(131.0, T(52.9), "Generalization", size=SZ_BODY, weight="bold", color=C_AMBER, ha="left")
-    cv.text(131.0, T(57.5), "Cross-Src · Hand↔Grip", size=SZ_SUB, color=C_INK, ha="left")
-    cv.text(131.0, T(61.5), "Cross-Qty · Perturb.", size=SZ_SUB, color=C_MUTED, ha="left")
+    # =======================================================================
+    # BRANCHING ARROWS FROM FREEZE GATE -> STAGE 2 & STAGE 3
+    # =======================================================================
+    cv.line([(70.5, T(38.5)), (72.8, T(38.5))], color=C_FROZ, lw=0.8)
+    cv.line([(72.8, T(24.2)), (72.8, T(54.2))], color=C_FROZ, lw=0.8)
+    cv.arrow([(72.8, T(24.2)), (75.0, T(24.2))], color=C_BENCH, lw=0.8, head=1.25)
+    cv.arrow([(72.8, T(54.2)), (75.0, T(54.2))], color=C_SIM, lw=0.8, head=1.25)
 
-    # Arrows: Shared Decoder -> L0; Standard Probes -> L1 & L2
-    cv.arrow([(118.5, T(18.25)), (122.5, T(18.25))], color=C_ROSE, lw=LW_BASE, head=1.25)
-    cv.line([(118.5, T(48.5)), (120.4, T(48.5))], color=C_ORANGE, lw=LW_BASE)
-    cv.line([(120.4, T(39.2)), (120.4, T(57.5))], color=C_ORANGE, lw=LW_BASE)
-    cv.arrow([(120.4, T(39.2)), (122.5, T(39.2))], color=C_ORANGE, lw=LW_BASE, head=1.25)
-    cv.arrow([(120.4, T(57.5)), (122.5, T(57.5))], color=C_AMBER, lw=LW_BASE, head=1.25)
+    # =======================================================================
+    # BOTTOM KEY STRIP
+    # =======================================================================
+    cv.rule(2.0, 154.0, T(71.5), lw=0.45, color=C_RULE)
+    cv.icon_snow(38.0, T(74.8), 2.3, color=C_SNOW, lw=0.5)
+    cv.text(40.8, T(74.8), "Frozen encoder weights", size=SZ_SUB, color=C_MUTED, ha="left")
 
-    # -----------------------------------------------------------------------
-    # Bottom Key Strip (matching Fig 1)
-    # -----------------------------------------------------------------------
-    cv.rule(2.0, 154.0, T(68.2), lw=0.45, color=C_RULE)
-    cv.icon_flame(24.0, T(71.2), 2.4, color=C_FLAME)
-    cv.text(26.5, T(71.2), "Trainable (pre-training or readout head)", size=SZ_SUB, color=C_MUTED, ha="left")
-
-    cv.icon_snow(82.0, T(71.2), 2.3, color=C_SNOW, lw=0.5)
-    cv.text(84.6, T(71.2), "Frozen encoder weights (fair apples-to-apples comparison)", size=SZ_SUB, color=C_MUTED, ha="left")
+    cv.icon_flame(82.0, T(74.8), 2.5, color=C_FLAME)
+    cv.text(84.6, T(74.8), "Trainable encoder / decoder / probes / policy", size=SZ_SUB, color=C_MUTED, ha="left")
 
     # -----------------------------------------------------------------------
     # Geometric audits & export (PNG + SVG only, no PDF per AGENTS.md)
@@ -417,7 +337,7 @@ def draw():
 
     assert not overlaps and not text_ov and not crossings
 
-    out_stem = "img/fig_eval_protocol"
+    out_stem = os.path.join("img", "fig_eval_protocol")
     cv.save(out_stem, formats=("svg", "png"))
     print(f"Saved: {out_stem}.svg, {out_stem}.png")
 

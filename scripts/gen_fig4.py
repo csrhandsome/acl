@@ -2,16 +2,17 @@
 
 Reads real exported float32 UV arrays from assets/fig4/group1_l0_qual/ and
 renders a 3-row x 5-col comparison (SharpaDex, FTP-1, TacVerse x GT, TouchDojo-0-XL,
-TouchDojo-0-M, Sharpa CNN Large, ViT-M).
+TouchDojo-0-M, SharpaWave Deform Encoder Large, ViT M).
 
 User Design Notes:
   - Per-row linear inferno colormap normalized to each row's GT peak (with explicit
     per-row colorbar showing exact [0, vmax] range) so sparse/low-intensity contacts
     in FTP-1 (0.14) and TacVerse (0.27) remain crisp without nonlinear distortion.
+  - Use the official SharpaWave Deform Encoder name and a separate ViT label.
   - Model naming: "TouchDojo-0" (formerly HY-X-Touch CNN) and "ViT" (formerly HY-X-Touch ViT).
-  - Column order left-to-right: Ground Truth, TouchDojo-0-XL, TouchDojo-0-M, Sharpa CNN Large, ViT-M (TouchDojo-0 models first beside GT).
-  - Annotates exact MAE and max values inside each tile to expose Sharpa CNN-Large's
-    input-invariant template collapse (max=0.135 across all 3 inputs) and ViT-M's
+  - Column order left-to-right: Ground Truth, TouchDojo-0-XL, TouchDojo-0-M, SharpaWave Deform Encoder Large, ViT M (TouchDojo-0 models first beside GT).
+  - Annotates exact MAE and max values inside each tile to expose SharpaWave Deform Encoder-Large's
+    input-invariant template collapse (max=0.135 across all 3 inputs) and ViT M's
     zero-output collapse (max=0.000).
   - No PDF generation per repo rules (PNG + SVG only).
 
@@ -34,6 +35,7 @@ for _cand in (
         sys.path.insert(0, _cand)
         break
 from paperkit import Canvas  # noqa: E402
+from palettes import SZ_BODY, SZ_SUB, setup_unified_font  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 EXPORT_DIR = os.path.join(ROOT, "assets", "fig4")
@@ -42,10 +44,6 @@ W, H = 156.0, 84.0
 C_INK = "#0F172A"
 C_MUTED = "#64748B"
 C_BORDER = "#CBD5E1"
-
-SZ_HEAD = 7.4
-SZ_BODY = 6.3
-SZ_SUB = 5.4
 
 ROWS = [
     ("A_SharpaDex", "SharpaDex\n(5-finger, L)", 1.00),
@@ -57,8 +55,8 @@ COLS = [
     ("gt", "Ground Truth"),
     ("hyx_cnn_xl", "TouchDojo-0-XL"),
     ("hyx_cnn_m", "TouchDojo-0-M"),
-    ("sharpa_cnn_large", "Sharpa CNN\nLarge (512d)"),
-    ("hyx_vit_m", "ViT-M"),
+    ("sharpa_cnn_large", "SharpaWave\nDeform Encoder\nLarge (512d)"),
+    ("hyx_vit_m", "ViT M"),
 ]
 
 
@@ -80,6 +78,7 @@ def draw():
             stats[key] = e
 
     cv = Canvas(W, H, family="serif", size=SZ_BODY)
+    setup_unified_font()
 
     # Layout grid in mm
     x_left = 20.5

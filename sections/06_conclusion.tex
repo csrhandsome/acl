@@ -2,14 +2,14 @@
 \label{sec:conclusion}
 
 We introduced \bench{}, a cross-embodiment tactile dataset and frozen representation benchmark.
-By mapping articulated dexterous hands and parallel grippers onto a canonical MANO UV atlas under a fixed-scale, validity-aware data contract, \bench{} enables fair L0--L2 evaluation of frozen tactile encoders across information retention, proxy/physical/temporal readability, and cross-domain transfer, providing a reproducible foundation for studying tactile representations across robot embodiments.
+By mapping articulated dexterous hands and parallel grippers onto a canonical MANO UV atlas under a fixed-scale, validity-aware data contract, \bench{} establishes a three-stage evaluation suite connecting training-time latent reconstruction, standardized frozen probing across physical and temporal targets, and downstream simulation and real-world policy validation, providing a reproducible foundation for studying tactile representations across robot embodiments.
 
 \section*{Limitations}
 \label{sec:limitations}
 
-First, uncalibrated UV intensities represent fixed-scale contact intensity or depth proxies rather than calibrated Newton forces; cross-source gray levels are not directly comparable in absolute physical units, and L1b physical force evaluation requires verified external wrench labels.
+First, uncalibrated UV intensities represent fixed-scale contact intensity or depth proxies rather than calibrated Newton forces; cross-source gray levels are not directly comparable in absolute physical units, and physical force evaluation requires verified external wrench labels.
 Second, kinematic retargeting for dexterous hands incurs non-zero fingertip alignment residuals, and current dexterous-hand exports lack per-source validity masks (whereas parallel-gripper reference frames are automated candidates and right-hand correspondence remains diagnostic; see Appendix~\ref{app:audit} for audit details).
-Finally, \bench{} currently focuses on offline frozen-representation probing; physics consistency (L3) and closed-loop manipulation control (L4) remain important directions for future work, and full six-source test evaluations are ongoing.
+Finally, full six-source test evaluations and closed-loop simulation and physical robot rollouts are ongoing.
 
 \section*{Ethics Statement}
 All tactile datasets unified in this work are derived from publicly available or institutionally authorized robotic manipulation corpora containing no personally identifiable human subject data.

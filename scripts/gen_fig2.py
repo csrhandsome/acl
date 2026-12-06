@@ -16,10 +16,26 @@ User Design Notes:
   avoid dark/creepy eyeball-like pad bases; render organic, irregular multi-blob
   contact smudges directly on the skin-toned fingertip (alpha fading to 0 at edges,
   using warm Oranges/YlOrRd on raw input -> soft Greys on uint8 output).
+- Col 2 (MANO Align) 3D upgrade: replace the 2D aligned skeleton in Route A
+  Pose Alignment with the 3D Sharpa Wave CAD+MANO+heatmap render
+  (assets/fig7/dex_01_sharpa.png), and replace the 2D gripper+dashed-hand
+  schematic in Route B Static Container with the 3D Robotiq 2F-85 CAD+MANO
+  alignment render (assets/gripper2hand/gripper_retarget.png).
+- Col 3 (Surface Project) 3D-to-3D mapping upgrade:
+  * Route A (Local cKDTree): 3D Sharpa Wave fingertip close-up with local (x,y,z)
+    triad, d<=6.5mm dashed circle, & projection rays -> short arrow -> pure 3D
+    MANO hand with all 5 fingertips lit by inferno tactile heatmaps.
+  * Route B (Barycentric Map): 3D Robotiq 2F-85 jaw-tip close-up with (X,Y,Z)
+    skin-frame triad, triangular mesh overlay & vertical projection rays ->
+    b0,b1,b2 arrow -> pure 3D MANO hand with only thumb & index lit.
+- Col 3 & Route B cleanup: omit b0,b1,b2 label in Barycentric Map and remove the
+  bottom italic StandardPad fallback line in Route B (matching Route A's
+  compact 32.6 mm lane height).
 
 Usage:
     uv run --with matplotlib --with numpy --with pillow python scripts/gen_fig2.py
 """
+from collections import deque
 import os
 import re
 import sys
@@ -31,6 +47,18 @@ from matplotlib.patches import Circle, Ellipse, FancyBboxPatch, PathPatch, Polyg
 from matplotlib.path import Path
 from PIL import Image
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from palettes import (  # noqa: E402
+    DEFAULT_PALETTE,
+    SZ_BODY,
+    SZ_HEAD,
+    SZ_SUB,
+    get_theme,
+    mix_hex,
+    setup_unified_font,
+    tint,
+)
+
 SKILL_SCRIPTS = os.path.expanduser("~/.gemini/config/skills/cs-paper-figure/scripts")
 if not os.path.isdir(SKILL_SCRIPTS):
     SKILL_SCRIPTS = os.path.expanduser("~/.agents/skills/cs-paper-figure/scripts")
@@ -40,42 +68,90 @@ from paperkit import Canvas  # noqa: E402
 # ---------------------------------------------------------------------------
 # Visual system constants (matching Figure 1 progressive spectrum, ACL 156 mm)
 # ---------------------------------------------------------------------------
-W, H = 156.0, 81.0
+W, H = 156.0, 77.8
 T = lambda top_mm: H - top_mm  # noqa: E731
 
-C_SLATE = "#475569"
-C_SLATE_FILL = "#EDF6FF"
-C_SLATE_SOFT = "#BFDBFE"
-C_INK = "#0F172A"
-C_MUTED = "#64748B"
+# User guidance: use heavier existing Xplore-LAB palette (DEFAULT_PALETTE) matching Figs 1 & 3
+TH = get_theme(DEFAULT_PALETTE)
 
-# Route A: Sky Blue gradient (matching Fig 1 Inputs)
-C_RA_STROKE = "#2563EB"
-C_RA_TOP = "#D6E9FF"
-C_RA_BOT = "#EDF6FF"
+C_SLATE = TH.slate
+C_SLATE_FILL = TH.hero_fill
+C_SLATE_SOFT = TH.hero_soft
+C_INK = TH.ink
+C_MUTED = TH.muted
 
-# Hero: Canonical MANO UV Atlas (Indigo / Periwinkle, matching Fig 1 Col 2 Hero)
-C_HERO = "#4F46E5"
-C_HERO_TOP = "#DFDDFF"
-C_HERO_BOT = "#F3F2FF"
-C_HERO_FILL = "#EEF2FF"
-C_HERO_SOFT = "#C7D2FE"
+# Route A: Deep Cerulean gradient (matching TH.hero)
+C_RA_STROKE = TH.hero
+C_RA_TOP = TH.hero_top
+C_RA_BOT = TH.hero_bot
 
-# Route B: Soft Coral-Rose gradient (matching Fig 1 warm rose-coral progression)
-C_EVAL = "#E11D48"
-C_EVAL_TOP = "#FFDEDB"
-C_EVAL_BOT = "#FFF2F0"
-C_EVAL_FILL = "#FFF1F2"
-C_EVAL_SOFT = "#FECDD3"
+# Hero: Canonical MANO UV Atlas (Deep Slate-Violet, matching TH.frozen)
+C_HERO = TH.frozen
+C_HERO_TOP = TH.frozen_top
+C_HERO_BOT = TH.frozen_bot
+C_HERO_FILL = TH.frozen_fill
+C_HERO_SOFT = TH.frozen_soft
 
-C_ACCENT = "#D97706"
-C_ACCENT_SOFT = "#FEF3C7"
+# Route B: Deep Terracotta-Crimson gradient (matching TH.warm)
+C_EVAL = TH.warm
+C_EVAL_TOP = TH.warm_top
+C_EVAL_BOT = TH.warm_bot
+C_EVAL_FILL = TH.warm_fill
+C_EVAL_SOFT = TH.warm_soft
+
+C_ACCENT = TH.l1
+C_ACCENT_SOFT = TH.l1_soft
 
 LW_BASE = 0.6
 LW_HERO = 0.85
-SZ_HEAD = 7.4
-SZ_BODY = 6.4
-SZ_SUB = 5.8
+
+
+def _white_bg_to_alpha_tight(arr):
+    """Flood-fill outer near-white background to transparent RGBA and crop tightly."""
+    h, w = arr.shape[:2]
+    is_white = np.all(arr[..., :3] >= 248, axis=-1)
+    bg = np.zeros((h, w), dtype=bool)
+    q = deque()
+    for x in range(w):
+        if is_white[0, x]:
+            bg[0, x] = True
+            q.append((0, x))
+        if is_white[h - 1, x] and not bg[h - 1, x]:
+            bg[h - 1, x] = True
+            q.append((h - 1, x))
+    for y in range(h):
+        if is_white[y, 0] and not bg[y, 0]:
+            bg[y, 0] = True
+            q.append((y, 0))
+        if is_white[y, w - 1] and not bg[y, w - 1]:
+            bg[y, w - 1] = True
+            q.append((y, w - 1))
+    while q:
+        cy, cx = q.popleft()
+        for dy, dx in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+            ny, nx = cy + dy, cx + dx
+            if 0 <= ny < h and 0 <= nx < w and not bg[ny, nx] and is_white[ny, nx]:
+                bg[ny, nx] = True
+                q.append((ny, nx))
+    rgba = np.empty((h, w, 4), dtype=np.uint8)
+    rgba[..., :3] = arr[..., :3]
+    alpha = arr[..., 3] if arr.shape[2] == 4 else np.full((h, w), 255, dtype=np.uint8)
+    rgba[..., 3] = np.where(bg, 0, alpha)
+    ys, xs = np.where(rgba[..., 3] > 0)
+    return rgba[ys.min() : ys.max() + 1, xs.min() : xs.max() + 1]
+
+
+def place_rgba_array(cv, rgba, cx, cy, h, z=8):
+    """Place an RGBA numpy array centered at (cx, cy) with given height in mm."""
+    ih, iw = rgba.shape[:2]
+    w = h * (iw / ih)
+    cv.ax.imshow(
+        rgba,
+        extent=[cx - w / 2.0, cx + w / 2.0, cy - h / 2.0, cy + h / 2.0],
+        interpolation="bilinear",
+        zorder=z,
+    )
+    return w
 
 
 def draw_grad_card(cv, x, y, w, h, top_hex, bot_hex, stroke, lw=LW_BASE, radius=1.8, z=2):
@@ -155,16 +231,17 @@ def draw_route_a_col1_prep(cv, cx, cy):
 
 
 def draw_route_a_col2_align(cv, cx, cy):
-    """Col 2: Inverse bone-vector fit + 11-pt Umeyama: Misaligned -> Overlapped."""
+    """Col 2: Inverse bone-vector fit + 11-pt Umeyama: Misaligned skeletons -> 3D Sharpa+MANO."""
     # Left: Misaligned robot (slate) + tilted MANO (dashed blue)
-    _draw_mini_skeleton(cv, cx - 6.15, cy - 0.45, scale=0.94, color=C_SLATE)
-    _draw_mini_skeleton(cv, cx - 4.95, cy - 0.25, scale=0.84, color=C_HERO, dashed=True, rot=-0.26)
+    _draw_mini_skeleton(cv, cx - 8.1, cy - 0.5, scale=0.80, color=C_SLATE)
+    _draw_mini_skeleton(cv, cx - 7.0, cy - 0.3, scale=0.72, color=C_HERO, dashed=True, rot=-0.26)
     # Middle arrow: optimization + similarity transform
-    cv.arrow([(cx - 1.1, cy), (cx + 1.7, cy)], color=C_INK, lw=0.6, head=0.75)
-    cv.text(cx + 0.4, cy + 4.4, "z, s, R, t", size=SZ_SUB, color=C_HERO)
-    # Right: Perfectly overlapped aligned skeletons
-    _draw_mini_skeleton(cv, cx + 7.25, cy - 0.45, scale=0.94, color=C_SLATE)
-    _draw_mini_skeleton(cv, cx + 7.25, cy - 0.45, scale=0.93, color=C_HERO, dashed=True, rot=0.0)
+    cv.arrow([(cx - 3.7, cy - 0.2), (cx - 0.9, cy - 0.2)], color=C_INK, lw=0.6, head=0.75)
+    cv.text(cx - 2.1, cy + 3.5, "z, s, R, t", size=SZ_SUB, color=C_HERO)
+    # Right: Real 3D Sharpa Wave CAD + aligned MANO + fingertip heatmap render
+    sharpa_raw = np.asarray(Image.open("assets/fig7/dex_01_sharpa.png"))[295:1465, 220:1280]
+    sharpa_rgba = _white_bg_to_alpha_tight(sharpa_raw)
+    place_rgba_array(cv, sharpa_rgba, cx=cx + 5.7, cy=cy - 0.3, h=11.6, z=7)
 
 
 _SVG_HAND_CACHE = {}
@@ -364,77 +441,145 @@ def _draw_svg_hand(
 def _draw_color_remap_center(cv, cx, cy):
     """Draw the center color-remap cue: inferno strip / arrow / uint8 grayscale strip."""
     grad = np.linspace(0, 1, 32).reshape(1, -1)
-    bw, bh = 3.2, 0.85
-    cv.ax.imshow(grad, cmap="inferno", extent=[cx - bw / 2.0, cx + bw / 2.0, cy + 1.05, cy + 1.05 + bh],
+    bw, bh = 3.0, 0.8
+    cv.ax.imshow(grad, cmap="inferno", extent=[cx - bw / 2.0, cx + bw / 2.0, cy + 1.0, cy + 1.0 + bh],
                  origin="lower", zorder=7)
-    cv.ax.add_patch(Rectangle((cx - bw / 2.0, cy + 1.05), bw, bh, fc="none", ec=C_SLATE, lw=0.35, zorder=8))
+    cv.ax.add_patch(Rectangle((cx - bw / 2.0, cy + 1.0), bw, bh, fc="none", ec=C_SLATE, lw=0.35, zorder=8))
 
-    cv.arrow([(cx - 1.9, cy), (cx + 1.9, cy)], color=C_HERO, lw=0.6, head=0.7)
+    cv.arrow([(cx - 1.8, cy), (cx + 1.8, cy)], color=C_HERO, lw=0.6, head=0.7)
 
-    cv.ax.imshow(grad, cmap="gray", extent=[cx - bw / 2.0, cx + bw / 2.0, cy - 1.05 - bh, cy - 1.05],
+    cv.ax.imshow(grad, cmap="gray", extent=[cx - bw / 2.0, cx + bw / 2.0, cy - 1.0 - bh, cy - 1.0],
                  origin="lower", zorder=7)
-    cv.ax.add_patch(Rectangle((cx - bw / 2.0, cy - 1.05 - bh), bw, bh, fc="none", ec=C_HERO, lw=0.35, zorder=8))
+    cv.ax.add_patch(Rectangle((cx - bw / 2.0, cy - 1.0 - bh), bw, bh, fc="none", ec=C_SLATE, lw=0.35, zorder=8))
+
+
+def _build_single_hand_uv(cmap_name="inferno", thumb_index_only=False, nan_grey=False):
+    """Build a real 128x128-style single-hand MANO UV RGBA preview from _mano_uv_atlas.png."""
+    import matplotlib.pyplot as plt
+
+    uv_raw = np.asarray(Image.open("assets/fig1/_mano_uv_atlas.png"))[:, 512:, :3]
+    mask_l = np.asarray(Image.open("assets/fig1/_mano_mask_sample.png"))[:, :512, 0] > 128
+    # Enhance raw uint8 preview values so fingertip contact patches read clearly
+    val = np.clip((uv_raw.max(axis=-1).astype(np.float32) - 12.0) / 28.0, 0.0, 1.0)
+    if thumb_index_only:
+        # Keep only the palmar thumb (lower-left) and index (upper-left) contact patches
+        yy, xx = np.mgrid[0:512, 0:512]
+        ti_region = ((xx < 110) & (yy > 260)) | ((xx < 105) & (yy < 230))
+        val = np.where(ti_region, val, 0.0)
+
+    active = (val > 0.06) & mask_l
+    rgba = np.zeros((512, 512, 4), dtype=np.uint8)
+    # Dark UV canvas (#0F172A) matching the right-hand Stored UV Map
+    rgba[..., 0], rgba[..., 1], rgba[..., 2], rgba[..., 3] = 15, 23, 42, 255
+    if nan_grey:
+        # Unobserved MANO hand silhouette marked in muted slate-grey for NaN
+        unobs = mask_l & (~active)
+        rgba[unobs, :3] = (82, 96, 114)
+    else:
+        unobs = mask_l & (~active)
+        rgba[unobs, :3] = (28, 39, 58)
+
+    cmap = plt.get_cmap(cmap_name)
+    col = (cmap(np.clip(0.22 + 0.78 * val, 0.0, 1.0))[..., :3] * 255).astype(np.uint8)
+    rgba[active, :3] = col[active]
+    return rgba
+
+
+def _draw_uv_tile(cv, rgba, cx, cy, size, ec, lw=0.5, hatch_nan=False):
+    """Draw a square UV map tile centered at (cx, cy) with border."""
+    x0, y0 = cx - size / 2.0, cy - size / 2.0
+    cv.ax.imshow(rgba, extent=[x0, x0 + size, y0, y0 + size], interpolation="bilinear", zorder=7)
+    if hatch_nan:
+        cv.ax.add_patch(
+            Rectangle((x0, y0), size, size, fc="none", ec="#64748B", lw=0.0, hatch="///", alpha=0.16, zorder=8)
+        )
+    cv.ax.add_patch(Rectangle((x0, y0), size, size, fc="none", ec=ec, lw=lw, zorder=9))
+
+
+def _draw_mano_3d_with_tactile(cv, cx, cy, h=11.4, active_fingers=("pinky", "ring", "middle", "index", "thumb")):
+    """Place the clean 3D MANO hand and paint inferno tactile heatmaps onto selected fingertips."""
+    import matplotlib.pyplot as plt
+
+    mano = np.asarray(Image.open("assets/fig2/_mano_3d_clean.png")).copy()
+    ih, iw = mano.shape[:2]
+    fg = mano[..., 3] > 128
+
+    # Normalized (x, y_down) centers & radii in pixel space of _mano_3d_clean.png
+    tip_specs = {
+        "pinky":  (0.042, 0.425, 0.036, 0.055, 0.78),
+        "ring":   (0.178, 0.162, 0.038, 0.058, 0.85),
+        "middle": (0.335, 0.050, 0.040, 0.060, 0.92),
+        "index":  (0.553, 0.095, 0.040, 0.062, 0.95),
+        "thumb":  (0.905, 0.618, 0.048, 0.055, 0.98),
+    }
+
+    yy, xx = np.mgrid[0:ih, 0:iw].astype(np.float32)
+    yy /= ih
+    xx /= iw
+    cmap = plt.get_cmap("inferno")
+
+    for name in active_fingers:
+        tx, ty, rx, ry, amp = tip_specs[name]
+        d2 = ((xx - tx) / rx) ** 2 + ((yy - ty) / ry) ** 2
+        field = amp * np.exp(-d2 * 1.35)
+        alpha_blend = np.clip((field - 0.08) * 1.45, 0.0, 0.92) * fg
+        heat_rgb = (cmap(np.clip(0.18 + 0.80 * field, 0.0, 1.0))[..., :3] * 255.0).astype(np.float32)
+        for c in range(3):
+            mano[..., c] = np.clip(
+                (1.0 - alpha_blend) * mano[..., c].astype(np.float32) + alpha_blend * heat_rgb[..., c],
+                0, 255,
+            ).astype(np.uint8)
+
+    w = h * (iw / ih)
+    cv.ax.imshow(
+        mano,
+        extent=[cx - w / 2.0, cx + w / 2.0, cy - h / 2.0, cy + h / 2.0],
+        interpolation="bilinear",
+        zorder=7,
+    )
+    return w
+
+
+def _draw_xyz_triad(cv, ox, oy, scale=1.5, z=10):
+    """Draw a clean 3D (X, Y, Z) coordinate triad without cluttered text labels."""
+    # X (warm red/coral), Y (teal/green), Z (blue/indigo)
+    cv.arrow([(ox, oy), (ox + scale * 1.05, oy - scale * 0.25)], color="#DC2626", lw=0.65, head=0.45)
+    cv.arrow([(ox, oy), (ox - scale * 0.80, oy - scale * 0.60)], color="#0D9488", lw=0.65, head=0.45)
+    cv.arrow([(ox, oy), (ox, oy + scale * 1.15)], color="#2563EB", lw=0.65, head=0.45)
+    cv.ax.add_patch(Circle((ox, oy), 0.26, fc=C_INK, ec="white", lw=0.2, zorder=z + 1))
 
 
 def draw_route_a_col3_proj(cv, cx, cy):
-    """Col 3: 5x5 luma grid -> distal-phalanx local frame cKDTree (d <= 6.5 mm) + v/180."""
-    # Shift right by +0.75 mm to balance visual mass against the lighter numeric labels on the right.
-    dx_shift = 0.75
-    gx0, gy0 = cx - 10.6 + dx_shift, cy - 2.625
-    cell = 1.08
-    for r in range(5):
-        for c in range(5):
-            d = abs(r - 2) + abs(c - 2)
-            col = C_ACCENT if d <= 1 else ("#FDBA74" if d == 2 else "#334155")
-            cv.ax.add_patch(Rectangle((gx0 + c * cell, gy0 + r * cell), cell * 0.86, cell * 0.86,
-                                      fc=col, ec="none", zorder=7))
-    cv.arrow([(cx - 4.9 + dx_shift, cy), (cx - 3.4 + dx_shift, cy)], color=C_SLATE, lw=0.55, head=0.65)
+    """Col 3: 3D Sharpa fingertip close-up + (x,y,z) triad & rays -> pure 3D MANO (5 tips)."""
+    crop = np.asarray(Image.open("assets/fig7/dex_01_sharpa.png"))[320:590, 520:790, :3]
+    sz = 8.8
+    ix, iy = cx - 5.9, cy - 0.1
+    x0, y0 = ix - sz / 2.0, iy - sz / 2.0
+    cv.ax.imshow(crop, extent=[x0, x0 + sz, y0, y0 + sz], interpolation="bilinear", zorder=6)
+    cv.ax.add_patch(Rectangle((x0, y0), sz, sz, fc="none", ec=C_SLATE_SOFT, lw=0.55, zorder=7))
 
-    kx = cx + 0.4 + dx_shift
-    cv.ax.add_patch(
-        FancyBboxPatch((kx - 3.3, cy - 3.3), 6.6, 6.6, boxstyle="round,pad=0,rounding_size=2.2",
-                       fc=C_SLATE_FILL, ec=C_SLATE, lw=0.5, zorder=6)
-    )
-    cv.ax.add_patch(
-        Circle((kx, cy), 2.35, fc=C_ACCENT_SOFT, ec=C_ACCENT, lw=0.5, ls="--", zorder=7)
-    )
-    cv.arrow([(kx, cy), (kx + 1.8, cy)], color=C_INK, lw=0.5, head=0.5)
-    cv.arrow([(kx, cy), (kx, cy - 1.8)], color=C_EVAL, lw=0.5, head=0.5)
-    cv.ax.add_patch(Circle((kx, cy), 0.38, fc=C_HERO, ec="white", lw=0.25, zorder=9))
-    for dx, dy in [(-1.0, 0.8), (0.8, 1.1), (-0.9, -0.7)]:
-        cv.ax.add_patch(Circle((kx + dx, cy + dy), 0.30, fc=C_ACCENT, ec="none", zorder=8))
+    # Local orthonormal frame triad (x, y, z) + dashed acceptance circle (d <= 6.5 mm) on fingertip
+    fx, fy = ix + 0.5, iy + 0.4
+    cv.ax.add_patch(Circle((fx, fy), 2.05, fc="none", ec=C_ACCENT, lw=0.75, ls="--", zorder=8))
+    _draw_xyz_triad(cv, fx, fy, scale=1.45, z=10)
+    # Short projection rays from teal sensor surface to orange MANO patch
+    for dx in (-0.85, 0.0, 0.85):
+        cv.line([(fx + dx, fy + 1.45), (fx + dx * 0.75, fy + 0.35)], color=C_ACCENT, lw=0.5, dashed=True)
 
-    bx0, by0 = cx + 5.2 + dx_shift, cy - 3.1
-    grad = np.linspace(0, 1, 32).reshape(-1, 1)
-    cv.ax.imshow(grad, cmap="inferno", extent=[bx0, bx0 + 1.5, by0, by0 + 6.2], origin="lower", zorder=7)
-    cv.ax.add_patch(Rectangle((bx0, by0), 1.5, 6.2, fc="none", ec=C_SLATE, lw=0.45, zorder=8))
-    cv.text(bx0 + 1.9, by0 + 5.5, "180", size=SZ_SUB, color=C_INK, ha="left")
-    cv.text(bx0 + 1.9, by0 + 0.6, "0", size=SZ_SUB, color=C_INK, ha="left")
+    cv.arrow([(cx - 1.3, cy), (cx + 0.5, cy)], color=C_RA_STROKE, lw=0.6, head=0.7)
+    _draw_mano_3d_with_tactile(
+        cv, cx + 6.0, cy - 0.1, h=11.4,
+        active_fingers=("pinky", "ring", "middle", "index", "thumb"),
+    )
 
 
 def draw_route_a_col4_export(cv, cx, cy):
-    """Col 4: Route A 5-finger hand organic contact smudges -> uint8 grayscale."""
-    finger_blobs = {
-        "thumb":  [(-0.20, 0.14, 0.65, 0.55, 0.98), (0.12, -0.10, 0.45, 0.40, 0.58)],
-        "index":  [(0.16, 0.18, 0.60, 0.65, 0.92), (-0.16, -0.06, 0.42, 0.42, 0.52)],
-        "middle": [(-0.12, 0.22, 0.58, 0.50, 0.80)],
-        "ring":   [(0.18, 0.10, 0.48, 0.40, 0.50)],
-        "pinky":  [(-0.16, -0.10, 0.52, 0.58, 0.84), (0.12, 0.20, 0.38, 0.36, 0.48)],
-    }
-    raw_5 = {k: {"cmap": "inferno", "blobs": v} for k, v in finger_blobs.items()}
-    u8_5 = {k: {"cmap": "Greys", "blobs": v} for k, v in finger_blobs.items()}
-    _draw_svg_hand(
-        cv, cx - 6.6, cy, height=7.8,
-        hand_fc="#E8D4C5", hand_ec="#A6826B",
-        finger_colors=raw_5, pad_ec="#A6826B",
-    )
+    """Col 4: Real single-hand 128x128 MANO UV (5-finger): inferno -> uint8 white/gray."""
+    uv_inf = _build_single_hand_uv(cmap_name="inferno", thumb_index_only=False, nan_grey=False)
+    uv_u8 = _build_single_hand_uv(cmap_name="gray", thumb_index_only=False, nan_grey=False)
+    _draw_uv_tile(cv, uv_inf, cx - 6.8, cy, size=7.6, ec="#64748B", lw=0.45)
     _draw_color_remap_center(cv, cx, cy)
-    # Keep the hand's own skin color unchanged; only the sensor pads remap to uint8 grayscale.
-    _draw_svg_hand(
-        cv, cx + 6.6, cy, height=7.8,
-        hand_fc="#E8D4C5", hand_ec="#A6826B",
-        finger_colors=u8_5, pad_ec="#475569",
-    )
+    _draw_uv_tile(cv, uv_u8, cx + 6.8, cy, size=7.6, ec="#64748B", lw=0.45)
 
 
 # ---------------------------------------------------------------------------
@@ -461,107 +606,70 @@ def draw_route_b_col1_prep(cv, cx, cy):
 
 
 def draw_route_b_col2_align(cv, cx, cy):
-    """Col 2: Static 778-vertex MANO container (real downward 3D gripper left->thumb, right->index)."""
-    gx = cx - 6.7
-    gw = 7.0
-    gh = place_rgba_image(cv, "assets/fig2/_urdf_gelsight_down_static.png", cx=gx, cy=cy - 0.1, w=gw, z=7, alpha=0.98)
-
-    hx = cx + 6.6
-    tips = _draw_svg_hand(
-        cv, hx, cy - 0.1, height=7.8,
-        hand_fc="#E8D4C5", hand_ec="#A6826B",
-        finger_colors={"thumb": C_ACCENT, "index": C_HERO},
-    )
-
-    # Exact pad centroids on the rendered downward 3D gripper (norm_x = +-0.05, norm_y_up = -0.376)
-    p_left = (gx - 0.05 * gw, (cy - 0.1) - 0.375 * gh)
-    p_right = (gx + 0.05 * gw, (cy - 0.1) - 0.377 * gh)
-    p_thumb = tips["thumb"]
-    p_index = tips["index"]
-
-    ts = np.linspace(0, 1, 28)
-    # Left (orange) pad -> Thumb: quadratic Bezier dipping cleanly below the right jaw (zero overlap with blue pad)
-    c_orange = (0.38 * p_left[0] + 0.62 * p_thumb[0], min(p_left[1], p_thumb[1]) - 2.35)
-    ox = (1 - ts) ** 2 * p_left[0] + 2 * (1 - ts) * ts * c_orange[0] + ts ** 2 * p_thumb[0]
-    oy = (1 - ts) ** 2 * p_left[1] + 2 * (1 - ts) * ts * c_orange[1] + ts ** 2 * p_thumb[1]
-    cv.ax.plot(ox, oy, color=C_ACCENT, lw=0.75, ls="--", zorder=9)
-    # Right (blue) pad -> Index: quadratic Bezier arcing cleanly through the center gap
-    c_blue = (0.52 * p_right[0] + 0.48 * p_index[0], p_index[1] + 0.35)
-    bx = (1 - ts) ** 2 * p_right[0] + 2 * (1 - ts) * ts * c_blue[0] + ts ** 2 * p_index[0]
-    by = (1 - ts) ** 2 * p_right[1] + 2 * (1 - ts) * ts * c_blue[1] + ts ** 2 * p_index[1]
-    cv.ax.plot(bx, by, color=C_HERO, lw=0.75, ls="--", zorder=9)
+    """Col 2: Static 778-vertex MANO container (3D Robotiq 2F-85 CAD + MANO alignment)."""
+    grip_raw = np.asarray(Image.open("assets/gripper2hand/gripper_retarget.png"))[600:1480, 3870:4890]
+    grip_rgba = _white_bg_to_alpha_tight(grip_raw)
+    place_rgba_array(cv, grip_rgba, cx=cx, cy=cy - 0.1, h=13.4, z=7)
 
 
 def draw_route_b_col3_proj(cv, cx, cy):
-    """Col 3: 5-triangle 3D barycentric lookup -> per-texel avg & NaN-preserving merge."""
-    lx = cx - 5.35
-    cy_m = cy - 0.6
+    """Col 3: 3D Robotiq jaw-tip close-up + (X,Y,Z) skin triad & mesh rays -> pure 3D MANO."""
+    crop = np.asarray(Image.open("assets/gripper2hand/gripper_retarget.png"))[960:1360, 4440:4840, :3]
+    sz = 8.8
+    ix, iy = cx - 5.9, cy - 0.1
+    x0, y0 = ix - sz / 2.0, iy - sz / 2.0
+    cv.ax.imshow(crop, extent=[x0, x0 + sz, y0, y0 + sz], interpolation="bilinear", zorder=6)
+    cv.ax.add_patch(Rectangle((x0, y0), sz, sz, fc="none", ec=C_EVAL_SOFT, lw=0.55, zorder=7))
+
+    # Clean 3D (X, Y, Z) elastomer skin coordinate triad at upper-left of the jaw pad
+    _draw_xyz_triad(cv, x0 + 1.65, y0 + 6.35, scale=1.25, z=10)
+
+    # Semi-transparent triangular mesh overlay on the lower jaw-tip contact pad
     pts = [
-        (lx - 4.7, cy_m + 2.4),
-        (lx - 0.3, cy_m + 3.6),
-        (lx + 4.3, cy_m + 1.8),
-        (lx - 2.9, cy_m - 2.2),
-        (lx + 2.3, cy_m - 2.4),
-        (lx - 0.3, cy_m + 0.4),
+        (ix - 0.7, iy - 0.35),
+        (ix + 1.2, iy + 0.25),
+        (ix + 2.8, iy - 0.75),
+        (ix - 0.2, iy - 2.3),
+        (ix + 2.0, iy - 2.5),
+        (ix + 0.95, iy - 1.15),
     ]
     tris = [(0, 1, 5), (1, 2, 5), (0, 3, 5), (3, 4, 5), (2, 4, 5)]
     for i, (a, b, c) in enumerate(tris):
         poly = Polygon(
             [pts[a], pts[b], pts[c]],
-            fc=C_EVAL_SOFT if i == 1 else "#F8FAFC",
-            ec="#B48A6E",
-            lw=0.5,
-            zorder=6,
+            fc=C_EVAL if i == 1 else "white",
+            alpha=0.40 if i == 1 else 0.14,
+            ec="white",
+            lw=0.45,
+            zorder=8,
         )
         cv.ax.add_patch(poly)
-    p_proj = (lx + 1.4, cy_m + 1.8)
-    for v_idx in (1, 2, 5):
-        cv.line([p_proj, pts[v_idx]], color=C_EVAL, lw=0.45, dashed=True)
-    cv.ax.add_patch(Circle(p_proj, 0.48, fc=C_ACCENT, ec="white", lw=0.3, zorder=9))
+    p_proj = (ix + 1.7, iy - 0.65)
+    # Vertical projection rays from upper pad down into the highlighted triangle
+    for dx in (-0.65, 0.0, 0.65):
+        cv.line([(p_proj[0] + dx, p_proj[1] + 1.6), (p_proj[0] + dx * 0.5, p_proj[1] + 0.1)],
+                color=C_EVAL, lw=0.5, dashed=True)
+    cv.ax.add_patch(Circle(p_proj, 0.36, fc=C_ACCENT, ec="white", lw=0.25, zorder=10))
 
-    cv.arrow([(cx - 0.65, cy), (cx + 2.95, cy)], color=C_EVAL, lw=0.55, head=0.7)
-    cv.text(cx + 1.15, cy + 3.6, r"$b_0,b_1,b_2$", size=SZ_SUB, color=C_EVAL)
+    cv.arrow([(cx - 1.3, cy), (cx + 0.5, cy)], color=C_EVAL, lw=0.6, head=0.7)
 
-    mx0, my0 = cx + 3.45, cy - 3.3
-    cell = 1.65
-    grid = [
-        [0, 0, 1, 0],
-        [0, 1, 2, 1],
-        [1, 2, 1, 0],
-        [0, 0, 0, 0],
-    ]
-    for r in range(4):
-        for c in range(4):
-            v = grid[r][c]
-            if v == 2:
-                fc, hatch = C_ACCENT, None
-            elif v == 1:
-                fc, hatch = "#1E293B", None
-            else:
-                fc, hatch = "#F1F5F9", "///"
-            cv.ax.add_patch(
-                Rectangle((mx0 + c * cell, my0 + r * cell), cell, cell,
-                          fc=fc, ec=C_SLATE_SOFT, lw=0.3, hatch=hatch, zorder=6)
-            )
-
-
-def draw_route_b_col4_export(cv, cx, cy):
-    """Col 4: Route B real downward 3D gripper pad colors -> SVG hand thumb & index uint8 grayscale."""
-    place_rgba_image(cv, "assets/fig2/_urdf_gelsight_down_uv.png", cx=cx - 6.7, cy=cy - 0.1, w=7.0, z=7, alpha=0.98)
-    _draw_color_remap_center(cv, cx, cy)
-    # Keep the hand's own skin color unchanged; only the mapped thumb/index sensor pads change to uint8 grayscale.
-    _draw_svg_hand(
-        cv, cx + 6.6, cy - 0.1, height=7.8,
-        hand_fc="#E8D4C5", hand_ec="#A6826B",
-        finger_colors={
-            "thumb": {"cmap": "Greys", "blobs": [(-0.16, 0.16, 0.64, 0.56, 0.96), (0.14, -0.08, 0.44, 0.38, 0.56)]},
-            "index": {"cmap": "Greys", "blobs": [(0.14, 0.12, 0.58, 0.60, 0.82)]},
-        },
-        pad_ec="#475569",
+    _draw_mano_3d_with_tactile(
+        cv, cx + 6.0, cy - 0.1, h=11.4,
+        active_fingers=("index", "thumb"),
     )
 
 
+def draw_route_b_col4_export(cv, cx, cy):
+    """Col 4: Real single-hand 128x128 MANO UV (thumb+index): inferno -> uint8 white/gray."""
+    uv_inf = _build_single_hand_uv(cmap_name="inferno", thumb_index_only=True, nan_grey=False)
+    uv_u8 = _build_single_hand_uv(cmap_name="gray", thumb_index_only=True, nan_grey=False)
+    _draw_uv_tile(cv, uv_inf, cx - 6.8, cy, size=7.6, ec="#64748B", lw=0.45)
+    _draw_color_remap_center(cv, cx, cy)
+    _draw_uv_tile(cv, uv_u8, cx + 6.8, cy, size=7.6, ec="#64748B", lw=0.45)
+
+
 def draw():
+    setup_unified_font()
     uv_path = "assets/fig1/_mano_uv_atlas.png"
     mask_path = "assets/fig1/_mano_mask_sample.png"
 
@@ -579,12 +687,13 @@ def draw():
         "3. Surface Project",
         "4. UV Export",
     ]
-    # Stepped left-to-right blue -> indigo header pills
+    # Stepped left-to-right deep cerulean -> deep slate-violet header pills
     hdr_pal = [
-        ("#D6E9FF", "#EDF6FF", "#93C5FD", "#2563EB"),
-        ("#DAE6FF", "#EFF5FF", "#A5B4FC", "#3730A3"),
-        ("#DFDDFF", "#F3F2FF", "#B4B6FC", "#4338CA"),
-        ("#E5DAFF", "#F6F1FF", "#C4B5FD", "#4F46E5"),
+        (tint(mix_hex(C_RA_STROKE, C_HERO, t), 0.76),
+         tint(mix_hex(C_RA_STROKE, C_HERO, t), 0.86),
+         mix_hex(C_RA_STROKE, C_HERO, t),
+         mix_hex(C_RA_STROKE, C_HERO, t))
+        for t in (0.0, 0.33, 0.67, 1.0)
     ]
     for i, (sx, hdr, (htop, hbot, hst, htxt)) in enumerate(zip(stage_xs, col_headers, hdr_pal)):
         draw_grad_card(cv, sx, T(6.4), stage_w, 4.8, htop, hbot, hst, lw=0.5, radius=1.0, z=4)
@@ -607,13 +716,13 @@ def draw():
     cv.ax.add_patch(Circle((18.3, ly_leg), 0.34, fc=C_HERO, ec="white", lw=0.2, zorder=9))
     cv.text(20.5, ly_leg, "MANO", size=SZ_SUB, color=C_HERO, weight="bold", ha="left")
 
-    # Unified Col 4 title & caption across Route A/B to highlight shared color-remapping semantics.
-    a_titles = ["URDF FK", "Pose Alignment", "Local cKDTree", "UV Color Remap"]
+    # Use manuscript terminology for geometric alignment, observation validity, and quantization.
+    a_titles = ["Hand Kinematics", "Pose Alignment", "Fingertip Map", "UV Quantization"]
     a_captions = [
-        ("21 kpts, 16 vecs, luma", C_INK),
-        ("Bone-vec LSQ + Umeyama", C_HERO),
-        ("Local frame, d ≤ 6.5 mm", C_INK),
-        ("Color remap → 128² uint8", C_INK),
+        ("Wrist-centered pose", C_INK),
+        ("Unit bone directions", C_HERO),
+        ("Local sensor frame", C_INK),
+        ("128² UV map · 8-bit", C_INK),
     ]
     a_drawers = [draw_route_a_col1_prep, draw_route_a_col2_align, draw_route_a_col3_proj, draw_route_a_col4_export]
 
@@ -626,18 +735,18 @@ def draw():
             cv.arrow([(sx + stage_w, T(26.3)), (stage_xs[i + 1], T(26.3))], color=C_RA_STROKE, lw=LW_BASE, head=1.1)
 
     # -----------------------------------------------------------------------
-    # Bottom Lane: Route B - Two-Finger Parallel Grippers (Soft Mint-Teal gradient)
+    # Bottom Lane: Route B - Two-Finger Parallel Grippers (Soft Coral-Rose)
     # -----------------------------------------------------------------------
-    draw_grad_card(cv, 2.0, T(79.2), 110.0, 36.2, C_EVAL_TOP, C_EVAL_BOT, C_EVAL, lw=LW_BASE, radius=2.0, z=2)
+    draw_grad_card(cv, 2.0, T(75.8), 110.0, 32.8, C_EVAL_TOP, C_EVAL_BOT, C_EVAL, lw=LW_BASE, radius=2.0, z=2)
     cv.text(57.0, T(45.8), "Route B: Two-Finger Parallel Grippers", size=SZ_HEAD, weight="bold", color=C_EVAL)
 
-    # Unified Col 4 title & caption with Route A (same color/intensity remap to canonical uint8 UV).
-    b_titles = ["Depth Align", "Static Container", "Barycentric Map", "UV Color Remap"]
+    # Use the same quantization label in both routes.
+    b_titles = ["Depth Maps", "Static MANO", "Barycentric Map", "UV Quantization"]
     b_captions = [
-        ("float32 depth, flip-only", C_INK),
-        ("Static 778-vert container", C_EVAL),
-        ("Barycentric, NaN ≠ 0", C_INK),
-        ("Color remap → 128² uint8", C_INK),
+        ("Continuous depth", C_INK),
+        ("Thumb/index surfaces", C_EVAL),
+        ("Observed texels only", C_INK),
+        ("128² UV map · 8-bit", C_INK),
     ]
     b_drawers = [draw_route_b_col1_prep, draw_route_b_col2_align, draw_route_b_col3_proj, draw_route_b_col4_export]
 
@@ -648,12 +757,6 @@ def draw():
         cv.text(sx + stage_w / 2.0, T(71.6), cap, size=SZ_SUB, color=cap_col)
         if i < 3:
             cv.arrow([(sx + stage_w, T(61.5)), (stage_xs[i + 1], T(61.5))], color=C_EVAL, lw=LW_BASE, head=1.1)
-
-    cv.text(
-        57.0, T(76.7),
-        "Fallback for uncalibrated grippers (StandardPad): train-frozen median / p99 trend projection onto thumb & index footprints.",
-        size=SZ_SUB, style="italic", color=C_EVAL,
-    )
 
     # -----------------------------------------------------------------------
     # Merge Bus -> Right Hero Column
@@ -666,7 +769,7 @@ def draw():
     # -----------------------------------------------------------------------
     # Right Column (HERO): Unified 128x256 UV Atlas (x = 117.5..154.0, Cobalt gradient)
     # -----------------------------------------------------------------------
-    draw_grad_card(cv, 117.5, T(79.2), 36.5, 71.2, C_HERO_TOP, C_HERO_BOT, C_HERO, lw=LW_HERO, radius=2.2, z=3)
+    draw_grad_card(cv, 117.5, T(75.8), 36.5, 67.8, C_HERO_TOP, C_HERO_BOT, C_HERO, lw=LW_HERO, radius=2.2, z=3)
     cv.text(135.75, T(13.2), "Unified 128 × 256", size=SZ_HEAD, weight="bold", color=C_HERO)
     cv.text(135.75, T(17.2), "Canonical MANO UV Atlas", size=SZ_BODY, weight="bold", color=C_INK)
 
@@ -685,7 +788,7 @@ def draw():
     uv_y0 = uv_cy - uv_h / 2.0
 
     cv.text(135.75 - uv_w / 4.0, T(47.0), "Hand Layout", size=SZ_SUB, color=C_MUTED)
-    cv.text(135.75 + uv_w / 4.0, T(47.0), "Stored UV Map", size=SZ_SUB, weight="bold", color=C_HERO)
+    cv.text(135.75 + uv_w / 4.0, T(47.0), "Contact Map", size=SZ_SUB, weight="bold", color=C_HERO)
 
     cv.image(uv_path, cx=135.75, cy=uv_cy, w=uv_w, z=8, knockout_white=False, crop=False)
     cv.ax.add_patch(
@@ -695,7 +798,8 @@ def draw():
         Rectangle((135.75, uv_y0), uv_w / 2.0, uv_h, fc="none", ec=C_HERO, lw=0.75, zorder=10)
     )
     cv.ax.plot([135.75, 135.75], [uv_y0, uv_y0 + uv_h], color="white", lw=0.5, ls="--", alpha=0.75, zorder=11)
-    cv.text(135.75, T(71.6), "128 × 128 per hand · 30 FPS", size=SZ_SUB, color=C_INK)
+    # User guidance: omit the frame-rate claim from the figure.
+    cv.text(135.75, T(71.6), "128 × 128 per hand", size=SZ_SUB, color=C_INK)
 
     # -----------------------------------------------------------------------
     # Geometric audits & export (SVG + PNG, no PDF per AGENTS.md)
