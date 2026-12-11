@@ -2,16 +2,16 @@
 \label{sec:related}
 
 \paragraph{Tactile Sensors and Datasets.}
-Tactile sensing spans heterogeneous modalities---including vision-based optical sensors \citep{yuan2017gelsight,lambeta2020digit}, distributed taxel arrays and magnetic skins on dexterous hands \citep{wu20243dtacdex,sharma2025sparshskin,han2026lingbottouch}, and six-axis wrench sensors \citep{jiang2026taffoundation}---that differ in transduction principle, spatial topology, and physical units \citep{chen2026genforce}.
-Existing corpora reflect this fragmentation: early datasets pair optical touch with vision or simulation \citep{yang2022touchandgo,gao2022objectfolder}, while recent efforts align multi-sensor optical streams and manipulation forces \citep{feng2025anytouch,feng2026anytouch2,wei2026tacverse}.
-However, these datasets remain largely confined to optical gripper sensors and lack an explicit cross-embodiment data contract specifying spatial validity and magnitude semantics.
+Tactile sensing spans heterogeneous modalities, including vision-based optical sensors \citep{yuan2017gelsight,lambeta2020digit}, distributed taxel arrays and magnetic skins on dexterous hands \citep{wu20243dtacdex,sharma2025sparshskin,han2026lingbottouch}, and six-axis wrench sensors \citep{jiang2026taffoundation}, which differ in transduction principle, spatial topology, and physical units \citep{chen2026genforce}.
+Existing corpora reflect this fragmentation: early datasets pair optical touch with vision or simulation \citep{yang2022touchandgo,gao2022objectfolder}, while recent efforts study perception across optical tactile sensors \citep{feng2025anytouch,feng2026anytouch2,wei2026tacverse}.
+However, these datasets lack an explicit cross-embodiment standardization protocol specifying spatial validity and magnitude semantics.
 
 \paragraph{Cross-Sensor and Cross-Embodiment Unification.}
 Prior unification efforts follow two main directions.
 The first aligns heterogeneous sensors in a shared latent or physical force space, binding optical touch to multimodal embeddings or shared backbones \citep{yang2024binding,zhao2024transferable,feng2025anytouch,feng2026anytouch2}, or anchoring deformations to common force and wrench targets \citep{chen2026genforce,chen2026uniforce,jiang2026taffoundation}; yet these approaches lack a shared anatomical coordinate system bridging grippers and multi-fingered hands.
 The second establishes explicit geometric correspondences via canonicalized 3D arrays, sensor topologies, or MANO hand surfaces \citep{wu20243dtacdex,kovtun2026tactilejepa,zhang2025unitachand,zhang2026ttp,kweon2026touchjepa}.
 Most closely related, FTP-1 \citep{yuan2026ftp1} abstracts tactile streams into 24 functional slots, and LingBot-Touch \citep{han2026lingbottouch} projects fingertip readings onto canonical coordinates with coverage masks.
-Building on canonical MANO geometry \citep{romero2017embodied}, \bench{} unifies both dexterous hands and parallel grippers onto a shared UV atlas under a benchmark-ready contract that enforces fixed scaling, validity masks, and explicit label provenance.
+Building on canonical MANO geometry \citep{romero2017embodied}, \bench{} unifies both dexterous hands and parallel grippers onto a shared UV atlas under a standardization protocol that enforces fixed scaling, validity masks, and explicit label provenance.
 
 \paragraph{Tactile Representation Benchmarks.}
 Existing evaluations fall into task-coupled and frozen-probe paradigms.

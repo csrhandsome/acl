@@ -36,7 +36,7 @@ The same cross-embodiment correspondence generalizes across both articulated dex
 \label{app:audit}
 
 \paragraph{Raw Corpus and Model Identifiers.}
-In our released codebase (\texttt{uv\_mp4} configuration), the six unified corpora correspond to \texttt{SharpaDex-v1.0}, \texttt{trex\_dataset}, \texttt{RoCo\_TaskBoardAssembly}, \texttt{Robotic\_Origami\_Challenge}, \texttt{FTP-1-sharpa} (signal type \texttt{sharpa\_intensity}), and \texttt{TacVerse\_opendata} (signal type \texttt{depth\_proxy}).
+In our released codebase (\texttt{uv\_mp4} configuration), the six unified corpora correspond to \texttt{SharpaDex-v1.0}, \texttt{trex\_dataset}, \texttt{RoCo\_TaskBoardAssembly}, \texttt{Robotic\_Origami\_Challenge}, \texttt{FTP-1-sharpa} (signal type \texttt{sharpa\_intensity}), and \texttt{TacVerse\_opendata} (Xense Robotics' \texttt{TacVerse/opendata} \citep{xense2026tacverse}, signal type \texttt{depth\_proxy}).
 The \texttt{Recon} and \texttt{JEPA} encoder families correspond to \texttt{force\_encoder\_zero} and \texttt{force\_encoder\_jepa}, respectively.
 
 \paragraph{L0.0 Contract Audit and Known Diagnostics.}
@@ -49,6 +49,7 @@ For Route~B, automated TacVerse reference frames are static maximum-aperture \em
 Probe hyperparameters (learning rate, epochs, $k$ for $k$-NN) are selected exclusively on the 5\% episode-level validation split (seed 42).
 Formal benchmark runs use at least 3 probe seeds and episode-grouped bootstrap resampling to compute 95\% confidence intervals, alongside paired permutation tests on identical evaluation samples.
 All reports record valid sample counts, bad sample counts, and explicit \texttt{null} entries for undefined metrics (e.g., contact MAE on non-contact frames is never zero-filled).
+In Table~\ref{tab:l1_readability}, \texttt{TouchDojo-0-Temp-XL}$^\ddagger$ corresponds to an additional \texttt{Temp-XL} checkpoint evaluated under the identical probing protocol.
 
 \section{Extended Tactile Corpus Inventory and Audit}
 \label{app:inventory}

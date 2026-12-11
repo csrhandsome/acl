@@ -18,6 +18,10 @@ User Design Notes:
       1) Training-Time Evaluation (latent-only UV reconstruction & scaling)
       2) Frozen Benchmark Probing (multi-encoder comparison: contact, force, dynamics)
       3) Sim & Real Validation (downstream simulation & real-world rollouts)
+  - User update (Dec 2026): Unified 2-color system (Blue C_HERO for Inputs,
+    Representation, and Frozen Encoders; Red C_WARM for Trainable Decoder/Probes
+    and Evaluation Suite) with border == fill solid pastel cards and 0.8/0.9 mm
+    corner radii.
   - No PDF generation per repo rules (PNG + SVG only).
 
 Usage:
@@ -107,6 +111,10 @@ C_EVAL_L2_TOP = TH.l2_top
 C_EVAL_L2_BOT = TH.l2_bot
 C_EVAL_SOFT = TH.l2_soft
 
+# Lighter rose-crimson for Evaluation Suite (25% tint of C_WARM toward white)
+# User preference (Dec 2026): soften the deep crimson in Evaluation Suite.
+C_EVAL_RED = mcolors.to_hex(0.75 * np.array(mcolors.to_rgb(C_WARM)) + 0.25 * np.array([1.0, 1.0, 1.0]))
+
 C_ACCENT = TH.accent
 
 # Budget: 2 stroke weights, 3 text sizes (SZ_HEAD=7.2, SZ_BODY=6.3, SZ_SUB=5.8 from palettes.py)
@@ -114,15 +122,16 @@ LW_BASE = 0.6
 LW_HERO = 0.85
 
 
-def draw_grad_card(cv, x, y, w, h, top_hex, bot_hex, stroke, lw=LW_BASE, radius=1.8, z=3):
-    """Draw a rounded card with a crisp flat pastel fill (midpoint of top/bot) + outline.
+def draw_grad_card(cv, x, y, w, h, top_hex, bot_hex, stroke, lw=LW_BASE, radius=0.8, z=3):
+    """Draw a rounded card with a flat solid pastel fill and matching border (border == fill).
 
-    User preference: no gradient inside a single box; progression happens across boxes.
+    User preference (Dec 2026): solid card where border and fill are the exact same
+    color, eliminating dark borders while keeping soft region grouping.
     """
     top_rgb = np.array(mcolors.to_rgb(top_hex), dtype=np.float32)
     bot_rgb = np.array(mcolors.to_rgb(bot_hex), dtype=np.float32)
     flat_hex = mcolors.to_hex(0.45 * top_rgb + 0.55 * bot_rgb)
-    cv.box(x, y, w, h, fill=flat_hex, stroke=stroke, lw=lw, radius=radius, z=z)
+    cv.box(x, y, w, h, fill=flat_hex, stroke=flat_hex, lw=lw, radius=radius, z=z)
 
 
 def make_mano_mask_asset(out_dir):
@@ -185,7 +194,7 @@ def draw_parallel_gripper(cv, cx, cy):
     cv.ax.add_patch(
         Polygon(
             [(tx0, ty0), (cx + 1.2, cy + 4.8), (cx + 1.2, cy - 0.3)],
-            fc=C_IN_SOFT, alpha=0.35, ec=C_IN_STROKE, lw=0.35, zorder=7,
+            fc=C_HERO_SOFT, alpha=0.35, ec=C_HERO, lw=0.35, zorder=7,
         )
     )
 
@@ -321,31 +330,31 @@ def draw_hierarchy_schematics(cv, x_center, y_l0, y_l1, y_l2):
         FancyBboxPatch(
             (x0, y_l0 - 1.6), 1.0, 3.2,
             boxstyle="round,pad=0.0,rounding_size=0.2",
-            fc=C_EVAL_SOFT, ec=C_EVAL_L0, lw=lw_s, zorder=6,
+            fc=C_WARM_SOFT, ec=C_EVAL_RED, lw=lw_s, zorder=6,
         )
     )
-    cv.line([(x0 + 1.0, y_l0), (x0 + 1.8, y_l0)], color=C_EVAL_L0, lw=lw_s)
+    cv.line([(x0 + 1.0, y_l0), (x0 + 1.8, y_l0)], color=C_EVAL_RED, lw=lw_s)
     dec_poly = Polygon(
         [(x0 + 1.8, y_l0 - 1.1), (x0 + 3.6, y_l0 - 1.9), (x0 + 3.6, y_l0 + 1.9), (x0 + 1.8, y_l0 + 1.1)],
-        fc=C_WARM_TOP, ec=C_WARM, lw=lw_s, zorder=6,
+        fc=C_WARM_TOP, ec=C_EVAL_RED, lw=lw_s, zorder=6,
     )
     cv.ax.add_patch(dec_poly)
-    cv.line([(x0 + 3.6, y_l0), (x0 + 4.4, y_l0)], color=C_EVAL_L0, lw=lw_s)
-    cv.ax.add_patch(Rectangle((x0 + 4.4, y_l0 - 2.0), 3.8, 4.0, fc=TH.dark_bg, ec=C_EVAL_L0, lw=lw_s, zorder=6))
-    cv.ax.add_patch(Circle((x0 + 5.7, y_l0 + 0.5), 0.85, fc=C_ACCENT, alpha=0.90, ec="none", zorder=7))
+    cv.line([(x0 + 3.6, y_l0), (x0 + 4.4, y_l0)], color=C_EVAL_RED, lw=lw_s)
+    cv.ax.add_patch(Rectangle((x0 + 4.4, y_l0 - 2.0), 3.8, 4.0, fc=TH.dark_bg, ec=C_EVAL_RED, lw=lw_s, zorder=6))
+    cv.ax.add_patch(Circle((x0 + 5.7, y_l0 + 0.5), 0.85, fc=C_EVAL_RED, alpha=0.90, ec="none", zorder=7))
     cv.ax.add_patch(Circle((x0 + 6.9, y_l0 - 0.5), 0.65, fc=TH.hero_base, alpha=0.90, ec="none", zorder=7))
 
     # L1: Force / Temporal Dynamics sparkline
     ax_x0, ax_y0 = x_center - 3.8, y_l1 - 2.4
     ax_w, ax_h = 7.6, 4.8
-    cv.ax.add_patch(Rectangle((ax_x0, ax_y0), ax_w, ax_h, fc="white", ec=C_EVAL_SOFT, lw=0.4, zorder=5))
+    cv.ax.add_patch(Rectangle((ax_x0, ax_y0), ax_w, ax_h, fc="white", ec=C_WARM_SOFT, lw=0.4, zorder=5))
     cv.line([(ax_x0 + 0.6, ax_y0 + 0.6), (ax_x0 + 0.6, ax_y0 + ax_h - 0.5)], color=C_SLATE, lw=0.4)
     cv.line([(ax_x0 + 0.6, ax_y0 + 0.6), (ax_x0 + ax_w - 0.5, ax_y0 + 0.6)], color=C_SLATE, lw=0.4)
     xs = np.linspace(ax_x0 + 0.9, ax_x0 + ax_w - 0.7, 14)
     ys = ax_y0 + 1.0 + 2.4 * np.exp(-((xs - (ax_x0 + 3.6)) / 1.8) ** 2) + 0.35 * np.sin((xs - ax_x0) * 2.2)
-    cv.ax.plot(xs, ys, color=C_EVAL_L1, lw=0.75, zorder=7)
+    cv.ax.plot(xs, ys, color=C_EVAL_RED, lw=0.75, zorder=7)
     px_i = int(np.argmax(ys))
-    cv.ax.add_patch(Circle((xs[px_i], ys[px_i]), 0.38, fc=C_FLAME, ec="none", zorder=8))
+    cv.ax.add_patch(Circle((xs[px_i], ys[px_i]), 0.38, fc=C_EVAL_RED, ec="none", zorder=8))
 
     # 3. Sim & Real Validation: two crisp side-by-side placeholder frames (Sim | Real)
     pw, ph = 3.8, 4.4
@@ -358,18 +367,18 @@ def draw_hierarchy_schematics(cv, x_center, y_l0, y_l1, y_l2):
         FancyBboxPatch(
             (sx0, py0), pw, ph,
             boxstyle="round,pad=0.0,rounding_size=0.4",
-            fc="white", ec=C_EVAL_L2, lw=lw_s, ls="--", zorder=6,
+            fc="white", ec=C_EVAL_RED, lw=lw_s, ls="--", zorder=6,
         )
     )
-    cv.text(sx0 + pw / 2.0, y_l2, "Sim", size=SZ_SUB - 0.7, weight="bold", color=C_EVAL_L2)
+    cv.text(sx0 + pw / 2.0, y_l2, "Sim", size=SZ_SUB - 0.7, weight="bold", color=C_EVAL_RED)
     cv.ax.add_patch(
         FancyBboxPatch(
             (rx0, py0), pw, ph,
             boxstyle="round,pad=0.0,rounding_size=0.4",
-            fc="white", ec=C_EVAL_L2, lw=lw_s, ls="--", zorder=6,
+            fc="white", ec=C_EVAL_RED, lw=lw_s, ls="--", zorder=6,
         )
     )
-    cv.text(rx0 + pw / 2.0, y_l2, "Real", size=SZ_SUB - 0.7, weight="bold", color=C_EVAL_L2)
+    cv.text(rx0 + pw / 2.0, y_l2, "Real", size=SZ_SUB - 0.7, weight="bold", color=C_EVAL_RED)
 
 
 def draw():
@@ -382,33 +391,33 @@ def draw():
     setup_unified_font()
 
     # -----------------------------------------------------------------------
-    # Column 1: Heterogeneous Inputs (x = 2..33.5, Soft Sky Blue gradient)
+    # Column 1: Heterogeneous Inputs (Blue)
     # -----------------------------------------------------------------------
-    cv.text(17.75, T(4.0), "1. Tactile Inputs", size=SZ_HEAD, weight="bold", color=C_IN_STROKE)
+    cv.text(17.75, T(4.0), "1. Tactile Inputs", size=SZ_HEAD, weight="bold", color="black")
 
-    draw_grad_card(cv, 1.0, T(32.5), 34.0, 24.7, C_IN_TOP, C_IN_BOT, C_IN_STROKE, lw=LW_BASE, radius=1.8, z=3)
-    cv.text(18.0, T(11.0), "Route A: Dexterous Hands", size=SZ_BODY, weight="bold", color=C_INK)
+    draw_grad_card(cv, 1.0, T(32.5), 34.0, 24.7, C_HERO_TOP, C_HERO_BOT, C_HERO, lw=LW_BASE, radius=0.8, z=3)
+    cv.text(18.0, T(11.0), "Route A: Dexterous Hands", size=SZ_BODY, weight="bold", color=C_HERO)
     draw_dexterous_hands(cv, 18.0, T(20.6))
     cv.text(18.0, T(29.8), "Kinematic Retargeting", size=SZ_SUB, color=C_SLATE)
 
-    draw_grad_card(cv, 1.0, T(60.0), 34.0, 24.7, C_IN_TOP, C_IN_BOT, C_IN_STROKE, lw=LW_BASE, radius=1.8, z=3)
-    cv.text(18.0, T(38.5), "Route B: Parallel Grippers", size=SZ_BODY, weight="bold", color=C_INK)
+    draw_grad_card(cv, 1.0, T(60.0), 34.0, 24.7, C_HERO_TOP, C_HERO_BOT, C_HERO, lw=LW_BASE, radius=0.8, z=3)
+    cv.text(18.0, T(38.5), "Route B: Parallel Grippers", size=SZ_BODY, weight="bold", color=C_HERO)
     draw_parallel_gripper(cv, 18.0, T(48.4))
     cv.text(18.0, T(57.3), "Static UV Mapping", size=SZ_SUB, color=C_SLATE)
 
     # -----------------------------------------------------------------------
     # Column 2 (HERO): Canonical MANO UV Atlas (x = 37.5..73.0, Cobalt Blue)
     # -----------------------------------------------------------------------
-    cv.text(55.25, T(4.0), "2. Unified Representation", size=SZ_HEAD, weight="bold", color=C_HERO)
+    cv.text(55.25, T(4.0), "2. Unified Representation", size=SZ_HEAD, weight="bold", color="black")
 
-    draw_grad_card(cv, 37.5, T(60.0), 35.5, 52.2, C_HERO_TOP, C_HERO_BOT, C_HERO, lw=LW_HERO, radius=2.2, z=3)
+    draw_grad_card(cv, 37.5, T(60.0), 35.5, 52.2, C_HERO_TOP, C_HERO_BOT, C_HERO, lw=LW_HERO, radius=0.9, z=3)
     cv.text(55.25, T(11.0), "Canonical MANO UV Atlas", size=SZ_BODY, weight="bold", color=C_HERO)
     cv.text(55.25, T(14.3), "Bimanual 128 × 256", size=SZ_SUB, color=C_INK)
 
     # Step 1: MANO UV Validity Mask (centered label + centered downward arrow)
     cv.image(mask_path, cx=55.25, cy=T(22.4), w=22.0, z=8, knockout_white=False, crop=False)
     cv.ax.add_patch(
-        Rectangle((55.25 - 11.0, T(22.4) - 5.5), 22.0, 11.0, fc="none", ec=C_IN_STROKE, lw=0.45, zorder=9)
+        Rectangle((55.25 - 11.0, T(22.4) - 5.5), 22.0, 11.0, fc="none", ec=C_HERO, lw=0.45, zorder=9)
     )
     cv.text(55.25, T(29.8), "MANO UV Mask", size=SZ_SUB, weight="bold", color=C_INK)
     cv.arrow([(55.25, T(31.6)), (55.25, T(35.8))], color=C_HERO, lw=LW_HERO, head=1.3)
@@ -424,7 +433,7 @@ def draw():
 
     cv.image(uv_path, cx=55.25, cy=uv_cy, w=uv_w, z=8, knockout_white=False, crop=False)
     cv.ax.add_patch(
-        Rectangle((uv_x0, uv_y0), uv_w / 2.0, uv_h, fc="none", ec=C_IN_STROKE, lw=0.45, zorder=9)
+        Rectangle((uv_x0, uv_y0), uv_w / 2.0, uv_h, fc="none", ec=C_HERO, lw=0.45, zorder=9)
     )
     cv.ax.add_patch(
         Rectangle((55.25, uv_y0), uv_w / 2.0, uv_h, fc="none", ec=C_HERO, lw=0.75, zorder=10)
@@ -432,26 +441,26 @@ def draw():
     cv.ax.plot([55.25, 55.25], [uv_y0, uv_y0 + uv_h], color="white", lw=0.5, ls="--", alpha=0.75, zorder=11)
 
     # Arrows: Route A & B -> Hero
-    cv.arrow([(35.0, T(20.2)), (37.5, T(20.2))], color=C_IN_STROKE, lw=LW_BASE, head=1.3)
-    cv.arrow([(35.0, T(47.8)), (37.5, T(47.8))], color=C_IN_STROKE, lw=LW_BASE, head=1.3)
+    cv.arrow([(35.0, T(20.2)), (37.5, T(20.2))], color=C_HERO, lw=LW_BASE, head=1.3)
+    cv.arrow([(35.0, T(47.8)), (37.5, T(47.8))], color=C_HERO, lw=LW_BASE, head=1.3)
 
     # -----------------------------------------------------------------------
     # Column 3: Frozen Encoders (Ice Blue + Snow) & Trainable Probes (Coral + Flame)
     # (x = 77.0..105.0, w = 28.0)
     # -----------------------------------------------------------------------
-    cv.text(91.0, T(4.0), "3. Frozen Probing", size=SZ_HEAD, weight="bold", color=C_WARM_DARK)
+    cv.text(91.0, T(4.0), "3. Frozen Probing", size=SZ_HEAD, weight="bold", color="black")
 
-    # Top card: Frozen Encoders (Soft Lavender-Orchid)
-    draw_grad_card(cv, 77.0, T(35.8), 28.0, 28.0, C_ICE_TOP, C_ICE_BOT, C_ICE_STROKE, lw=LW_BASE, radius=1.8, z=3)
-    cv.icon_snow(80.5, T(11.3), 2.3, color=C_SNOW, lw=0.55)
-    cv.text(92.8, T(11.3), "Frozen Encoders", size=SZ_BODY, weight="bold", color=C_INK)
-    cv.rule(79.0, 103.0, T(14.5), lw=0.45, color=C_ICE_SOFT)
+    # Top card: Frozen Encoders (Ice Blue)
+    draw_grad_card(cv, 77.0, T(35.8), 28.0, 28.0, C_HERO_TOP, C_HERO_BOT, C_HERO, lw=LW_BASE, radius=0.8, z=3)
+    cv.icon_snow(80.5, T(11.3), 2.3, color=C_HERO, lw=0.55)
+    cv.text(92.8, T(11.3), "Frozen Encoders", size=SZ_BODY, weight="bold", color=C_HERO)
+    cv.rule(79.0, 103.0, T(14.5), lw=0.45, color=C_HERO_SOFT)
     draw_encoder_schematics(cv, 78.2, T(19.0), T(25.5), T(31.8))
 
     # Bottom card: Trainable Decoder / Probes (Warm Coral-Rose + Flame SVG)
-    draw_grad_card(cv, 77.0, T(60.0), 28.0, 20.2, C_WARM_TOP, C_WARM_BOT, C_WARM, lw=LW_BASE, radius=1.8, z=3)
-    cv.icon_flame(80.3, T(43.3), 2.5, color=C_FLAME)
-    cv.text(92.8, T(43.3), "Decoder / Probes", size=SZ_BODY, weight="bold", color=C_WARM_DARK)
+    draw_grad_card(cv, 77.0, T(60.0), 28.0, 20.2, C_WARM_TOP, C_WARM_BOT, C_WARM, lw=LW_BASE, radius=0.8, z=3)
+    cv.icon_flame(80.3, T(43.3), 2.5, color=C_WARM)
+    cv.text(92.8, T(43.3), "Decoder / Probes", size=SZ_BODY, weight="bold", color=C_WARM)
     cv.rule(79.0, 103.0, T(46.6), lw=0.45, color=C_WARM_SOFT)
     draw_probe_schematics(cv, [82.6, 91.0, 99.4], T(51.8), T(57.2))
 
@@ -460,51 +469,51 @@ def draw():
     cv.arrow([(91.0, T(35.8)), (91.0, T(39.8))], color=C_WARM, lw=LW_BASE, head=1.3)
 
     # -----------------------------------------------------------------------
-    # Column 4: Evaluation Suite (no L0/L1/L2 labels per user preference)
+    # Column 4: Evaluation Suite (Unified Red C_WARM)
     # -----------------------------------------------------------------------
-    cv.text(131.75, T(4.0), "4. Evaluation Suite", size=SZ_HEAD, weight="bold", color=C_EVAL)
+    cv.text(131.75, T(4.0), "4. Evaluation Suite", size=SZ_HEAD, weight="bold", color="black")
 
     # Tier 1: Training-Time Evaluation
-    draw_grad_card(cv, 109.5, T(21.5), 44.5, 13.7, C_EVAL_L0_TOP, C_EVAL_L0_BOT, C_EVAL_L0, lw=LW_BASE, radius=1.8, z=3)
-    cv.box(109.5, T(21.5), 6.4, 13.7, fill=C_EVAL_L0, stroke="none", radius=1.8, z=4)
+    draw_grad_card(cv, 109.5, T(21.5), 44.5, 13.7, C_WARM_TOP, C_WARM_BOT, C_WARM, lw=LW_BASE, radius=0.8, z=3)
+    cv.box(109.5, T(21.5), 6.4, 13.7, fill=C_EVAL_RED, stroke="none", radius=0.8, z=4)
     cv.text(112.7, T(14.65), "1", size=SZ_HEAD, weight="bold", color="white")
-    cv.text(117.5, T(12.3), "Training-Time Eval", size=SZ_BODY, weight="bold", color=C_EVAL_L0, ha="left")
+    cv.text(117.5, T(12.3), "Training-Time Eval", size=SZ_BODY, weight="bold", color=C_EVAL_RED, ha="left")
     cv.text(117.5, T(17.0), "Latent-only UV", size=SZ_SUB, color=C_INK, ha="left")
 
     # Tier 2: Frozen Benchmark Probing
-    draw_grad_card(cv, 109.5, T(43.0), 44.5, 19.0, C_EVAL_L1_TOP, C_EVAL_L1_BOT, C_EVAL_L1, lw=LW_BASE, radius=1.8, z=3)
-    cv.box(109.5, T(43.0), 6.4, 19.0, fill=C_EVAL_L1, stroke="none", radius=1.8, z=4)
+    draw_grad_card(cv, 109.5, T(43.0), 44.5, 19.0, C_WARM_TOP, C_WARM_BOT, C_WARM, lw=LW_BASE, radius=0.8, z=3)
+    cv.box(109.5, T(43.0), 6.4, 19.0, fill=C_EVAL_RED, stroke="none", radius=0.8, z=4)
     cv.text(112.7, T(33.5), "2", size=SZ_HEAD, weight="bold", color="white")
-    cv.text(117.5, T(27.0), "Frozen Benchmark", size=SZ_BODY, weight="bold", color=C_EVAL_L1, ha="left")
+    cv.text(117.5, T(27.0), "Frozen Benchmark", size=SZ_BODY, weight="bold", color=C_EVAL_RED, ha="left")
     cv.text(117.5, T(31.2), "Contact (load, area, pattern)", size=SZ_SUB, color=C_INK, ha="left")
     cv.text(117.5, T(35.0), "Verified Force / Wrench", size=SZ_SUB, color=C_INK, ha="left")
     cv.text(117.5, T(38.8), "Temporal Dynamics (ΔF, slip)", size=SZ_SUB, color=C_INK, ha="left")
 
     # Tier 3: Sim & Real Validation
-    draw_grad_card(cv, 109.5, T(60.0), 44.5, 14.5, C_EVAL_L2_TOP, C_EVAL_L2_BOT, C_EVAL_L2, lw=LW_BASE, radius=1.8, z=3)
-    cv.box(109.5, T(60.0), 6.4, 14.5, fill=C_EVAL_L2, stroke="none", radius=1.8, z=4)
+    draw_grad_card(cv, 109.5, T(60.0), 44.5, 14.5, C_WARM_TOP, C_WARM_BOT, C_WARM, lw=LW_BASE, radius=0.8, z=3)
+    cv.box(109.5, T(60.0), 6.4, 14.5, fill=C_EVAL_RED, stroke="none", radius=0.8, z=4)
     cv.text(112.7, T(52.75), "3", size=SZ_HEAD, weight="bold", color="white")
-    cv.text(117.5, T(48.6), "Sim & Real Validation", size=SZ_BODY, weight="bold", color=C_EVAL_L2, ha="left")
+    cv.text(117.5, T(48.6), "Sim & Real Validation", size=SZ_BODY, weight="bold", color=C_EVAL_RED, ha="left")
     cv.text(117.5, T(52.8), "Policy Rollouts", size=SZ_SUB, color=C_INK, ha="left")
     cv.text(117.5, T(56.4), "Simulation · Real-World", size=SZ_SUB, color=C_MUTED, ha="left")
 
     draw_hierarchy_schematics(cv, 148.0, T(15.0), T(34.5), T(53.8))
 
-    # Fan-out arrows from Decoder / Probes to L0, L1, L2
-    cv.line([(105.0, T(49.5)), (107.2, T(49.5))], color=C_WARM, lw=LW_BASE)
-    cv.line([(107.2, T(14.7)), (107.2, T(52.8))], color=C_EVAL_L1, lw=LW_BASE)
-    for target_y, col in [(T(14.7), C_EVAL_L0), (T(33.5), C_EVAL_L1), (T(52.8), C_EVAL_L2)]:
-        cv.arrow([(107.2, target_y), (109.5, target_y)], color=col, lw=LW_BASE, head=1.2)
+    # Fan-out arrows from Decoder / Probes to Evaluation Suite
+    cv.line([(105.0, T(49.5)), (107.2, T(49.5))], color=C_EVAL_RED, lw=LW_BASE)
+    cv.line([(107.2, T(14.7)), (107.2, T(52.8))], color=C_EVAL_RED, lw=LW_BASE)
+    for target_y in (T(14.7), T(33.5), T(52.8)):
+        cv.arrow([(107.2, target_y), (109.5, target_y)], color=C_EVAL_RED, lw=LW_BASE, head=1.2)
 
     # -----------------------------------------------------------------------
     # Minimal 2-item Bottom Key Strip (Snowflake = Frozen, Flame = Trainable)
     # -----------------------------------------------------------------------
     cv.rule(2.0, 154.0, T(62.2), lw=0.45, color=C_RULE)
-    cv.icon_snow(46.0, T(65.0), 2.3, color=C_SNOW, lw=0.5)
-    cv.text(48.6, T(65.0), "Frozen encoder weights", size=SZ_SUB, color=C_MUTED, ha="left")
+    cv.icon_snow(49.5, T(65.0), 2.3, color=C_HERO, lw=0.5)
+    cv.text(52.1, T(65.0), "Frozen weights", size=SZ_SUB, color=C_MUTED, ha="left")
 
-    cv.icon_flame(89.5, T(65.0), 2.5, color=C_FLAME)
-    cv.text(92.0, T(65.0), "Trainable decoder / probes / policy", size=SZ_SUB, color=C_MUTED, ha="left")
+    cv.icon_flame(83.0, T(65.0), 2.5, color=C_WARM)
+    cv.text(85.5, T(65.0), "Trainable weights", size=SZ_SUB, color=C_MUTED, ha="left")
 
     # -----------------------------------------------------------------------
     # Geometric audits & export (PNG + SVG only, no PDF per AGENTS.md)

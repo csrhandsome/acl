@@ -3,41 +3,30 @@
 
 \subsection{Three-Stage Evaluation Suite}
 \label{sec:taxonomy}
-Grounded on the unified MANO UV corpus (Section~\ref{sec:retarget_data}), we introduce the \bench{} benchmark to audit tactile representations without decoder or policy confounding.
-Rather than relying on pre-training loss or end-to-end policy fine-tuning alone, \bench{} decouples representation quality across three progressive stages:
-(1)~\textbf{Stage~1: Training-Time Evaluation} audits spatial contact and intensity retention via latent-only UV reconstruction alongside scaling and bottleneck diagnostics;
-(2)~\textbf{Stage~2: Frozen Benchmark Probing} locks trained and external encoders behind a shared freeze gate and evaluates standardized low-capacity probes across spatial, physical, and temporal targets; and
-(3)~\textbf{Stage~3: Simulation and Real-World Validation} attaches a unified policy head to the same frozen encoders to verify whether offline readability translates to closed-loop manipulation.
+Built upon the unified MANO UV corpus (Section~\ref{sec:retarget_data}), \bench{} decouples representation quality from decoder capacity and policy learning variance across three progressive stages:
+\begin{itemize}
+    \item \textbf{Stage~1: Training-Time Diagnostics.} We assess spatial contact and intensity retention via latent-only UV reconstruction, tracking scaling behavior and representation bottlenecks across model capacities.
+    \item \textbf{Stage~2: Frozen Representation Probing.} Keeping all encoders frozen, we train standardized low-capacity probes across spatial, physical, and temporal prediction targets.
+    \item \textbf{Stage~3: Closed-Loop Policy Validation.} We attach an identical lightweight policy head to each frozen encoder in simulation and on physical hardware to test whether offline probe readability transfers to manipulation performance.
+\end{itemize}
 
 % Figure 3 (three-stage evaluation suite) commented out per user request.
 % \begin{figure*}[t]
 %     \centering
 %     \includegraphics[width=0.92\textwidth]{img/fig_eval_protocol.png}
-%     \caption{Three-stage evaluation suite in \bench{}. Stage~1 audits spatial retention via latent-only UV reconstruction; Stage~2 locks trained and external encoders behind a shared freeze gate; Stage~3 evaluates the same frozen representations via multi-dimensional probes and closed-loop simulation and real-world policy rollouts.}
+%     \caption{Three-stage evaluation suite in \bench{}. Stage~1 evaluates spatial retention via latent-only UV reconstruction; Stage~2 keeps trained and external encoders frozen under a shared probing protocol; Stage~3 evaluates the same frozen representations via multi-dimensional probes and closed-loop simulation and real-world policy rollouts.}
 %     \label{fig:eval_protocol}
 % \end{figure*}
 
 \subsection{Multi-Dimensional Probing Tasks}
 \label{sec:probing_tasks}
-To prevent single-metric overfitting and diagnose distinct failure modes of frozen representations, our probing suite spans three complementary physical hierarchies (full metric definitions in Appendix~\ref{app:probes}).
+To prevent single-metric overfitting and isolate distinct failure modes, our probing suite spans three hierarchical task families (full metric definitions are provided in Appendix~\ref{app:probes}).
 
 \paragraph{Contact Proxies.}
-To measure spatial and intensity retention within valid sensor regions without assuming force calibration, we evaluate four proxy targets:
-\emph{Contact Load} (regional UV intensity proxy sums),
-\emph{Contact Area} (active contact ratio within observed regions),
-\emph{Contact Center} (calibrated 3D surface localization on active contact frames), and
-\emph{Contact Pattern} (multi-finger binary contact combinations).
-Jointly probing these targets exposes encoders that collapse localized peaks into global averages or conflate uninstrumented regions with zero contact.
+Within valid sensor regions, we evaluate four calibration-free spatial and intensity proxies: regional UV intensity sums for contact load, the active contact ratio for contact area, calibrated 3D surface localization on active frames for contact center, and multi-finger binary contact patterns. Together, these targets distinguish representations that preserve localized contact peaks from those that average signals globally or confuse uninstrumented regions with zero contact.
 
 \paragraph{Physical Force and Wrench.}
-Strictly adhering to the data contract (Section~\ref{sec:data_contract}), physical units (N and N$\cdot$m) are evaluated exclusively on streams with externally verified wrench supervision across three targets:
-\emph{Per-Finger Force} (normal and tangential forces $F_n, F_t$),
-\emph{Fingertip Wrench} (6-DoF fingertip force and torque), and
-\emph{Resultant Force} (whole-hand resultant force in a common coordinate frame).
+On streams with externally verified wrench ground truth (Section~\ref{sec:data_contract}), we evaluate physical force and torque regression in SI units (N and N$\cdot$m) at three levels of granularity: per-finger normal and tangential forces ($F_n, F_t$), 6-DoF fingertip forces and torques, and the whole-hand resultant force in a common coordinate frame.
 
 \paragraph{Temporal Dynamics.}
-Because contact-rich manipulation depends on how contact evolves rather than static snapshots alone, we evaluate four 16-frame sequence tasks:
-\emph{Force Delta ($\Delta F$)} (future $k$-frame force or proxy change),
-\emph{Contact Event} (contact onset and offset detection),
-\emph{Contact Phase} (five-phase contact state---none, onset, load, unload, and release), and
-\emph{Incipient Slip} (restricted strictly to verified shear and wrench sources).
+Over 16-frame sequences, we evaluate four dynamic targets: future $k$-frame force or proxy changes ($\Delta F$), binary contact onset and offset events, five-stage contact phases (none, onset, load, unload, and release), and incipient slip on streams with verified shear and wrench labels.
