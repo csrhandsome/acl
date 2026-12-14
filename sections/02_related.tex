@@ -6,6 +6,16 @@ Tactile sensing spans heterogeneous modalities, including vision-based optical s
 Existing corpora reflect this fragmentation: early datasets pair optical touch with vision or simulation \citep{yang2022touchandgo,gao2022objectfolder}, while recent efforts study perception across optical tactile sensors \citep{feng2025anytouch,feng2026anytouch2,wei2026tacverse}.
 However, these datasets lack an explicit cross-embodiment standardization protocol specifying spatial validity and magnitude semantics.
 
+% [Formatting] Placed fig:retarget_pipeline after the first paragraph of Sec. 2
+% so it is read on Page 2 and lands cleanly at the top of Page 3 (eliminating a text-only Page 3).
+\begin{figure*}[t]
+    \centering
+    \includegraphics[width=0.90\textwidth]{img/fig2_retarget_pipeline_v2.png}
+    % [Wording] Replaced explanatory parenthetical with a clean declarative sentence.
+    \caption{Dual-route retargeting onto the canonical $128\times 256$ MANO UV atlas. \textbf{Route~A} aligns articulated hands via per-frame kinematic fitting and local 3D projection, and \textbf{Route~B} maps parallel grippers via static barycentric lookup. Appendix~\ref{app:retarget} provides the full 8-embodiment gallery.}
+    \label{fig:retarget_pipeline}
+\end{figure*}
+
 \paragraph{Cross-Sensor and Cross-Embodiment Unification.}
 Prior unification efforts follow two main directions.
 The first aligns heterogeneous sensors in a shared latent or physical force space, binding optical touch to multimodal embeddings or shared backbones \citep{yang2024binding,zhao2024transferable,feng2025anytouch,feng2026anytouch2}, or anchoring deformations to common force and wrench targets \citep{chen2026genforce,chen2026uniforce,jiang2026taffoundation}; yet these approaches lack a shared anatomical coordinate system bridging grippers and multi-fingered hands.

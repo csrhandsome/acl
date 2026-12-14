@@ -13,14 +13,9 @@ Third, \textbf{fixed global scaling}, or training-frozen scaling, is enforced in
 
 \subsection{Dual-Route Retargeting}
 \label{sec:retarget_pipelines}
-Mapping heterogeneous hands and grippers onto the canonical MANO surface follows a unified geometric pipeline of canonical alignment, 3D surface projection, and protocol-compliant UV export (Figure~\ref{fig:retarget_pipeline}), diverging only where hardware kinematics require dynamic versus static correspondence (implementation constants and the full 8-embodiment alignment gallery appear in Appendix~\ref{app:retarget}).
-
-\begin{figure*}[t]
-    \centering
-    \includegraphics[width=0.90\textwidth]{img/fig2_retarget_pipeline_v2.png}
-    \caption{Dual-route retargeting onto the canonical $128\times 256$ MANO UV atlas. \textbf{Route~A} aligns articulated hands via per-frame kinematic fitting and local 3D projection; \textbf{Route~B} maps parallel grippers via static barycentric lookup (full 8-embodiment gallery in Appendix~\ref{app:retarget}).}
-    \label{fig:retarget_pipeline}
-\end{figure*}
+% [Wording] Replaced long explanatory parenthetical with a flat declarative sentence.
+Mapping heterogeneous hands and grippers onto the canonical MANO surface follows a unified geometric pipeline of canonical alignment, 3D surface projection, and protocol-compliant UV export (Figure~\ref{fig:retarget_pipeline}), diverging only where hardware kinematics require dynamic versus static correspondence. Implementation constants and the full 8-embodiment alignment gallery appear in Appendix~\ref{app:retarget}.
+% [Formatting] fig:retarget_pipeline moved to the end of sections/02_related.tex so it lands on Page 3 top.
 
 \paragraph{Canonical Alignment.}
 For articulated dexterous hands (\textbf{Route~A}), finger motion continuously alters sensor placement relative to the palm.
@@ -47,7 +42,8 @@ Finally, both routes aggregate per-texel measurements via face-averaged rasteriz
 
 \subsection{Unified Six-Source Corpus and Verification}
 \label{sec:dataset_stats}
-\begin{table}[t]
+% [Formatting] Allow [tb] placement so the single-column table can sit cleanly alongside double-column floats.
+\begin{table}[tb]
     \centering
     \footnotesize
     \setlength{\tabcolsep}{3.5pt}
@@ -72,6 +68,16 @@ Table~\ref{tab:dataset_stats} summarizes the six manipulation corpora unified in
 All streams undergo automated verification for schema compliance, frame synchronization, and validity-mask integrity (Appendix~\ref{app:audit}).
 Beyond these six unified pre-training corpora, we also collected and verified a broader catalog of dexterous-hand, parallel-gripper, and tactile-glove datasets; the complete archive and filtering criteria are detailed in Appendix~\ref{app:audit}.
 Together, this verified corpus establishes a standardized, embodiment-agnostic substrate for fair tactile representation learning and evaluation.
+
+% [Structural & Formatting] Split former double-column fig:scaling_probe per user request:
+% Panel (a) (Pre-training scaling law) is now a standalone single-column figure in Sec. 5.2
+% (fig:scaling_law), and Panel (b) (Encoder paradigm landscape) is commented out here.
+% \begin{figure*}[t]
+%     \centering
+%     \includegraphics[width=0.88\textwidth]{img/fig5_scaling_and_probe.png}
+%     \caption{Pre-training scaling law and cross-paradigm readability landscape. \textbf{(a)}~Parameter scaling law (final pre-training validation loss vs.\ encoder parameters, log--log): \texttt{TouchDojo-0} cuts loss by $\approx 90\%$ (\texttt{XS}$\to$\texttt{XL}), \texttt{SharpaWave Deform Encoder} stays flat across a $24\times$ span, and \texttt{ViT} collapses at \texttt{M}/\texttt{L}. \textbf{(b)}~Encoder paradigm landscape on \texttt{SharpaDex} val plotting Per-Finger Force NRMSE ($k$-NN, right is better) against Contact Phase F1 (MLP, higher is better), separating Temporal 2D CNN (\texttt{TouchDojo-0-Temp}), Static 2D CNN (\texttt{TouchDojo-0}), and JEPA-based encoders (\texttt{LingBot-Touch}, \texttt{Tactile-JEPA}, \texttt{TouchDojo-JEPA-B}).}
+%     \label{fig:scaling_probe}
+% \end{figure*}
 
 
 

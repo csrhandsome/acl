@@ -8,7 +8,8 @@ By mapping articulated dexterous hands and parallel grippers onto a canonical MA
 \label{sec:limitations}
 
 First, uncalibrated UV intensities represent fixed-scale contact intensity or depth proxies rather than calibrated Newton forces; cross-source gray levels are not directly comparable in absolute physical units, and physical force evaluation requires verified external wrench labels.
-Second, kinematic retargeting for dexterous hands incurs non-zero fingertip alignment residuals, and current dexterous-hand exports lack per-source validity masks (whereas parallel-gripper reference frames are automated candidates and right-hand correspondence remains diagnostic; see Appendix~\ref{app:audit} for verification details).
+% [Wording] Split long explanatory parenthetical in Limitations into a flat declarative sentence.
+Second, kinematic retargeting for dexterous hands incurs non-zero fingertip alignment residuals, and current dexterous-hand exports lack per-source validity masks. For parallel grippers, reference frames remain automated candidates and right-hand correspondence is currently diagnostic; verification details appear in Appendix~\ref{app:audit}.
 Finally, full six-source test evaluations and closed-loop simulation and physical robot rollouts are ongoing.
 
 \section*{Ethics Statement}

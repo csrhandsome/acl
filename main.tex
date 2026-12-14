@@ -17,8 +17,31 @@
 \usepackage{xcolor}
 \usepackage{placeins}
 
+% Allow hyphenation inside \texttt identifiers and breaks after underscores,
+% so long code names do not leave underfull lines in the narrow columns.
+\let\origtexttt\texttt
+\renewcommand{\texttt}[1]{\origtexttt{\hyphenchar\font=`\-\relax #1}}
+\let\origunderscore\_
+\renewcommand{\_}{\origunderscore\discretionary{}{}{}}
+% Ragged-right references: long author lists/URLs in the narrow column
+% otherwise produce underfull/overfull lines.
+\usepackage{etoolbox}
+\AtBeginEnvironment{thebibliography}{\raggedright}
+% Hyphenation points for long system/dataset names.
+\hyphenation{Touch-Dojo Sharpa-Wave Ling-Bot Tac-Verse Sharpa-Dex Task-Board-Assem-bly}
+\setlength{\emergencystretch}{2em}
+
 % Keep sparse columns from stretching spaces around floats and headings.
 \raggedbottom
+% [Formatting] Relax strict float fractions and cap double-column top floats
+% to 1 per page so double-column figures/tables spread evenly across pages
+% instead of stacking two per page and pushing later floats into References.
+\setcounter{dbltopnumber}{1}
+\renewcommand{\topfraction}{0.85}
+\renewcommand{\dbltopfraction}{0.85}
+\renewcommand{\textfraction}{0.10}
+\renewcommand{\floatpagefraction}{0.75}
+\renewcommand{\dblfloatpagefraction}{0.75}
 
 \newcommand{\bench}{\textsc{TouchDojo}}
 \newcommand{\tbd}{\textcolor{gray}{--}}
@@ -31,10 +54,17 @@
 \maketitle
 
 \begin{abstract}
+% [Narrative Chain] 1. Motivation: general-purpose tactile representations are essential,
+% yet fair evaluation is blocked by cross-hardware fragmentation and confounded protocols.
 General-purpose tactile representations are essential for contact-rich manipulation, yet fair evaluation remains blocked by two barriers: tactile corpora are fragmented across incompatible sensors and robot embodiments, and encoders are routinely judged by incomparable pre-training losses, native decoders, or task-specific fine-tuning that obscure frozen representation quality.
+% [Narrative Chain] 2a. Unification for fair evaluation: dual-route retargeting onto
+% canonical MANO UV atlas under a fixed-scale, validity-aware standardization protocol.
 To enable apples-to-apples evaluation, we introduce \bench{}, a unified cross-embodiment tactile dataset, frozen representation benchmark, and pretrained encoder family.
 We unify six cross-embodiment manipulation corpora, covering articulated dexterous hands and visuo-tactile parallel grippers, onto a canonical MANO UV atlas via dual-route retargeting under a fixed-scale, validity-aware standardization protocol.
+% [Narrative Chain] 2b. Evaluation design rationale: three-stage suite decoupling
+% latent reconstruction, standardized frozen probing, and downstream policy control.
 On this unified space, we establish a three-stage evaluation suite connecting training-time latent-only spatial reconstruction, standardized frozen benchmark probing across contact proxies, verified physical forces, and temporal dynamics, and downstream embodied policy validation in simulation and real-world manipulation.
+% [Narrative Chain] 3. Baseline encoder family (TouchDojo-0) & headline experimental findings.
 We further train \texttt{TouchDojo-0}, a family of 2D spatial-latent tactile encoders, and benchmark it alongside controlled and external baselines.
 Experiments demonstrate consistent scaling in spatial reconstruction and strong frozen readout across contact proxies and physical forces, while revealing discrepancies between pre-training loss and frozen probe performance that highlight the need for standardized representation and embodied evaluation.
 \end{abstract}

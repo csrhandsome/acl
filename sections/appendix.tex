@@ -3,26 +3,27 @@
 
 \paragraph{Route A (Dexterous Hands).}
 Forward kinematics uses Pinocchio \citep{carpentier2019pinocchio} with the official 22-DoF Sharpa URDF per hand, mapping joint states into 21 MediaPipe-ordered keypoints and 16 origin-to-task bone vectors (wrist-to-fingertips, wrist-to-thumb-MC, and intra-finger phalanx links).
-Inverse pose fitting optimizes 3-DoF global rotation and 15-DoF MANO PCA pose (\texttt{flat\_hand\_mean=True}, with $X$-axis mirroring for left hands) using trust-region reflective least squares on the 48-dim unit-vector residual concatenated with $0.08z \in \mathbb{R}^{15}$ ($\lambda = 0.08^2 = 0.0064$; \texttt{max\_nfev=40}, tolerance $10^{-5}$, warm-started from the previous frame), followed by an 11-anchor Umeyama similarity transform.
+% [Wording] Converted long explanatory parentheticals in Appendix A into flat declarative prose.
+Inverse pose fitting optimizes 3-DoF global rotation and 15-DoF MANO PCA pose using \texttt{flat\_hand\_mean=True} with $X$-axis mirroring for left hands. Optimization uses trust-region reflective least squares on the 48-dim unit-vector residual concatenated with $0.08z \in \mathbb{R}^{15}$, with $\lambda = 0.08^2 = 0.0064$, \texttt{max\_nfev=40}, tolerance $10^{-5}$, and warm-starting from the previous frame, followed by an 11-anchor Umeyama similarity transform.
 A GPU-batched finite-difference Jacobian variant skins only the 5 fingertip vertices during optimization and reproduces CPU outputs identically.
-Note that for downstream kinematic or VLA use, direction-only alignment does not explicitly constrain inter-finger contact distance (e.g., pinch), per-frame Umeyama scaling can introduce hand-size variation across frames unless fixed per embodiment, and projecting 22-DoF Sharpa kinematics into 15-DoF MANO PCA incurs approximation residuals (Appendix~\ref{app:audit}).
-For tactile projection, raw $2\times 5$ bimanual mosaics are converted to luminance and downsampled via \texttt{INTER\_AREA} to $240\times 240$ per observed finger (synchronized via millisecond seeking; unobserved fingers are omitted).
-Within each distal phalanx frame (vertices with skinning weight $>0.2$ on the distal joint), manufacturer $240\times 240\times 3$ sensor point clouds (thumb \texttt{TH} and four-finger \texttt{4F} templates, filtered to $|p| > 10^{-4}$) are queried via \texttt{cKDTree} with a $6.5$~mm acceptance radius and nearest-finger precedence.
-Vertex intensities are baked onto the official MANO UV layout at $1024\times 1024$ (with 1-pixel seam dilation), nearest-neighbor downsampled to $128\times 128$, and quantized back to \texttt{uint8} contact maps via a fixed \texttt{inferno}-blended lookup table.
+Note that for downstream kinematic or VLA use, direction-only alignment does not explicitly constrain inter-finger contact distance such as pinch, per-frame Umeyama scaling can introduce hand-size variation across frames unless fixed per embodiment, and projecting 22-DoF Sharpa kinematics into 15-DoF MANO PCA incurs approximation residuals (Appendix~\ref{app:audit}).
+For tactile projection, raw $2\times 5$ bimanual mosaics are converted to luminance and downsampled via \texttt{INTER\_AREA} to $240\times 240$ per observed finger, synchronized via millisecond seeking while omitting unobserved fingers.
+Within each distal phalanx frame, defined by vertices with skinning weight $>0.2$ on the distal joint, manufacturer $240\times 240\times 3$ thumb \texttt{TH} and four-finger \texttt{4F} sensor point clouds filtered to $|p| > 10^{-4}$ are queried via \texttt{cKDTree} with a $6.5$~mm acceptance radius and nearest-finger precedence.
+Vertex intensities are baked onto the official MANO UV layout at $1024\times 1024$ with 1-pixel seam dilation, nearest-neighbor downsampled to $128\times 128$, and quantized back to \texttt{uint8} contact maps via a fixed \texttt{inferno}-blended lookup table.
 Exported pose metadata (PCA pose, global orientation, translation, scale, skeletal keypoints, and per-vector angular errors) are stored in the Sharpa hand-root frame (mm).
 
 \paragraph{Route B (Parallel Grippers and \texttt{StandardPad}).}
 For TacVerse ($400\times 700$ BGR, 4 channels), static maximum-aperture windows (15-frame sliding window, aperture range $\le 0.02$) are filtered by RGB temporal stability (mean frame diff $\le 1.0$, 95th percentile $\le 4.0$), yielding 70,760 reference candidates hashed via SHA-256.
-Frames are transposed to $700\times 400$ for Xense SDK (v2.1.2) depth inference without cropping or color distortion, then transposed back (with channel verification against \texttt{left\_tactile\_left}/\texttt{left\_tactile\_right} and optional flip-only orientation transforms \texttt{flip\_x}/\texttt{flip\_y}/\texttt{rotate180} for right-hand reuse).
-Depth maps are stored as \texttt{float32}. Valid pixels are projected through a verified 778-vertex / 1,538-face barycentric table (\texttt{fixed\_mapping.h5}, $<1$~mm offline surface fit and $<10^{-8}$ runtime vertex-reconstruction tolerance) that stores each pixel's MANO face ID and barycentric weights $(b_0,b_1,b_2)$, mapping directly to $P_{\mathrm{UV}} = \sum_{i=0}^2 b_i \mathrm{UV}_i$ with per-finger scatter-averaging and equal-weight two-finger merging that keeps unobserved texels as \texttt{NaN}.
-Finite texels are encoded as \texttt{uint8} contact proxies over $[0.001, 0.4]$ alongside \texttt{valid.png}; optional \texttt{uint16} depth encoding maps $[-0.001, 0.4]$ to $[1, 65535]$ with 0 reserved for unknown (raising an error on out-of-range values rather than silent clipping).
+Frames are transposed to $700\times 400$ for Xense SDK (v2.1.2) depth inference without cropping or color distortion, then transposed back; channels are verified against \texttt{left\_tactile\_left} and \texttt{left\_tactile\_right}, with optional flip-only transforms \texttt{flip\_x}, \texttt{flip\_y}, or \texttt{rotate180} for right-hand reuse.
+Depth maps are stored as \texttt{float32}. Valid pixels are projected through a verified 778-vertex / 1,538-face barycentric table, \texttt{fixed\_mapping.h5}, achieving $<1$~mm offline surface fit and $<10^{-8}$ runtime vertex-reconstruction tolerance. The table stores each pixel's MANO face ID and barycentric weights $(b_0,b_1,b_2)$, mapping directly to $P_{\mathrm{UV}} = \sum_{i=0}^2 b_i \mathrm{UV}_i$ with per-finger scatter-averaging and equal-weight two-finger merging that keeps unobserved texels as \texttt{NaN}.
+Finite texels are encoded as \texttt{uint8} contact proxies over $[0.001, 0.4]$ alongside \texttt{valid.png}; optional \texttt{uint16} depth encoding maps $[-0.001, 0.4]$ to $[1, 65535]$ with 0 reserved for unknown, raising an error on out-of-range values rather than silent clipping.
 For additional two-finger gripper corpora lacking geometric calibration (e.g., HapticWAM, DataClaw, TacRich, TaF, VitaSet), the fallback \texttt{StandardPad} trend mode computes training-subset-frozen per-texel median baselines $b$ and 99th-percentile $|\Delta|$ scales $s$, encoding unsigned signals as $\mathrm{round}(255\cdot \mathrm{clip}(|v-b|/s, 0, 1))$ and signed shear around 128.
 
 \paragraph{Offline Adaptive MANO Morphology for \texttt{fixed\_mapping.h5}.}
 To construct \texttt{fixed\_mapping.h5} without distorting sensor measurements, we hold the gripper CAD and sensor ROI fixed ($23.97\times 13.49$~model~mm, 251,168 ROI samples per side in TacVerse) and adapt MANO in two offline stages:
 (1)~\emph{Tri-axial morphology fitting} optimizes global scale $g$ (1.061 on TacVerse), per-finger length/width/thickness scales around the MCP joints, 10-D shape $\beta$, and static alignment via bounded trust-region reflective least squares under CAD cross-section envelope, pad-orientation, and ROI-coverage residuals;
 (2)~\emph{ARAP local pad refinement} freezes all morphology and pose parameters and projects active ROI-covering vertices onto the sensor plane with local ARAP smoothing (30 iterations, 2-ring neighborhood, dorsal vertices fixed), without using tactile depth as geometric displacement.
-Compared against deforming the gripper to a fixed MANO target (Method~A: thumb/index ROI coverage drops to $88.56\%/100.00\%$ and mapped area shrinks to $136.74/86.04$~model~mm$^2$) or isotropic MANO scaling (Method~B: $100\%$ ROI coverage and $323.29$~model~mm$^2$ area, but thin pads at $6.92/6.06$~model~mm), adaptive morphology with ARAP refinement (Method~C) preserves full $323.29$~model~mm$^2$ area while increasing thumb/index pad thickness to $16.77/16.49$~model~mm and maintaining bit-exact \texttt{float32} depth values.
+Compared against deforming the gripper to a fixed MANO target or applying isotropic MANO scaling, adaptive morphology with ARAP refinement preserves full $323.29$ model~mm$^2$ area while increasing thumb/index pad thickness to $16.77/\allowbreak 16.49$ model~mm and maintaining bit-exact \texttt{float32} depth values. Specifically, under gripper deformation (Method~A), thumb/index ROI coverage drops to $88.56\%/\allowbreak 100.00\%$ and mapped area shrinks to $136.74/\allowbreak 86.04$ model~mm$^2$; under isotropic scaling (Method~B), ROI coverage remains $100\%$ and mapped area $323.29$ model~mm$^2$, but pad thickness collapses to $6.92/\allowbreak 6.06$ model~mm.
 The same cross-embodiment correspondence generalizes across both articulated dexterous hands (Route~A; Figure~\ref{fig:gripper_retarget_gen}a) and distinct parallel-gripper geometries (Route~B: \texttt{TacCap}, \texttt{RDT/CTAG2F120}, \texttt{Panda}, and \texttt{Robotiq 2F-85}; Figure~\ref{fig:gripper_retarget_gen}b).
 
 \begin{figure*}[t]
@@ -36,35 +37,39 @@ The same cross-embodiment correspondence generalizes across both articulated dex
 \label{app:audit}
 
 \paragraph{Raw Corpus and Model Identifiers.}
-In our released codebase (\texttt{uv\_mp4} configuration), the six unified corpora correspond to \texttt{SharpaDex-v1.0}, \texttt{trex\_dataset}, \texttt{RoCo\_TaskBoardAssembly}, \texttt{Robotic\_Origami\_Challenge}, \texttt{FTP-1-sharpa} (signal type \texttt{sharpa\_intensity}), and \texttt{TacVerse\_opendata} (Xense Robotics' \texttt{TacVerse/opendata} \citep{xense2026tacverse}, signal type \texttt{depth\_proxy}).
-The \texttt{Recon} and \texttt{JEPA} encoder families correspond to \texttt{force\_encoder\_zero} and \texttt{force\_encoder\_jepa}, respectively.
+In our released codebase (\texttt{uv\_mp4} configuration), the six unified corpora correspond to \texttt{SharpaDex-v1.0}, \texttt{trex\_dataset}, \texttt{RoCo\_TaskBoardAssembly}, \texttt{Robotic\_Ori\-gami\_Chal\-lenge}, \texttt{FTP-1-sharpa} (signal type \texttt{sharpa\_in\-ten\-sity}), and \texttt{TacVerse\_open\-data} (Xense Robotics' \texttt{TacVerse/opendata} \citep{xense2026tacverse}, signal type \texttt{depth\_proxy}).
+The \texttt{Recon} and \texttt{JEPA} encoder families correspond to \texttt{force\_en\-coder\_zero} and \texttt{force\_en\-coder\_jepa}, respectively.
 
 \paragraph{L0.0 Contract Audit and Known Diagnostics.}
-In our automated L0.0 contract audit, 909 leaf UV contact declarations (plus 122 TacVerse validity declarations) passed schema verification.
-For Route~A, solver convergence flags (\texttt{solver\_success}) and per-frame fingertip RMS residuals are logged explicitly (e.g., 22.96~mm left / 41.97~mm right on \texttt{SharpaDex} ep20); frames hitting the 40-evaluation cap are retained with \texttt{solver\_success=False} and should be filtered by residual before serving as kinematic ground truth.
-For Route~B, automated TacVerse reference frames are static maximum-aperture \emph{candidates} rather than guaranteed zero-contact ground truth, right-hand TacVerse UV maps currently reuse the left-hand correspondence (\texttt{unvalidated-mapping}, diagnostic only), and the offline adaptive-morphology fitting procedure generating \texttt{fixed\_mapping.h5} is slated for standalone release.
+% [Wording] Replaced explanatory parentheticals in Appendix B and C with flat declarative prose.
+In our automated L0.0 contract audit, 909 leaf UV contact declarations and 122 TacVerse validity declarations passed schema verification.
+For Route~A, solver convergence flags (\texttt{solver\_success}) and per-frame fingertip RMS residuals are logged explicitly, such as 22.96~mm left and 41.97~mm right on \texttt{SharpaDex} ep20; frames hitting the 40-evaluation cap are retained with \texttt{solver\_success=False} and should be filtered by residual before serving as kinematic ground truth.
+For Route~B, automated TacVerse reference frames are static maximum-aperture \emph{candidates} rather than guaranteed zero-contact ground truth, right-hand TacVerse UV maps currently reuse the left-hand correspondence as diagnostic \texttt{unvalidated-mapping}, and the offline adaptive-morphology fitting procedure generating \texttt{fixed\_mapping.h5} is slated for standalone release.
 
 \section{Probing and Statistical Testing Details}
 \label{app:probes}
-Probe hyperparameters (learning rate, epochs, $k$ for $k$-NN) are selected exclusively on the 5\% episode-level validation split (seed 42).
+Probe hyperparameters---learning rate, epochs, and $k$ for $k$-NN---are selected exclusively on the 5\% episode-level validation split (seed 42).
 Formal benchmark runs use at least 3 probe seeds and episode-grouped bootstrap resampling to compute 95\% confidence intervals, alongside paired permutation tests on identical evaluation samples.
-All reports record valid sample counts, bad sample counts, and explicit \texttt{null} entries for undefined metrics (e.g., contact MAE on non-contact frames is never zero-filled).
-In Table~\ref{tab:l1_readability}, \texttt{TouchDojo-0-Temp-XL}$^\ddagger$ corresponds to an additional \texttt{Temp-XL} checkpoint evaluated under the identical probing protocol.
+All reports record valid sample counts, bad sample counts, and explicit \texttt{null} entries for undefined metrics; for example, contact MAE on non-contact frames is never zero-filled.
+% [Wording] Updated table reference from tab:l1_readability to tab:l1_full_scaling
+% because TouchDojo-0-Temp-XL^\ddagger is now reported in the full appendix table.
+In Appendix Table~\ref{tab:l1_full_scaling}, \texttt{TouchDojo-0-Temp-XL}$^\ddagger$ corresponds to an additional \texttt{Temp-XL} checkpoint evaluated under the identical probing protocol.
 
 \section{Extended Tactile Corpus Inventory and Audit}
 \label{app:inventory}
-Beyond the six primary unified corpora in Table~\ref{tab:dataset_stats}, we audited and staged a broader pool of tactile and manipulation datasets for downstream L1b physical force verification, L2 cross-embodiment/cross-sensor transfer, and future human-to-robot pre-training (Table~\ref{tab:extended_inventory}).
+% [Wording] Replaced L1b code with unified Physical task-family terminology.
+Beyond the six primary unified corpora in Table~\ref{tab:dataset_stats}, we audited and staged a broader pool of tactile and manipulation datasets for downstream Physical force verification, cross-embodiment/cross-sensor transfer, and future human-to-robot pre-training (Table~\ref{tab:extended_inventory}).
 
 \begin{table*}[t]
 \centering
 \small
 \setlength{\tabcolsep}{4pt}
 \resizebox{\textwidth}{!}{%
-\begin{tabular}{lllp{6.8cm}}
+\begin{tabular}{lll>{\raggedright\arraybackslash}p{6.8cm}}
 \toprule
 \textbf{Group / Role} & \textbf{Datasets (Downloaded)} & \textbf{Scale / Verified Counts} & \textbf{Tactile Signal \& Audit Notes} \\
 \midrule
-\multirow{2}{*}{\shortstack[l]{L1b Force /\\Wrench Pool}} & \texttt{digit-force-estimation}, \texttt{gelsight-force-estimation} & 91 files (\texttt{gelsight}); full (\texttt{digit}) & Single-sensor ATI Nano17 indentation with calibrated 6-DoF force ground truth. \\
+\multirow{2}{*}{\shortstack[l]{Physical Force /\\Wrench Pool}} & \texttt{digit-force-estimation}, \texttt{gelsight-force-estimation} & 91 files (\texttt{gelsight}); full (\texttt{digit}) & Single-sensor ATI Nano17 indentation with calibrated 6-DoF force ground truth. \\
  & \texttt{FEATS}, \texttt{touch-ex}, \texttt{pair\_touch\_13m}, \texttt{sps\_part\_a/b\_force} & \texttt{touch-ex}: 1,056 ep / 140,400 fr; \texttt{sps\_force}: 400 ep / 309,088 fr & FEA force fields (\texttt{FEATS}), FSR voltage/N (\texttt{touch-ex}), multi-sensor force (\texttt{pair\_touch\_13m}), and bimanual pressure arrays (\texttt{unit\_pa=10}). \\
 \midrule
 \multirow{2}{*}{\shortstack[l]{L2 Gripper /\\\texttt{StandardPad}}} & \texttt{RMtac}, \texttt{hapticwam-teleop-raw}, \texttt{DM-DataClaw} (58 leaves), \texttt{TacRich-Manip}, \texttt{taf-dataset}, \texttt{VitaSet}, \texttt{deform360} & \texttt{RMtac}: 343 ep / 169k fr; \texttt{DataClaw} clean subset: 32,548 ep / 12.22M fr & Validated 7/7 through \texttt{StandardPad} trend UV pipeline; \texttt{DataClaw} restricted to 58 leaves passing strict ID/file-integrity audit. \\
@@ -85,7 +90,9 @@ Beyond the six primary unified corpora in Table~\ref{tab:dataset_stats}, we audi
 
 \section{Additional Diagnostic Analyses}
 \label{app:diagnostics}
-Table~\ref{tab:ablations} summarizes the six controlled diagnostic axes in \bench{}, Table~\ref{tab:pilot_area} gives the per-hand pilot contact-area linear probe breakdown, and Figure~\ref{fig:scale_probe_diag} provides the $20\times 20$ peak-contact scaling zoom and per-seed frozen probe stability diagnostics referenced in Section~\ref{sec:exp_results}.
+% [Structural] Updated cross-reference after splitting former Sec. 5.2 (sec:exp_results)
+% into Sec. 5.2 (sec:exp_scaling) and Sec. 5.3 (sec:exp_probing).
+Table~\ref{tab:ablations} summarizes the six controlled diagnostic axes in \bench{}, Table~\ref{tab:pilot_area} gives the per-hand pilot contact-area linear probe breakdown, and Figure~\ref{fig:scale_probe_diag} provides the $20\times 20$ peak-contact scaling zoom and per-seed frozen probe stability diagnostics referenced in Sections~\ref{sec:exp_scaling}--\ref{sec:exp_probing}.
 
 \begin{table}[t]
 \centering
@@ -93,7 +100,7 @@ Table~\ref{tab:ablations} summarizes the six controlled diagnostic axes in \benc
 \resizebox{\columnwidth}{!}{%
 \begin{tabular}{llcc}
 \toprule
-\textbf{Diagnostic Axis} & \textbf{Controlled Variants} & \textbf{Pre-train Val} & \textbf{L1a.area (Val)} \\
+\textbf{Diagnostic Axis} & \textbf{Controlled Variants} & \textbf{Pre-train Val} & \textbf{Spatial Area (Val)} \\
 \midrule
 Architecture & \texttt{TouchDojo-0} vs.\ ViT & TouchDojo-0 scales; ViT~M/L collapse & \tbd \\
 Objective & \texttt{Recon} vs.\ \texttt{JEPA} (EMA/SIGReg) & \tbd & \tbd \\
@@ -104,7 +111,7 @@ Model Scale & \texttt{TouchDojo-0} XS$\to$XL / SharpaWave T$\to$L & $-90\%$ vs.\
 \bottomrule
 \end{tabular}%
 }
-\caption{Summary of controlled diagnostic ablation axes in \bench{}, populated with pre-training scaling and pilot \texttt{L1a.area} (\texttt{SharpaDex} val) findings.}
+\caption{Summary of controlled diagnostic ablation axes in \bench{}, populated with pre-training scaling and pilot Spatial contact-area (\texttt{SharpaDex} val) findings.}
 \label{tab:ablations}
 \end{table}
 
@@ -133,6 +140,85 @@ Model Scale & \texttt{TouchDojo-0} XS$\to$XL / SharpaWave T$\to$L & $-90\%$ vs.\
 \begin{figure*}[t]
     \centering
     \includegraphics[width=0.96\textwidth]{img/fig6_scale_and_probe_diag.png}
-    \caption{Scale-dependent reconstruction detail and frozen probe stability diagnostics. \textbf{(a)} $20\times 20$ peak-contact crop on \texttt{SharpaDex} (ep2868 f136) for \texttt{TouchDojo-0} XS$\to$XL: predictions sharpen monotonically while residual maps ($|\text{Pred}-\text{GT}|$, darker = lower error) fade as full-frame MAE drops $8.6\times$ ($1.33\times 10^{-3} \to 1.54\times 10^{-4}$). \textbf{(b--c)} \texttt{L1a.area} 1-epoch linear probe stability across seeds 0/1/2 (\texttt{SharpaDex} val, $N=101,832$): \texttt{TouchDojo-0-M/XL} stay consistent across both hands, whereas \texttt{LingBot-Touch Small-16} suffers cross-seed sign flips ($\rho = +0.24, +0.60, -0.53$) and mean/scale drift ($-0.46$ to $+1.25$~pp) on the left hand.}
+    \caption{Scale-dependent reconstruction detail and frozen probe stability diagnostics. \textbf{(a)} $20\times 20$ peak-contact crop on \texttt{SharpaDex} (ep2868 f136) for \texttt{TouchDojo-0} XS$\to$XL: predictions sharpen monotonically while residual maps ($|\text{Pred}-\text{GT}|$, darker = lower error) fade as full-frame MAE drops $8.6\times$ ($1.33\times 10^{-3} \to 1.54\times 10^{-4}$). \textbf{(b--c)} Spatial contact-area 1-epoch linear probe stability across seeds 0/1/2 (\texttt{SharpaDex} val, $N=101,832$): \texttt{TouchDojo-0-M/XL} stay consistent across both hands, whereas \texttt{LingBot-Touch Small-16} suffers cross-seed sign flips ($\rho = +0.24, +0.60, -0.53$) and mean/scale drift ($-0.46$ to $+1.25$~pp) on the left hand.}
     \label{fig:scale_probe_diag}
 \end{figure*}
+
+\begin{table*}[t]
+    \centering
+    \footnotesize
+    \renewcommand{\arraystretch}{1.02}
+    \setlength{\tabcolsep}{2.3pt}
+    \resizebox{\textwidth}{!}{%
+        \begin{tabular}{l cccccc cccccc cccccc cc}
+            \toprule
+            \multirow{2}{*}{\textbf{Encoder}}
+                                                     & \multicolumn{6}{c}{\textbf{Contact Area MAE} (pp $\downarrow$)}
+                                                     & \multicolumn{6}{c}{\textbf{Contact Intensity MAE} (gray $\downarrow$)}
+                                                     & \multicolumn{6}{c}{\textbf{Per-Finger Force $R^2$} ($\uparrow$)}
+                                                     & \multicolumn{2}{c}{\textbf{Force Err.} (kNN$^*$ $\downarrow$)}                                                                                                                                                                                                                                                                                                                                                                   \\
+            \cmidrule(lr){2-7} \cmidrule(lr){8-13} \cmidrule(lr){14-19} \cmidrule(lr){20-21}
+                                                     & \textbf{Lin.}                                                          & \textbf{Attn.}  & \textbf{Gated}  & \textbf{MLP}    & \textbf{Ridge$^*$} & \textbf{kNN$^*$}
+                                                     & \textbf{Lin.}                                                          & \textbf{Attn.}  & \textbf{Gated}  & \textbf{MLP}    & \textbf{Ridge$^*$} & \textbf{kNN$^*$}
+                                                     & \textbf{Lin.}                                                          & \textbf{Attn.}  & \textbf{Gated}  & \textbf{MLP}    & \textbf{Ridge$^*$} & \textbf{kNN$^*$}
+                                                     & \textbf{NRMSE}                                                         & \textbf{MAE}                                                                                                                                                                                                                                                                                                                                            \\
+            \midrule
+            \texttt{TouchDojo-0-XS}                  & 0.2082                                                                 & 0.6565          & 0.0650          & 0.0757          & 0.0142             & 0.0092           & 0.2683          & 2.1206          & 0.1138          & 0.0820          & 0.0029          & 0.0019          & 0.5770          & 0.6018          & 0.6147          & 0.6707          & 0.6247          & 0.7393          & 0.5010          & 0.7111          \\
+            \texttt{TouchDojo-0-S}                   & 0.0539                                                                 & 4.8798          & 0.0553          & 0.0571          & 0.0135             & 0.0092           & 0.1350          & 13.6289         & 0.0606          & 0.0558          & 0.0028          & 0.0019          & 0.5944          & 0.6361          & 0.6572          & 0.6973          & 0.6777          & 0.7723          & 0.4684          & 0.6626          \\
+            \texttt{TouchDojo-0-M}                   & 0.0436                                                                 & 2.3995          & 0.0623          & 0.1108          & 0.0111             & 0.0088           & 0.2861          & 4.9417          & \textbf{0.0181} & 0.0667          & 0.0017          & 0.0017          & 0.6060          & 0.6416          & 0.6558          & 0.7189          & 0.7150          & 0.7691          & 0.4719          & 0.6681          \\
+            \texttt{TouchDojo-0-L}                   & 0.0350                                                                 & 21.5926         & 0.0684          & 0.0547          & 0.0088             & 0.0087           & 0.1769          & 50.9376         & 0.0419          & 0.0688          & 0.0012          & \textbf{0.0016} & 0.6488          & 0.6529          & 0.6911          & \textbf{0.7321} & 0.7533          & 0.7771          & 0.4630          & 0.6523          \\
+            \texttt{TouchDojo-0-XL}                  & 0.0570                                                                 & 1.3583          & 0.0912          & 0.0598          & \textbf{0.0081}    & \textbf{0.0083}  & 0.0736          & 1.7961          & 0.1406          & 0.0654          & \textbf{0.0012} & 0.0019          & 0.6579          & \textbf{0.6661} & \textbf{0.6948} & 0.7224          & \textbf{0.7649} & \textbf{0.7870} & \textbf{0.4526} & \textbf{0.6252} \\
+            \midrule
+            \texttt{TouchDojo-0-Temp-XS}             & 0.0397                                                                 & 0.1199          & 0.0419          & 0.0637          & 0.0156             & 0.0110           & 0.0380          & 0.1954          & 0.0347          & 0.0527          & 0.0035          & 0.0025          & 0.5879          & 0.6171          & 0.5990          & 0.6657          & 0.6239          & 0.7380          & 0.5038          & 0.7033          \\
+            \texttt{TouchDojo-0-Temp-S}              & \textbf{0.0321}                                                        & \textbf{0.0594} & 0.0316          & \textbf{0.0378} & 0.0143             & 0.0108           & 0.0301          & 0.1035          & 0.0384          & 0.0431          & 0.0030          & 0.0023          & 0.6036          & 0.6426          & 0.6372          & 0.7015          & 0.6743          & 0.7682          & 0.4726          & 0.6533          \\
+            \texttt{TouchDojo-0-Temp-M}              & 0.0866                                                                 & 0.0782          & 0.0715          & 0.0703          & 0.0111             & 0.0103           & 0.0709          & 0.1048          & 0.0553          & 0.0514          & 0.0017          & 0.0019          & 0.5973          & 0.6556          & 0.6397          & 0.7086          & 0.7113          & 0.7655          & 0.4753          & 0.6527          \\
+            \texttt{TouchDojo-0-Temp-L}              & 0.0421                                                                 & 0.0766          & 0.0480          & 0.0414          & 0.0098             & 0.0102           & 0.0756          & 0.1827          & 0.0524          & 0.0617          & 0.0015          & 0.0020          & 0.6239          & 0.6329          & 0.6828          & 0.7034          & 0.7404          & 0.7687          & 0.4719          & 0.6582          \\
+            \texttt{TouchDojo-0-Temp-XL}             & 0.0571                                                                 & 0.0927          & 0.0494          & 0.0522          & 0.0109             & 0.0114           & 0.0507          & 0.2586          & 0.0304          & 0.0502          & 0.0017          & 0.0021          & 0.5984          & 0.6004          & 0.6316          & 0.6825          & 0.7476          & 0.7530          & 0.4883          & 0.6905          \\
+            \texttt{TouchDojo-0-Temp-XL}$^\ddagger$  & 0.0601                                                                 & 0.0724          & \textbf{0.0312} & 0.0670          & 0.0099             & 0.0107           & 0.0512          & 0.1690          & 0.0506          & 0.0634          & 0.0013          & 0.0021          & 0.6187          & 0.6432          & 0.6594          & 0.7021          & 0.7539          & 0.7728          & 0.4673          & 0.6531          \\
+            \midrule
+            \texttt{LingBot-Touch Tiny}              & 0.4842                                                                 & 2.4157          & 0.0385          & 0.0551          & 0.0224             & 0.0212           & 1.5579          & 4.5773          & 0.0613          & \textbf{0.0391} & 0.0102          & 0.0094          & 0.6580          & 0.6424          & 0.6684          & 0.6738          & 0.7304          & 0.7195          & 0.5189          & 0.8682          \\
+            \texttt{LingBot-Touch Small16}           & 0.3503                                                                 & 0.4688          & 0.0473          & 0.0553          & 0.0242             & 0.0219           & 0.5222          & 0.8482          & 0.0734          & 0.0654          & 0.0112          & 0.0098          & \textbf{0.6744} & 0.6591          & 0.6811          & 0.6848          & 0.7153          & 0.7318          & 0.5064          & 0.8540          \\
+            \texttt{LingBot-Touch Small32}$^\dagger$ & 0.0763                                                                 & 0.0689          & 0.0449          & 0.0574          & 0.0258             & 0.0216           & 0.0559          & \textbf{0.0587} & 0.0375          & 0.0622          & 0.0118          & 0.0094          & 0.6625          & 0.6384          & 0.6750          & 0.6791          & 0.7140          & 0.7423          & 0.4991          & 0.7597          \\
+            \texttt{Tactile-JEPA (DECO)}             & 0.0794                                                                 & 0.0766          & 0.0738          & 0.0655          & 0.0255             & 0.0235           & 0.0676          & 0.0792          & 0.0765          & 0.0982          & 0.0109          & 0.0099          & 0.5272          & 0.5402          & 0.5334          & 0.5585          & 0.6397          & 0.5974          & 0.6222          & 1.0525          \\
+            \texttt{TouchDojo-JEPA-B}                & 0.0453                                                                 & 0.1208          & 0.0464          & 0.0810          & 0.0202             & 0.0181           & \textbf{0.0300} & 0.1122          & 0.0566          & 0.0637          & 0.0057          & 0.0053          & 0.3703          & 0.3845          & 0.3788          & 0.3890          & 0.6019          & 0.5493          & 0.6667          & 1.0285          \\
+            \bottomrule
+        \end{tabular}%
+    }
+    \par\vspace{4pt}
+    \setlength{\tabcolsep}{2.8pt}
+    \resizebox{\textwidth}{!}{%
+        \begin{tabular}{l cccccc ccccc ccccc}
+            \toprule
+            \multirow{2}{*}{\textbf{Encoder}}
+                                                     & \multicolumn{6}{c}{\textbf{Future Force $\Delta F_4$ NRMSE} ($\downarrow$)}
+                                                     & \multicolumn{5}{c}{\textbf{Contact Event F1} ($\uparrow$)}
+                                                     & \multicolumn{5}{c}{\textbf{Contact Phase F1} ($\uparrow$)}                                                                                                                                                                                                                                                                                                    \\
+            \cmidrule(lr){2-7} \cmidrule(lr){8-12} \cmidrule(lr){13-17}
+                                                     & \textbf{Lin.}                                                               & \textbf{Attn.}  & \textbf{Gated}  & \textbf{MLP}    & \textbf{Ridge$^*$} & \textbf{kNN$^*$}
+                                                     & \textbf{Lin.}                                                               & \textbf{Attn.}  & \textbf{Gated}  & \textbf{MLP}    & \textbf{kNN$^*$}
+                                                     & \textbf{Lin.}                                                               & \textbf{Attn.}  & \textbf{Gated}  & \textbf{MLP}    & \textbf{kNN$^*$}                                                                                                                                                                                                          \\
+            \midrule
+            \texttt{TouchDojo-0-XS}                  & 0.9909                                                                      & 0.9933          & 0.9923          & 0.9912          & 0.9884             & 1.0622           & 0.0000          & 0.0000          & 0.0000          & 0.0000          & 0.0038          & 0.3930          & 0.3653          & 0.3599          & 0.3595          & 0.4158          \\
+            \texttt{TouchDojo-0-S}                   & 0.9900                                                                      & 0.9906          & 0.9911          & 0.9887          & 0.9867             & 1.0671           & 0.0000          & 0.0000          & 0.0000          & 0.0000          & 0.0050          & 0.3855          & 0.3664          & 0.3597          & 0.3595          & 0.4161          \\
+            \texttt{TouchDojo-0-M}                   & 0.9880                                                                      & 0.9904          & 0.9878          & 0.9860          & 0.9841             & 1.0684           & 0.0000          & 0.0000          & 0.0000          & 0.0000          & 0.0056          & 0.3849          & 0.3684          & 0.3593          & 0.3595          & 0.4160          \\
+            \texttt{TouchDojo-0-L}                   & 0.9868                                                                      & 0.9893          & 0.9869          & 0.9845          & 0.9820             & 1.0609           & 0.0000          & 0.0000          & 0.0000          & 0.0000          & 0.0074          & 0.3988          & 0.3753          & 0.3597          & 0.3596          & 0.4163          \\
+            \texttt{TouchDojo-0-XL}                  & 0.9855                                                                      & 0.9912          & 0.9882          & 0.9847          & 0.9809             & 1.0580           & 0.0000          & 0.0000          & 0.0000          & 0.0000          & 0.0029          & 0.3921          & 0.3756          & 0.3595          & 0.3596          & 0.4155          \\
+            \midrule
+            \texttt{TouchDojo-0-Temp-XS}             & 0.9904                                                                      & 0.9909          & 0.9914          & 0.9878          & 0.9874             & 1.0369           & 0.0012          & 0.0221          & 0.0343          & 0.0091          & 0.4694          & 0.3771          & 0.3493          & 0.3544          & 0.4111          & 0.6056          \\
+            \texttt{TouchDojo-0-Temp-S}              & 0.9874                                                                      & 0.9870          & 0.9829          & 0.9810          & 0.9825             & 1.0102           & 0.0030          & 0.1214          & 0.1241          & 0.1324          & 0.5304          & 0.3859          & 0.4950          & 0.4719          & 0.5172          & 0.6442          \\
+            \texttt{TouchDojo-0-Temp-M}              & 0.9867                                                                      & 0.9896          & 0.9899          & 0.9719          & 0.9755             & \textbf{0.9956}  & 0.0010          & 0.6034          & 0.5211          & 0.6670          & 0.5938          & 0.4361          & 0.7459          & 0.6438          & 0.7921          & \textbf{0.6986} \\
+            \texttt{TouchDojo-0-Temp-L}              & 0.9789                                                                      & 0.9797          & 0.9772          & \textbf{0.9611} & \textbf{0.9629}    & 0.9972           & \textbf{0.2443} & \textbf{0.7292} & \textbf{0.6552} & \textbf{0.7404} & \textbf{0.5962} & \textbf{0.4946} & \textbf{0.8090} & \textbf{0.7259} & \textbf{0.8546} & 0.6965          \\
+            \texttt{TouchDojo-0-Temp-XL}             & 0.9848                                                                      & 0.9925          & 0.9898          & 0.9765          & 0.9675             & 1.0168           & 0.0006          & 0.0007          & 0.0010          & 0.0164          & 0.4069          & 0.3858          & 0.4099          & 0.3748          & 0.4404          & 0.5828          \\
+            \texttt{TouchDojo-0-Temp-XL}$^\ddagger$  & 0.9793                                                                      & 0.9798          & 0.9813          & 0.9675          & 0.9690             & 1.0126           & 0.0010          & 0.0008          & 0.0005          & 0.0021          & 0.4347          & 0.3866          & 0.4105          & 0.3763          & 0.4293          & 0.5948          \\
+            \midrule
+            \texttt{LingBot-Touch Tiny}              & 0.9831                                                                      & 0.9907          & 0.9829          & 0.9830          & 0.9768             & 1.0472           & 0.1671          & 0.1673          & 0.1842          & 0.1959          & 0.3586          & 0.4282          & 0.4274          & 0.4357          & 0.4447          & 0.5433          \\
+            \texttt{LingBot-Touch Small16}           & \textbf{0.9709}                                                             & \textbf{0.9794} & \textbf{0.9703} & 0.9724          & 0.9719             & 1.0346           & 0.1709          & 0.1298          & 0.1751          & 0.1596          & 0.3511          & 0.4413          & 0.4383          & 0.4478          & 0.4679          & 0.5419          \\
+            \texttt{LingBot-Touch Small32}$^\dagger$ & 0.9804                                                                      & 1.0098          & 0.9798          & 0.9841          & 0.9778             & 1.0477           & 0.0957          & 0.0560          & 0.1149          & 0.0624          & 0.2316          & 0.4023          & 0.4169          & 0.4205          & 0.4202          & 0.4849          \\
+            \texttt{Tactile-JEPA (DECO)}             & 0.9949                                                                      & 1.0006          & 0.9944          & 0.9952          & 0.9913             & 1.0575           & 0.0000          & 0.0000          & 0.0000          & 0.0000          & 0.4687          & 0.3239          & 0.3271          & 0.3272          & 0.3274          & 0.5923          \\
+            \texttt{TouchDojo-JEPA-B}                & 0.9942                                                                      & 0.9950          & 0.9938          & 0.9946          & 0.9879             & 1.0781           & 0.0000          & 0.0000          & 0.0000          & 0.0000          & 0.0000          & 0.3270          & 0.3290          & 0.3321          & 0.3304          & 0.2755          \\
+            \bottomrule
+        \end{tabular}%
+    }
+    \caption{Full per-scale frozen representation readability breakdown (\texttt{XS}--\texttt{XL} and all baselines) on the \texttt{SharpaDex} validation split, complementing the representative-model comparison in Table~\ref{tab:l1_readability} and the scaling summary in Table~\ref{tab:scaling_summary}.}
+    \label{tab:l1_full_scaling}
+\end{table*}

@@ -1,17 +1,23 @@
 \section{Introduction}
 \label{sec:intro}
 
+% [Narrative Chain] 1. Why the field matters (tactile feedback & general tactile representations).
 Rich tactile and force feedback is indispensable for contact-rich manipulation, enabling robots to perceive contact localization, load distribution, and incipient slip that vision alone cannot reliably resolve.
 Building general-purpose tactile representations that transfer across tasks and hardware has therefore become a central goal for robotic manipulation \citep{sharma2025sparshskin,chen2026genforce,han2026lingbottouch}.
+% [Narrative Chain] 2. Core problems: two structural barriers blocking fair development & comparison.
 However, developing and fairly comparing general tactile encoders remains hindered by severe cross-hardware heterogeneity and confounded evaluation protocols.
 
+% [Narrative Chain] 2a. Problem 1: cross-embodiment & cross-sensor heterogeneity.
 First, \textbf{cross-embodiment and cross-sensor heterogeneity} fractures tactile data into incompatible silos.
 Articulated dexterous hands rely on multi-fingered deformation arrays, whereas parallel grippers use visuo-tactile elastomer cameras with distinct mechanics and coverage \citep{chen2026genforce}.
 Pooling raw streams without a shared anatomical frame is ill-posed, while per-frame normalization destroys intensity trends and conflates uninstrumented regions with zero contact.
+% [Narrative Chain] 3a & 4a. Prior unification approaches and their limitations.
 Existing unification methods focus on localized gripper alignment \citep{chen2026uniforce,jiang2026taffoundation,han2026lingbottouch} or policy-centric MANO retargeting \citep{zhang2025unitachand,zhang2026ttp}, lacking a standardized protocol that separates validity masks, fixed-scale trends, and verified physical forces.
 
+% [Narrative Chain] 2b. Problem 2: confounded evaluation protocols.
 Second, \textbf{confounded evaluation protocols} obscure frozen representation quality.
 Comparing encoders via heterogeneous pre-training losses, unequal native decoders, or end-to-end policy fine-tuning conflates representation quality with decoder or policy capacity: across over 5,000 real-world rollouts, \citet{murooka2026evaluating} show that the same pretrained Sparsh encoder rises from $65.3\%$ success when frozen to $81.7\%$ when fine-tuned end-to-end.
+% [Narrative Chain] 3b & 4b. Prior frozen-probe efforts and their limitations.
 Even where frozen probes are adopted \citep{chen2026uniforce,jiang2026taffoundation,wei2026tacverse}, protocols focus on isolated targets without jointly evaluating spatial contact retention, physical force and temporal dynamics readout, and cross-embodiment transfer.
 
 \begin{figure*}[t]
