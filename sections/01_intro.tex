@@ -23,16 +23,17 @@ Even where frozen probes are adopted \citep{chen2026uniforce,jiang2026taffoundat
 \begin{figure*}[t]
     \centering
     \includegraphics[width=0.90\textwidth]{img/fig1_overview_v2.png}
-    \caption{Overview of \bench{}. Dual-route retargeting maps heterogeneous tactile streams from articulated dexterous hands and parallel grippers onto a canonical MANO UV atlas with explicit validity masks and fixed global scaling. Built on this unified space, the three-stage benchmark connects training-time spatial reconstruction, standardized frozen probing across physical and temporal targets, and downstream simulation and real-world policy validation.}
+    % [Wording] Condensed Fig. 1 caption to avoid repeating the Abstract and Intro closing paragraph verbatim.
+    \caption{Overview of \bench{}. Dual-route retargeting maps dexterous-hand and parallel-gripper tactile streams onto a canonical MANO UV atlas with validity masks and fixed scaling, supporting a three-stage suite of latent reconstruction, frozen probing, and downstream policy validation.}
     \label{fig:overview}
 \end{figure*}
 
-To bridge both gaps, we introduce \bench{} (Figure~\ref{fig:overview}), a unified cross-embodiment tactile dataset, frozen representation benchmark, and pretrained encoder family grounded on a canonical MANO UV surface \citep{romero2017embodied}.
-To decouple representation quality from decoder and policy capacity, \bench{} evaluates tactile representations across a three-stage suite: \textbf{training-time diagnostics} via latent-only UV spatial reconstruction, \textbf{frozen benchmark probing} of contact proxies, verified physical forces, and temporal dynamics across diverse encoders, and \textbf{simulation and real-world validation} via downstream closed-loop policy rollouts.
-Our contributions are fourfold:
+% [Wording] Removed the redundant three-stage summary sentence before the bullet list
+% and tightened each contribution bullet to eliminate repetition with the Abstract.
+To bridge both gaps, we introduce \bench{} (Figure~\ref{fig:overview}), a unified cross-embodiment tactile dataset, frozen representation benchmark, and pretrained encoder family grounded on a canonical MANO UV surface \citep{romero2017embodied}. Our contributions are fourfold:
 \begin{itemize}[leftmargin=*,nosep]
-    \item \textbf{Dual-Route Retargeting:} Two complementary pipelines map articulated dexterous hands and parallel grippers onto a canonical MANO UV atlas while preserving fixed-scale intensity trends and explicit sensor validity masks.
-    \item \textbf{Unified Multi-Source Dataset:} Under a fixed-scale standardization protocol, we unify six dexterous-hand and parallel-gripper manipulation corpora into a standardized bimanual UV video format.
-    \item \textbf{Three-Stage Evaluation Suite:} A unified protocol linking training-time latent reconstruction, standardized frozen probing across physical and temporal targets, and downstream simulation and real-world policy validation.
-    \item \textbf{\texttt{TouchDojo-0} Encoder Family:} A scalable family of 2D spatial-latent tactile encoders trained on the unified MANO UV corpus, providing a strong open baseline for cross-embodiment tactile representation learning.
+    \item \textbf{Dual-Route Retargeting:} Complementary pipelines mapping articulated hands and parallel grippers onto a canonical MANO UV atlas with fixed scaling and explicit validity masks.
+    \item \textbf{Unified Multi-Source Corpus:} Six dexterous-hand and parallel-gripper manipulation corpora standardized into a bimanual $128\times 256$ MANO UV format.
+    \item \textbf{Three-Stage Evaluation Suite:} A unified protocol linking latent-only UV reconstruction, standardized frozen probing across spatial, physical, and temporal targets, and closed-loop policy validation.
+    \item \textbf{\texttt{TouchDojo-0} Encoder Family:} Scalable 2D spatial-latent tactile encoders trained on the unified corpus, providing a strong open baseline for cross-embodiment tactile representation learning.
 \end{itemize}

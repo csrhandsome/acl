@@ -5,11 +5,13 @@
 
 \subsection{Three-Stage Evaluation Suite}
 \label{sec:taxonomy}
-Built upon the unified MANO UV corpus (Section~\ref{sec:retarget_data}), \bench{} decouples representation quality from decoder capacity and policy learning variance across three progressive stages:
-\begin{itemize}
-    \item \textbf{Stage~1: Training-Time Diagnostics.} We assess spatial contact and intensity retention via latent-only UV reconstruction, tracking scaling behavior and representation bottlenecks across model capacities.
-    \item \textbf{Stage~2: Frozen Representation Probing.} Keeping all encoders frozen, we train standardized low-capacity probes across spatial, physical, and temporal prediction targets.
-    \item \textbf{Stage~3: Closed-Loop Policy Validation.} We attach an identical lightweight policy head to each frozen encoder in simulation and on physical hardware to test whether offline probe readability transfers to manipulation performance.
+% [Formatting & Wording] Added compact list spacing [leftmargin=*,nosep] and tightened
+% stage descriptions to avoid verbatim repetition with Section 1.
+Built upon the unified MANO UV corpus (Section~\ref{sec:retarget_data}), \bench{} decouples representation quality from decoder and policy capacity across three stages:
+\begin{itemize}[leftmargin=*,nosep]
+    \item \textbf{Stage~1: Training-Time Diagnostics.} Latent-only UV reconstruction evaluates spatial contact retention, scaling behavior, and collapse bottlenecks.
+    \item \textbf{Stage~2: Frozen Representation Probing.} Low-capacity probes read out spatial, physical, and temporal targets from frozen encoders under identical splits.
+    \item \textbf{Stage~3: Closed-Loop Policy Validation.} An identical lightweight policy head tests whether offline probe readability transfers to simulation and real-robot control.
 \end{itemize}
 
 % Figure 3 (three-stage evaluation suite) commented out per user request.
@@ -37,29 +39,25 @@ On single frames with externally verified wrench ground truth (Section~\ref{sec:
 \paragraph{Predictive.}
 Over 16-frame sequences, we evaluate four dynamic and forward-looking targets: future $k$-frame force or proxy changes ($\Delta F$), binary contact onset and offset events, five-stage contact phases (none, onset, load, unload, and release), and incipient slip on streams with verified shear and wrench labels.
 
-% [Structural & Wording] Added concise Sec. 4.3 introducing the TouchDojo-0 2D spatial-latent
-% CNN encoder family (architecture overview + qualitative rationale for preserving a 3D spatial
-% feature volume instead of pooling to a 1D global bottleneck).
+% [Structural & Wording] Condensed Sec. 4.3 into tighter prose ready to anchor the upcoming
+% encoder family architecture figure, trimming overlap with Sec. 5.2 collapse analysis.
 \subsection{The \texttt{TouchDojo-0} Encoder Family}
 \label{sec:touchdojo0}
 
-\paragraph{Architecture.}
-To provide a native, scalable reference model on the unified MANO UV space, we design \texttt{TouchDojo-0}, a family of convolutional tactile encoders spanning five parameter scales from \texttt{XS} ($0.03\text{M}$) to \texttt{XL} ($3.44\text{M}$) in both static single-frame and 16-frame temporal (\texttt{TouchDojo-0-Temp}) variants.
-Given a standardized $128\times 256$ bimanual UV map or a 16-frame clip, the convolutional backbone downsamples the input into a compact 3D spatial feature volume $Z \in \mathbb{R}^{C \times H' \times W'}$ rather than flattening it into a single global vector.
-During pre-training, a lightweight convolutional decoder reconstructs the input UV map directly from $Z$ under a validity-masked reconstruction objective, and only the frozen spatial volume $Z$ is exposed to downstream probes and policies.
+To provide a scalable reference model on the canonical MANO UV space, we introduce \texttt{TouchDojo-0}, a family of convolutional tactile encoders spanning five parameter scales from \texttt{XS} ($0.03\text{M}$) to \texttt{XL} ($3.44\text{M}$) in static single-frame and 16-frame temporal (\texttt{TouchDojo-0-Temp}) variants.
+Given a $128\times 256$ bimanual UV map or 16-frame clip, the backbone downsamples inputs into a compact 3D spatial feature volume $Z \in \mathbb{R}^{C \times H' \times W'}$ rather than pooling into a 1D global vector.
+During pre-training, a lightweight convolutional decoder reconstructs the UV map from $Z$ under a validity-masked objective, while only frozen $Z$ is exposed to downstream probes and policies.
 
-% [Wording] Replaced question-style heading ("Why a Spatial Feature Volume?")
-% with a declarative heading consistent with the rest of the paper.
 \paragraph{Design Rationale.}
-Tactile contact on a canonical hand atlas is inherently sparse and spatially localized to individual fingertips or gripper pads, while large regions remain uninstrumented or inactive.
-Collapsing the UV map into a 1D global bottleneck forces localized contact peaks to compete with background texels and can drive the encoder toward an input-invariant mean template.
-Retaining a 3D spatial feature volume preserves explicit 2D anatomical locality across the MANO UV grid, allowing the encoder to represent fine-grained contact distribution and local load intensity cleanly across scales, while extending the same spatial volume over 16-frame clips in \texttt{TouchDojo-0-Temp} captures dynamic load changes without discarding spatial topology.
+Because tactile contact on a hand atlas is sparse and localized to fingertips or gripper pads, collapsing the UV grid into a 1D global bottleneck forces local contact peaks to compete with inactive regions and encourages input-invariant mean templates.
+Retaining a 3D spatial feature volume preserves explicit 2D anatomical locality across scales, and extending $Z$ over 16-frame clips in \texttt{TouchDojo-0-Temp} captures dynamic load changes without discarding spatial topology.
 
 % [Formatting] Placed fig:l0_qualitative at the end of Sec. 4 so it is read on Page 5
 % and lands cleanly at the top of Page 6 (allowing Table 3 and Figure 5 to settle on Pages 7 and 8 before References).
 \begin{figure*}[t]
     \centering
     \includegraphics[width=0.82\textwidth]{img/fig4_l0_qualitative_v2.png}
-    \caption{Training-time latent-only UV reconstruction on \texttt{SharpaDex} (5-finger), \texttt{FTP-1} (3-finger), and \texttt{TacVerse} (2-pad; linear \texttt{inferno}, row-normalized to GT peak). \texttt{TouchDojo-0-XL/M} recover localized peaks; \texttt{SharpaWave Deform Encoder (Large)} collapses to an input-invariant template ($\max=0.135$, pairwise diff $<10^{-7}$) and ViT~M outputs zero.}
+    % [Wording] Tightened Fig. 3 caption by omitting low-level diagnostic constants already discussed in Appendix.
+    \caption{Training-time latent-only UV reconstruction on \texttt{SharpaDex} (5-finger), \texttt{FTP-1} (3-finger), and \texttt{TacVerse} (2-pad; linear \texttt{inferno}, row-normalized to GT peak). \texttt{TouchDojo-0-XL/M} recover localized peaks, whereas \texttt{SharpaWave Deform Encoder (Large)} collapses to an input-invariant template and ViT~M outputs zero.}
     \label{fig:l0_qualitative}
 \end{figure*}

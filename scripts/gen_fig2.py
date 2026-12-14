@@ -31,6 +31,10 @@ User Design Notes:
 - Col 3 & Route B cleanup: omit b0,b1,b2 label in Barycentric Map and remove the
   bottom italic StandardPad fallback line in Route B (matching Route A's
   compact 32.6 mm lane height).
+- User update (Dec 2026): Route A Col 1 (Hand Kinematics / Wrist-centered pose)
+  decluttered by removing the right-side tactile dot image and 5 status dots,
+  retaining only the Sharpa URDF hand -> 21-kpt skeleton centered symmetrically
+  in the card.
 
 Usage:
     uv run --with matplotlib --with numpy --with pillow python scripts/gen_fig2.py
@@ -214,20 +218,14 @@ def _draw_mini_skeleton(cv, kx, cy, scale, color, dashed=False, rot=0.0):
 # ---------------------------------------------------------------------------
 
 def draw_route_a_col1_prep(cv, cx, cy):
-    """Col 1: Real URDF hand -> 21-kpt FK skeleton + real tactile luma (skip missing)."""
-    place_rgba_image(cv, "assets/fig1/_urdf_sharpa.png", cx=cx - 7.5, cy=cy, w=5.8, z=7, alpha=0.96)
-    cv.arrow([(cx - 4.3, cy), (cx - 2.9, cy)], color=C_SLATE, lw=0.55, head=0.65)
-    _draw_mini_skeleton(cv, cx + 0.7, cy - 0.4, scale=0.88, color=C_SLATE)
-    h_dot = place_rgba_image(cv, "assets/fig1/_tactile_dot.png", cx=cx + 8.0, cy=cy + 1.1, w=4.6, z=7)
-    cv.ax.add_patch(
-        Rectangle((cx + 5.7, cy + 1.1 - h_dot / 2.0), 4.6, h_dot, fc="none", ec=C_SLATE, lw=0.45, zorder=8)
-    )
-    for i in range(5):
-        dx = cx + 8.0 + (i - 2) * 1.05
-        if i < 4:
-            cv.ax.add_patch(Circle((dx, cy - 2.5), 0.36, fc=C_ACCENT, ec="none", zorder=7))
-        else:
-            cv.ax.add_patch(Circle((dx, cy - 2.5), 0.36, fc="white", ec=C_MUTED, lw=0.4, ls="--", zorder=7))
+    """Col 1: Real Sharpa URDF hand -> 21-kpt FK skeleton, centered symmetrically in the card.
+
+    User feedback (Dec 2026): removed the right-side tactile dot preview and 5 status dots
+    and centered the Sharpa hand + skeleton pair cleanly inside the Hand Kinematics card.
+    """
+    place_rgba_image(cv, "assets/fig1/_urdf_sharpa.png", cx=cx - 5.4, cy=cy, w=6.6, z=7, alpha=0.96)
+    cv.arrow([(cx - 1.5, cy), (cx + 1.1, cy)], color=C_SLATE, lw=0.55, head=0.7)
+    _draw_mini_skeleton(cv, cx + 6.0, cy - 0.4, scale=0.96, color=C_SLATE)
 
 
 def draw_route_a_col2_align(cv, cx, cy):

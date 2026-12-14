@@ -17,28 +17,25 @@ Third, \textbf{fixed global scaling}, or training-frozen scaling, is enforced in
 Mapping heterogeneous hands and grippers onto the canonical MANO surface follows a unified geometric pipeline of canonical alignment, 3D surface projection, and protocol-compliant UV export (Figure~\ref{fig:retarget_pipeline}), diverging only where hardware kinematics require dynamic versus static correspondence. Implementation constants and the full 8-embodiment alignment gallery appear in Appendix~\ref{app:retarget}.
 % [Formatting] fig:retarget_pipeline moved to the end of sections/02_related.tex so it lands on Page 3 top.
 
+% [Wording] Condensed Dual-Route Retargeting prose to trim overlong ACL paragraphs while
+% preserving Eq. (1), Route A/B geometric distinctions, and barycentric UV mapping.
 \paragraph{Canonical Alignment.}
 For articulated dexterous hands (\textbf{Route~A}), finger motion continuously alters sensor placement relative to the palm.
-From the joint configuration $q$, we extract wrist-centered kinematic keypoints and 16 unit bone directions; matching unit directions eliminates link-length mismatch across hand morphologies.
-At each frame, we fit the MANO global axis-angle rotation $r\in\mathbb{R}^3$ and PCA pose $z\in\mathbb{R}^{15}$ via regularized nonlinear least squares:
+From joint configuration $q$, we extract wrist-centered keypoints and 16 unit bone directions to eliminate link-length mismatch, fitting the MANO global rotation $r\in\mathbb{R}^3$ and PCA pose $z\in\mathbb{R}^{15}$ per frame via regularized nonlinear least squares:
 \begin{equation}
     \min_{r,z} \sum_{k=1}^{16}
     \left\|\hat{u}^{\mathrm{MANO}}_k(r,z)
     -\hat{u}^{\mathrm{robot}}_k(q)\right\|_2^2
     + \lambda\|z\|_2^2,
 \end{equation}
-followed by an 11-anchor similarity transform \citep{umeyama1991least} that seats the fitted MANO mesh onto the robot keypoints.
-For two-finger parallel grippers (\textbf{Route~B}), the absence of articulated finger DoFs allows dynamic fitting to degenerate into a \emph{static canonical container}: we assign the two gripper pads to the MANO thumb and index surfaces offline, holding the sensor geometry fixed while adapting MANO's local finger surfaces to preserve the full sensor region of interest.
+followed by an 11-anchor similarity transform \citep{umeyama1991least} seating the MANO mesh onto the robot keypoints.
+For two-finger parallel grippers (\textbf{Route~B}), dynamic fitting degenerates into a \emph{static canonical container}: we assign the two gripper pads to the MANO thumb and index surfaces offline, holding sensor geometry fixed while adapting MANO's local surfaces to preserve the full region of interest.
 
-\paragraph{3D Surface Projection.}
-Once aligned in 3D, tactile readings are transferred onto the MANO surface while respecting sensor geometry.
-In Route~A, deformation intensities from each observed fingertip are projected onto nearby MANO vertices within the distal phalanx's local orthonormal frame, tracking the curved sensor surface as the finger articulates while leaving uninstrumented fingers unobserved.
-In Route~B, continuous depth maps reconstructed from visuo-tactile images are mapped via a precomputed barycentric lookup table associating each sensor pixel with a MANO triangle.
-Because the 3D mesh and 2D atlas share identical barycentric weights $b_i$, each valid pixel maps directly via $p_{\mathrm{UV}}=\sum_{i=0}^2 b_i\,\mathrm{UV}_i$, with unobserved texels preserved as undefined rather than zero.
-For uncalibrated gripper corpora lacking pixel-to-mesh geometry, a fallback projection (\texttt{StandardPad}) places rectangular arrays onto the canonical thumb and index footprints using training-frozen baselines and scales to preserve temporal trends.
-
-\paragraph{Protocol-Compliant UV Export.}
-Finally, both routes aggregate per-texel measurements via face-averaged rasterization for articulated hands or per-texel averaging for grippers, then quantize them under fixed global ranges alongside explicit binary validity masks, yielding unified $128\times 256$ bimanual UV streams ready for cross-embodiment learning.
+\paragraph{3D Surface Projection and UV Export.}
+In Route~A, fingertip deformation intensities project onto nearby MANO vertices in each distal phalanx's local orthonormal frame, leaving uninstrumented fingers unobserved.
+In Route~B, reconstructed visuo-tactile depth maps map via a precomputed barycentric lookup table associating each sensor pixel with a MANO triangle: because the 3D mesh and 2D atlas share barycentric weights $b_i$, each valid pixel transfers directly via $p_{\mathrm{UV}}=\sum_{i=0}^2 b_i\,\mathrm{UV}_i$, with unobserved texels left undefined.
+For uncalibrated gripper corpora lacking pixel-to-mesh geometry, a \texttt{StandardPad} fallback places rectangular arrays onto canonical thumb and index footprints under training-frozen baselines and scales.
+Both routes then aggregate per-texel readings and quantize them under fixed global ranges with binary validity masks, yielding standardized $128\times 256$ bimanual UV streams.
 
 \subsection{Unified Six-Source Corpus and Verification}
 \label{sec:dataset_stats}
@@ -64,10 +61,9 @@ Finally, both routes aggregate per-texel measurements via face-averaged rasteriz
     \caption{Six tactile corpora unified into $128\times 256$ MANO UV streams (1,001.7~h total). \emph{Dex./Grip.}: dexterous hand / parallel gripper; \emph{Int./Dep.}: intensity / depth proxy; \emph{F/P}: fingers / pads.}
     \label{tab:dataset_stats}
 \end{table}
-Table~\ref{tab:dataset_stats} summarizes the six manipulation corpora unified into \bench{}, including \texttt{FTP-1} \citep{yuan2026ftp1} and \texttt{TacVerse/opendata} \citep{xense2026tacverse}, totaling 1,001.7 hours across 108.2M frames.
-All streams undergo automated verification for schema compliance, frame synchronization, and validity-mask integrity (Appendix~\ref{app:audit}).
-Beyond these six unified pre-training corpora, we also collected and verified a broader catalog of dexterous-hand, parallel-gripper, and tactile-glove datasets; the complete archive and filtering criteria are detailed in Appendix~\ref{app:audit}.
-Together, this verified corpus establishes a standardized, embodiment-agnostic substrate for fair tactile representation learning and evaluation.
+% [Wording] Removed Table 1 numeric repetition (1,001.7 h, 108.2M frames) and generic closing filler sentence.
+Table~\ref{tab:dataset_stats} summarizes the six manipulation corpora unified into \bench{}, including \texttt{FTP-1} \citep{yuan2026ftp1} and \texttt{TacVerse/opendata} \citep{xense2026tacverse}.
+All streams pass automated checks for schema compliance, frame synchronization, and validity-mask integrity; the broader audited archive and filtering criteria appear in Appendix~\ref{app:audit}.
 
 % [Structural & Formatting] Split former double-column fig:scaling_probe per user request:
 % Panel (a) (Pre-training scaling law) is now a standalone single-column figure in Sec. 5.2

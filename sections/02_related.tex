@@ -21,11 +21,13 @@ Prior unification efforts follow two main directions.
 The first aligns heterogeneous sensors in a shared latent or physical force space, binding optical touch to multimodal embeddings or shared backbones \citep{yang2024binding,zhao2024transferable,feng2025anytouch,feng2026anytouch2}, or anchoring deformations to common force and wrench targets \citep{chen2026genforce,chen2026uniforce,jiang2026taffoundation}; yet these approaches lack a shared anatomical coordinate system bridging grippers and multi-fingered hands.
 The second establishes explicit geometric correspondences via canonicalized 3D arrays, sensor topologies, or MANO hand surfaces \citep{wu20243dtacdex,kovtun2026tactilejepa,zhang2025unitachand,zhang2026ttp,kweon2026touchjepa}.
 Most closely related, FTP-1 \citep{yuan2026ftp1} abstracts tactile streams into 24 functional slots, and LingBot-Touch \citep{han2026lingbottouch} projects fingertip readings onto canonical coordinates with coverage masks.
-Building on canonical MANO geometry \citep{romero2017embodied}, \bench{} unifies both dexterous hands and parallel grippers onto a shared UV atlas under a standardization protocol that enforces fixed scaling, validity masks, and explicit label provenance.
+% [Wording] Tightened closing contrast sentences in Related Work to avoid re-summarizing
+% TouchDojo's full pipeline already stated in the Abstract and Introduction.
+Building on MANO geometry \citep{romero2017embodied}, \bench{} bridges both hands and grippers on one UV atlas with fixed scaling, validity masks, and explicit label provenance.
 
 \paragraph{Tactile Representation Benchmarks.}
 Existing evaluations fall into task-coupled and frozen-probe paradigms.
 Task-coupled suites assess object recognition, open-world reasoning, or downstream policy success \citep{gao2023objectfolder,yu2024octopi,lyu2026touchthinker,yuan2026ftp1,zhang2026ttp,nair2023r3m}, but conflate representation quality with policy capacity and fine-tuning adaptation \citep{murooka2026evaluating}.
 To isolate frozen features, recent benchmarks adopt standardized probing across optical sensors \citep{higuera2024sparsh,wang2026potential,feng2025anytouch,feng2026anytouch2,wei2026tacverse}, physical force and wrench targets \citep{chen2026uniforce,jiang2026taffoundation}, or contact states \citep{kweon2026touchjepa}.
-However, these suites remain restricted to gripper-mounted sensors or isolated targets, omitting unified spatial reconstruction and downstream embodied verification under a single frozen-backbone protocol.
-\bench{} closes this gap on a canonical MANO UV surface via a three-stage suite: latent-only spatial reconstruction, standardized frozen probing across physical and temporal cues, and downstream manipulation validation.
+% [Wording] Condensed final contrast of Related Work to reduce cross-section repetition.
+However, these suites remain restricted to gripper sensors or isolated targets; \bench{} instead unites spatial reconstruction, multi-dimensional frozen probing, and closed-loop manipulation on a single canonical surface.

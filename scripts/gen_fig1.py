@@ -22,6 +22,16 @@ User Design Notes:
     Representation, and Frozen Encoders; Red C_WARM for Trainable Decoder/Probes
     and Evaluation Suite) with border == fill solid pastel cards and 0.8/0.9 mm
     corner radii.
+  - User update (Dec 2026): Column 4 (Evaluation Suite) decluttered and aligned:
+      1) Training-Time Eval: remove "Latent-only UV"; embed compact REAL GT ->
+         Enc/z/Dec -> REAL Reconstructed UV tiles (6.4 mm, assets/fig4/tiles/B_FTP1/)
+         centered below the title.
+      2) Frozen Benchmark: replace Contact / Verified Force / Temporal Dynamics
+         with vertically stacked unboxed bold dimension names + aligned muted
+         short semantic cues (Spatial, Physical, Predictive), no sparkline.
+      3) Sim & Real Validation: remove "Policy Rollouts" and "Simulation · Real-World"
+         subtitles; place Sim | Real placeholders below the title for future
+         simulation and real-world rollout photos.
   - No PDF generation per repo rules (PNG + SVG only).
 
 Usage:
@@ -320,65 +330,76 @@ def draw_probe_schematics(cv, cx_list, y_icon, y_label):
     cv.text(c_attn, y_label, "Attn.", size=SZ_SUB, color=C_INK)
 
 
-def draw_hierarchy_schematics(cv, x_center, y_l0, y_l1, y_l2):
-    """Draw compact vector micro-schematics on the right side of L0, L1, and L2."""
+def draw_hierarchy_schematics(cv, y_t1, y_t3):
+    """Draw compact visual strips inside Column 4 cards 1 (Training-Time Eval) and 3 (Sim & Real)."""
     lw_s = 0.45
 
-    # L0: Latent z -> Decoder trapezoid -> Reconstructed contact map
-    x0 = x_center - 4.0
+    # 1. Training-Time Eval: compact Real GT UV -> Enc / z / Dec -> Real Recon UV (6.4 mm tiles)
+    # Shrunk per user feedback for better proportion inside Tier 1, centered at x = 135.0 mm.
+    tile_w = 6.4
+    gt_cx, recon_cx = 124.2, 145.8
+    gt_path = "assets/fig4/tiles/B_FTP1/gt.png"
+    recon_path = "assets/fig4/tiles/B_FTP1/hyx_cnn_xl.png"
+
+    cv.image(gt_path, cx=gt_cx, cy=y_t1, w=tile_w, z=7, knockout_white=False, crop=False)
+    cv.ax.add_patch(
+        Rectangle(
+            (gt_cx - tile_w / 2.0, y_t1 - tile_w / 2.0),
+            tile_w, tile_w, fc="none", ec=C_EVAL_RED, lw=lw_s, zorder=8,
+        )
+    )
+    cv.image(recon_path, cx=recon_cx, cy=y_t1, w=tile_w, z=7, knockout_white=False, crop=False)
+    cv.ax.add_patch(
+        Rectangle(
+            (recon_cx - tile_w / 2.0, y_t1 - tile_w / 2.0),
+            tile_w, tile_w, fc="none", ec=C_EVAL_RED, lw=lw_s, zorder=8,
+        )
+    )
+
+    # Proportionally scaled Enc -> z -> Dec bottleneck centered at x = 135.0 mm
+    cv.arrow([(gt_cx + tile_w / 2.0 + 0.35, y_t1), (130.0, y_t1)], color=C_EVAL_RED, lw=lw_s, head=0.85)
+    enc_poly = Polygon(
+        [(130.2, y_t1 - 1.75), (132.9, y_t1 - 1.0), (132.9, y_t1 + 1.0), (130.2, y_t1 + 1.75)],
+        fc=C_HERO_TOP, ec=C_HERO, lw=lw_s, zorder=6,
+    )
+    cv.ax.add_patch(enc_poly)
+    cv.line([(132.9, y_t1), (134.2, y_t1)], color=C_EVAL_RED, lw=lw_s)
     cv.ax.add_patch(
         FancyBboxPatch(
-            (x0, y_l0 - 1.6), 1.0, 3.2,
-            boxstyle="round,pad=0.0,rounding_size=0.2",
+            (134.2, y_t1 - 1.2), 1.6, 2.4,
+            boxstyle="round,pad=0.0,rounding_size=0.22",
             fc=C_WARM_SOFT, ec=C_EVAL_RED, lw=lw_s, zorder=6,
         )
     )
-    cv.line([(x0 + 1.0, y_l0), (x0 + 1.8, y_l0)], color=C_EVAL_RED, lw=lw_s)
+    cv.line([(135.8, y_t1), (137.1, y_t1)], color=C_EVAL_RED, lw=lw_s)
     dec_poly = Polygon(
-        [(x0 + 1.8, y_l0 - 1.1), (x0 + 3.6, y_l0 - 1.9), (x0 + 3.6, y_l0 + 1.9), (x0 + 1.8, y_l0 + 1.1)],
+        [(137.1, y_t1 - 1.0), (139.8, y_t1 - 1.75), (139.8, y_t1 + 1.75), (137.1, y_t1 + 1.0)],
         fc=C_WARM_TOP, ec=C_EVAL_RED, lw=lw_s, zorder=6,
     )
     cv.ax.add_patch(dec_poly)
-    cv.line([(x0 + 3.6, y_l0), (x0 + 4.4, y_l0)], color=C_EVAL_RED, lw=lw_s)
-    cv.ax.add_patch(Rectangle((x0 + 4.4, y_l0 - 2.0), 3.8, 4.0, fc=TH.dark_bg, ec=C_EVAL_RED, lw=lw_s, zorder=6))
-    cv.ax.add_patch(Circle((x0 + 5.7, y_l0 + 0.5), 0.85, fc=C_EVAL_RED, alpha=0.90, ec="none", zorder=7))
-    cv.ax.add_patch(Circle((x0 + 6.9, y_l0 - 0.5), 0.65, fc=TH.hero_base, alpha=0.90, ec="none", zorder=7))
+    cv.arrow([(140.0, y_t1), (recon_cx - tile_w / 2.0 - 0.35, y_t1)], color=C_EVAL_RED, lw=lw_s, head=0.85)
 
-    # L1: Force / Temporal Dynamics sparkline
-    ax_x0, ax_y0 = x_center - 3.8, y_l1 - 2.4
-    ax_w, ax_h = 7.6, 4.8
-    cv.ax.add_patch(Rectangle((ax_x0, ax_y0), ax_w, ax_h, fc="white", ec=C_WARM_SOFT, lw=0.4, zorder=5))
-    cv.line([(ax_x0 + 0.6, ax_y0 + 0.6), (ax_x0 + 0.6, ax_y0 + ax_h - 0.5)], color=C_SLATE, lw=0.4)
-    cv.line([(ax_x0 + 0.6, ax_y0 + 0.6), (ax_x0 + ax_w - 0.5, ax_y0 + 0.6)], color=C_SLATE, lw=0.4)
-    xs = np.linspace(ax_x0 + 0.9, ax_x0 + ax_w - 0.7, 14)
-    ys = ax_y0 + 1.0 + 2.4 * np.exp(-((xs - (ax_x0 + 3.6)) / 1.8) ** 2) + 0.35 * np.sin((xs - ax_x0) * 2.2)
-    cv.ax.plot(xs, ys, color=C_EVAL_RED, lw=0.75, zorder=7)
-    px_i = int(np.argmax(ys))
-    cv.ax.add_patch(Circle((xs[px_i], ys[px_i]), 0.38, fc=C_EVAL_RED, ec="none", zorder=8))
-
-    # 3. Sim & Real Validation: two crisp side-by-side placeholder frames (Sim | Real)
-    pw, ph = 3.8, 4.4
-    gap_p = 0.5
-    xc_sr = x_center + 0.5
-    sx0 = xc_sr - pw - gap_p / 2.0
-    rx0 = xc_sr + gap_p / 2.0
-    py0 = y_l2 - ph / 2.0
+    # 3. Sim & Real Validation: two side-by-side placeholder frames across [117.6, 152.4]
+    pw, ph, gap_p = 16.5, 7.2, 1.8
+    sx0 = 117.6
+    rx0 = sx0 + pw + gap_p
+    py0 = y_t3 - ph / 2.0
     cv.ax.add_patch(
         FancyBboxPatch(
             (sx0, py0), pw, ph,
-            boxstyle="round,pad=0.0,rounding_size=0.4",
+            boxstyle="round,pad=0.0,rounding_size=0.5",
             fc="white", ec=C_EVAL_RED, lw=lw_s, ls="--", zorder=6,
         )
     )
-    cv.text(sx0 + pw / 2.0, y_l2, "Sim", size=SZ_SUB - 0.7, weight="bold", color=C_EVAL_RED)
+    cv.text(sx0 + pw / 2.0, y_t3, "Sim", size=SZ_SUB, weight="bold", color=C_EVAL_RED)
     cv.ax.add_patch(
         FancyBboxPatch(
             (rx0, py0), pw, ph,
-            boxstyle="round,pad=0.0,rounding_size=0.4",
+            boxstyle="round,pad=0.0,rounding_size=0.5",
             fc="white", ec=C_EVAL_RED, lw=lw_s, ls="--", zorder=6,
         )
     )
-    cv.text(rx0 + pw / 2.0, y_l2, "Real", size=SZ_SUB - 0.7, weight="bold", color=C_EVAL_RED)
+    cv.text(rx0 + pw / 2.0, y_t3, "Real", size=SZ_SUB, weight="bold", color=C_EVAL_RED)
 
 
 def draw():
@@ -473,36 +494,37 @@ def draw():
     # -----------------------------------------------------------------------
     cv.text(131.75, T(4.0), "4. Evaluation Suite", size=SZ_HEAD, weight="bold", color="black")
 
-    # Tier 1: Training-Time Evaluation
-    draw_grad_card(cv, 109.5, T(21.5), 44.5, 13.7, C_WARM_TOP, C_WARM_BOT, C_WARM, lw=LW_BASE, radius=0.8, z=3)
-    cv.box(109.5, T(21.5), 6.4, 13.7, fill=C_EVAL_RED, stroke="none", radius=0.8, z=4)
-    cv.text(112.7, T(14.65), "1", size=SZ_HEAD, weight="bold", color="white")
-    cv.text(117.5, T(12.3), "Training-Time Eval", size=SZ_BODY, weight="bold", color=C_EVAL_RED, ha="left")
-    cv.text(117.5, T(17.0), "Latent-only UV", size=SZ_SUB, color=C_INK, ha="left")
+    # Tier 1: Training-Time Eval (header + compact real GT -> Enc/z/Dec -> real Recon strip)
+    draw_grad_card(cv, 109.5, T(22.8), 44.5, 15.0, C_WARM_TOP, C_WARM_BOT, C_WARM, lw=LW_BASE, radius=0.8, z=3)
+    cv.box(109.5, T(22.8), 6.4, 15.0, fill=C_EVAL_RED, stroke="none", radius=0.8, z=4)
+    cv.text(112.7, T(15.3), "1", size=SZ_HEAD, weight="bold", color="white")
+    cv.text(117.5, T(10.6), "Training-Time Eval", size=SZ_BODY, weight="bold", color=C_EVAL_RED, ha="left")
 
-    # Tier 2: Frozen Benchmark Probing
-    draw_grad_card(cv, 109.5, T(43.0), 44.5, 19.0, C_WARM_TOP, C_WARM_BOT, C_WARM, lw=LW_BASE, radius=0.8, z=3)
-    cv.box(109.5, T(43.0), 6.4, 19.0, fill=C_EVAL_RED, stroke="none", radius=0.8, z=4)
-    cv.text(112.7, T(33.5), "2", size=SZ_HEAD, weight="bold", color="white")
-    cv.text(117.5, T(27.0), "Frozen Benchmark", size=SZ_BODY, weight="bold", color=C_EVAL_RED, ha="left")
-    cv.text(117.5, T(31.2), "Contact (load, area, pattern)", size=SZ_SUB, color=C_INK, ha="left")
-    cv.text(117.5, T(35.0), "Verified Force / Wrench", size=SZ_SUB, color=C_INK, ha="left")
-    cv.text(117.5, T(38.8), "Temporal Dynamics (ΔF, slip)", size=SZ_SUB, color=C_INK, ha="left")
+    # Tier 2: Frozen Benchmark (Option A: unboxed bold dimension names + aligned muted cues, no sparkline)
+    draw_grad_card(cv, 109.5, T(42.6), 44.5, 17.6, C_WARM_TOP, C_WARM_BOT, C_WARM, lw=LW_BASE, radius=0.8, z=3)
+    cv.box(109.5, T(42.6), 6.4, 17.6, fill=C_EVAL_RED, stroke="none", radius=0.8, z=4)
+    cv.text(112.7, T(33.8), "2", size=SZ_HEAD, weight="bold", color="white")
+    cv.text(117.5, T(27.8), "Frozen Benchmark", size=SZ_BODY, weight="bold", color=C_EVAL_RED, ha="left")
+    for y_row, dim_name, desc in (
+        (T(31.8), "Spatial", "· Area, load, contact"),
+        (T(35.4), "Physical", "· Force & wrench (SI)"),
+        (T(39.0), "Predictive", "· ΔF, event, phase"),
+    ):
+        cv.text(117.5, y_row, dim_name, size=SZ_SUB, weight="bold", color=C_INK, ha="left")
+        cv.text(130.2, y_row, desc, size=SZ_SUB, color=C_SLATE, ha="left")
 
-    # Tier 3: Sim & Real Validation
-    draw_grad_card(cv, 109.5, T(60.0), 44.5, 14.5, C_WARM_TOP, C_WARM_BOT, C_WARM, lw=LW_BASE, radius=0.8, z=3)
-    cv.box(109.5, T(60.0), 6.4, 14.5, fill=C_EVAL_RED, stroke="none", radius=0.8, z=4)
-    cv.text(112.7, T(52.75), "3", size=SZ_HEAD, weight="bold", color="white")
-    cv.text(117.5, T(48.6), "Sim & Real Validation", size=SZ_BODY, weight="bold", color=C_EVAL_RED, ha="left")
-    cv.text(117.5, T(52.8), "Policy Rollouts", size=SZ_SUB, color=C_INK, ha="left")
-    cv.text(117.5, T(56.4), "Simulation · Real-World", size=SZ_SUB, color=C_MUTED, ha="left")
+    # Tier 3: Sim & Real Validation (header + Sim | Real placeholders)
+    draw_grad_card(cv, 109.5, T(60.0), 44.5, 15.2, C_WARM_TOP, C_WARM_BOT, C_WARM, lw=LW_BASE, radius=0.8, z=3)
+    cv.box(109.5, T(60.0), 6.4, 15.2, fill=C_EVAL_RED, stroke="none", radius=0.8, z=4)
+    cv.text(112.7, T(52.4), "3", size=SZ_HEAD, weight="bold", color="white")
+    cv.text(117.5, T(47.6), "Sim & Real Validation", size=SZ_BODY, weight="bold", color=C_EVAL_RED, ha="left")
 
-    draw_hierarchy_schematics(cv, 148.0, T(15.0), T(34.5), T(53.8))
+    draw_hierarchy_schematics(cv, T(17.5), T(54.4))
 
     # Fan-out arrows from Decoder / Probes to Evaluation Suite
     cv.line([(105.0, T(49.5)), (107.2, T(49.5))], color=C_EVAL_RED, lw=LW_BASE)
-    cv.line([(107.2, T(14.7)), (107.2, T(52.8))], color=C_EVAL_RED, lw=LW_BASE)
-    for target_y in (T(14.7), T(33.5), T(52.8)):
+    cv.line([(107.2, T(15.3)), (107.2, T(52.4))], color=C_EVAL_RED, lw=LW_BASE)
+    for target_y in (T(15.3), T(33.8), T(52.4)):
         cv.arrow([(107.2, target_y), (109.5, target_y)], color=C_EVAL_RED, lw=LW_BASE, head=1.2)
 
     # -----------------------------------------------------------------------
