@@ -16,6 +16,9 @@
 \usepackage{enumitem}
 \usepackage{xcolor}
 \usepackage{placeins}
+% [Formatting] Enable [b] placement for double-column table* floats in the appendix
+% without changing [t]/[p] placement of main-body floats.
+\usepackage{stfloats}
 
 % Allow hyphenation inside \texttt identifiers and breaks after underscores,
 % so long code names do not leave underfull lines in the narrow columns.
@@ -86,6 +89,9 @@ Experiments demonstrate consistent scaling in spatial reconstruction and strong 
 \bibliography{references}
 
 \appendix
+% [Formatting] Allow up to 2 double-column top floats in the appendix so paired
+% summary figure/table pages (e.g., Fig. 9 + Table 8) stay stacked cleanly.
+\setcounter{dbltopnumber}{2}
 \input{sections/appendix}
 
 \end{document}

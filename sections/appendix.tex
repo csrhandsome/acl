@@ -24,15 +24,116 @@ To construct \texttt{fixed\_mapping.h5} without distorting sensor measurements, 
 (1)~\emph{Tri-axial morphology fitting} optimizes global scale $g$ (1.061 on TacVerse), per-finger length/width/thickness scales around the MCP joints, 10-D shape $\beta$, and static alignment via bounded trust-region reflective least squares under CAD cross-section envelope, pad-orientation, and ROI-coverage residuals;
 (2)~\emph{ARAP local pad refinement} freezes all morphology and pose parameters and projects active ROI-covering vertices onto the sensor plane with local ARAP smoothing (30 iterations, 2-ring neighborhood, dorsal vertices fixed), without using tactile depth as geometric displacement.
 Compared against deforming the gripper to a fixed MANO target or applying isotropic MANO scaling, adaptive morphology with ARAP refinement preserves full $323.29$ model~mm$^2$ area while increasing thumb/index pad thickness to $16.77/\allowbreak 16.49$ model~mm and maintaining bit-exact \texttt{float32} depth values. Specifically, under gripper deformation (Method~A), thumb/index ROI coverage drops to $88.56\%/\allowbreak 100.00\%$ and mapped area shrinks to $136.74/\allowbreak 86.04$ model~mm$^2$; under isotropic scaling (Method~B), ROI coverage remains $100\%$ and mapped area $323.29$ model~mm$^2$, but pad thickness collapses to $6.92/\allowbreak 6.06$ model~mm.
-The same cross-embodiment correspondence generalizes across both articulated dexterous hands (Route~A; Figure~\ref{fig:gripper_retarget_gen}a) and distinct parallel-gripper geometries (Route~B: \texttt{TacCap}, \texttt{RDT/CTAG2F120}, \texttt{Panda}, and \texttt{Robotiq 2F-85}; Figure~\ref{fig:gripper_retarget_gen}b).
+% Reuse the main-text figure for both routes to avoid duplicating the alignment panels in Appendix A.
+The same cross-embodiment correspondence generalizes across both articulated dexterous hands (Route~A; Figure~\ref{fig:hand_layouts}a) and distinct parallel-gripper geometries (Route~B: \texttt{TacCap}, \texttt{RDT/CTAG2F120}, \texttt{Panda}, and \texttt{Robotiq 2F-85}; Figure~\ref{fig:hand_layouts}b).
 
-\begin{figure*}[t]
-    \centering
-    \includegraphics[width=0.92\textwidth]{img/fig7_gripper_retarget_generalization.png}
-    \caption{Cross-embodiment CAD-to-MANO alignment and tactile surface correspondence across both retargeting routes. \textbf{(a)}~Route~A articulated dexterous hands (\texttt{Sharpa Wave}, \texttt{Rysen Apex Hand}, \texttt{Wuji Hand 2.2}, and \texttt{LinkerHand L25}), overlaying URDF/CAD models with the aligned MANO hand, source sensor boundaries/surfaces (teal), and projected MANO patches (orange). \textbf{(b)}~Route~B two-finger parallel grippers (\texttt{TacCap}, \texttt{RDT/CTAG2F120}, \texttt{Panda gripper}, and \texttt{Robotiq 2F-85}, palm-oblique view), overlaying fixed gripper CADs with adaptive MANO carriers and thumb/index sensor ROI correspondences.}
-    \label{fig:gripper_retarget_gen}
-\end{figure*}
+% Tighten table rows to fit the audit and diagnostics on the same page.
+% Place the inventory in the space freed by the duplicate figure.
+\begin{table*}[t]
+\centering
+% [Formatting] Replaced \resizebox + unbounded l-columns + \multirow/\shortstack with a
+% readable tabularx layout at \scriptsize so dataset lists wrap cleanly instead of shrinking to ~3pt.
+\scriptsize
+\setlength{\tabcolsep}{4.5pt}
+\renewcommand{\arraystretch}{1.0}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{1.95cm} >{\raggedright\arraybackslash}p{4.65cm} >{\raggedright\arraybackslash}p{3.45cm} >{\raggedright\arraybackslash}X}
+\toprule
+\textbf{Group / Role} & \textbf{Datasets (Downloaded)} & \textbf{Scale / Verified Counts} & \textbf{Tactile Signal \& Audit Notes} \\
+\midrule
+Physical Force / Wrench Pool
+ & \texttt{digit-force-estimation}, \texttt{gelsight-force-estimation}
+ & 91 files (\texttt{gelsight}); full (\texttt{digit})
+ & Single-sensor ATI Nano17 indentation with calibrated 6-DoF force ground truth. \\
+\addlinespace[2pt]
+ & \texttt{FEATS}, \texttt{touch-ex}, \texttt{pair\_touch\_13m}, \texttt{sps\_part\_a/\allowbreak b\_force}
+ & \texttt{touch-ex}: 1,056 ep / 140,400 fr; \texttt{sps\_force}: 400 ep / 309,088 fr
+ & FEA force fields (\texttt{FEATS}), FSR voltage/N (\texttt{touch-ex}), multi-sensor force (\texttt{pair\_touch\_13m}), and bimanual pressure arrays (\texttt{unit\_pa=10}). \\
+\midrule
+L2 Gripper / \texttt{StandardPad}
+ & \texttt{RMtac}, \texttt{hapticwam-teleop-raw}, \texttt{DM-DataClaw} (58 leaves), \texttt{TacRich-Manip}, \texttt{taf-dataset}, \texttt{VitaSet}, \texttt{deform360}
+ & \texttt{RMtac}: 343 ep / 169k fr; \texttt{DataClaw} clean subset: 32,548 ep / 12.22M fr
+ & Validated 7/7 through \texttt{StandardPad} trend UV pipeline; \texttt{DataClaw} restricted to 58 leaves passing strict ID/file-integrity audit. \\
+\addlinespace[2pt]
+ & \texttt{OpenNeoData}, \texttt{OmniVitac}, \texttt{FreeTacMan}, \texttt{exUMI}, \texttt{eyeglasses\_grasp\_250episode}, \texttt{FuSe}, \texttt{TacDuo}, \texttt{TacQuad}, \texttt{FoundationTactile}, \texttt{VidTouch}, \texttt{DreamTac}, \texttt{HapTile}, etc.
+ & \texttt{OpenNeoData}: 228,315 ep / 540.2M fr; \texttt{eyeglasses}: 250 ep / 112k fr; \texttt{DreamTac}: 703 ep; \texttt{HapTile}: 1,699 ep
+ & Additional parallel-gripper / UMI visuo-tactile corpora staged for cross-source and cross-sensor evaluation. \\
+\midrule
+Dexterous (Other) \& Benchtop
+ & \texttt{DexTacWAM} (7 repos), \texttt{sparsh-skin-dataset}, \texttt{wirefishing-m}, \texttt{ego\_2\_tianji}
+ & \texttt{DexTacWAM}: 1,083 ep / 655,562 fr (Sharpa); \texttt{wirefishing}: 14 ep
+ & Non-primary dexterous hands (Sharpa RHS, Allegro, ZYHand) for cross-embodiment transfer. \\
+\addlinespace[2pt]
+ & \texttt{touch-slide}, \texttt{React}, \texttt{GelSLAM\_dataset}, \texttt{MLLM-Fabric}, \texttt{Language\_Tactile}, \texttt{sparsh-x-dataset}, \texttt{Gelsight-Welds}, \texttt{vibrosense}
+ & Full archives verified on disk
+ & Single-sensor, material, or benchtop interaction corpora without robot-arm embodiments. \\
+\midrule
+Human / Glove (Future Transfer)
+ & \texttt{PsiBotAI/\allowbreak SynData} (\texttt{glove-with-tactile}), \texttt{Xspark-HumanTouch}, \texttt{Daimon-Infinity} (\texttt{DataDex}/\allowbreak \texttt{TacExo}), \texttt{PalmDex}, \texttt{LET-Dex-Dataset}, \texttt{EgoTactile}, \texttt{FusionX}, \texttt{ego-tactile-manipulation}
+ & \texttt{SynData} tactile: 36,780 clips / 5.24M fr; \texttt{Xspark}: 17,608 ep / 28.67M fr; \texttt{DataDex/\allowbreak TacExo}: 11,315 ep / 5.04M fr; \texttt{PalmDex}: 2,849 ep / 1.80M fr
+ & Human hand pose + tactile gloves/exoskeletons; retained for future human-to-robot representation alignment rather than robot-embodiment probing. \\
+\midrule
+Audit Exclusions
+ & \texttt{10Kh-RealOmin-OpenData}, \texttt{AgiBotWorld-Beta}, \texttt{LET-Base-Dataset}, \texttt{HRDexDB} (\texttt{human}/\allowbreak \texttt{robotiq}/\allowbreak \texttt{allegro}/\allowbreak \texttt{inspire}), \texttt{TouchScale}, \texttt{CAWM}
+ & ---
+ & Excluded due to verified absence of tactile/force topics (\texttt{10Kh}, \texttt{AgiBot} empty wrench, \texttt{LET-Base}, \texttt{HRDexDB}) or upstream gated/missing-kinematics blocks (\texttt{TouchScale}, \texttt{CAWM}). \\
+\bottomrule
+\end{tabularx}
+\caption{Extended corpus inventory and audit disposition across downloaded datasets. Only verified counts and audited modalities are listed.}
+\label{tab:extended_inventory}
+\end{table*}
 
+% Keep the diagnostic tables together below the discussion.
+% Replaces \resizebox and \shortstack (which misaligned the Latent Form row) with tabularx.
+\begin{table*}[b]
+\centering
+\begin{minipage}[t]{0.59\textwidth}
+\vspace{0pt}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\renewcommand{\arraystretch}{1.0}
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}p{1.45cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{2.05cm} >{\raggedright\arraybackslash}p{1.65cm}}
+\toprule
+\textbf{Diagnostic Axis} & \textbf{Controlled Variants} & \textbf{Pre-train Val} & \textbf{Spatial Area (Val)} \\
+\midrule
+Architecture & \texttt{TouchDojo-0} vs.\ ViT & TouchDojo-0 scales; ViT~M/L collapse & \tbd \\
+Objective & \texttt{Recon} vs.\ \texttt{JEPA} (EMA/SIGReg) & \tbd & \tbd \\
+Latent Form & SharpaWave Deform Encoder (global 512d) vs.\ 2D spatial latent & $0.0130$ flat vs.\ $2.5\times 10^{-4}$ & \tbd \\
+Temporal & Single-frame vs.\ 16f Video & \tbd & \tbd \\
+Hand Context & Isolated vs.\ Bimanual & \tbd & \tbd \\
+Model Scale & \texttt{TouchDojo-0} XS$\to$XL / SharpaWave T$\to$L & $-90\%$ vs.\ flat & $\rho\approx 0.90\text{--}0.95$ (sat.) \\
+\bottomrule
+\end{tabularx}
+\caption{Summary of controlled diagnostic ablation axes in \bench{}, populated with pre-training scaling and pilot Spatial contact-area (\texttt{SharpaDex} val) findings.}
+\label{tab:ablations}
+\end{minipage}
+\hfill
+\begin{minipage}[t]{0.38\textwidth}
+\vspace{0pt}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.0}
+\begin{tabularx}{\linewidth}{>{\raggedright\arraybackslash}X cccc}
+\toprule
+\textbf{Encoder} & \textbf{L $\rho$} & \textbf{L $R^2$} & \textbf{R $\rho$} & \textbf{R $R^2$} \\
+\midrule
+\texttt{TouchDojo-0-XS} & 0.92 & $-0.23$ & 0.95 & 0.92 \\
+\texttt{TouchDojo-0-S}  & 0.92 & 0.68 & 0.95 & 0.92 \\
+\texttt{TouchDojo-0-M}  & 0.92 & \textbf{0.84} & \textbf{0.95} & 0.89 \\
+\texttt{TouchDojo-0-L}  & 0.91 & 0.83 & \textbf{0.95} & \textbf{0.94} \\
+\texttt{TouchDojo-0-XL} & 0.90 & 0.72 & 0.94 & 0.89 \\
+\midrule
+\texttt{LingBot-Touch S16} & 0.09 & $-17.7$ & 0.86 & 0.78 \\
+\bottomrule
+\end{tabularx}
+\caption{Pilot contact-area frozen 1-epoch linear probe on \texttt{SharpaDex} val (3 seeds; mean $\rho$, median $R^2$; L/R = left/right, S16 = Small-16).}
+\label{tab:pilot_area}
+\end{minipage}
+\end{table*}
+
+% Use compact appendix text to keep the final figure and full probe table together.
+\small
 \section{Corpus Mapping and Quality Audit}
 \label{app:audit}
 
@@ -46,6 +147,7 @@ In our automated L0.0 contract audit, 909 leaf UV contact declarations and 122 T
 For Route~A, solver convergence flags (\texttt{solver\_success}) and per-frame fingertip RMS residuals are logged explicitly, such as 22.96~mm left and 41.97~mm right on \texttt{SharpaDex} ep20; frames hitting the 40-evaluation cap are retained with \texttt{solver\_success=False} and should be filtered by residual before serving as kinematic ground truth.
 For Route~B, automated TacVerse reference frames are static maximum-aperture \emph{candidates} rather than guaranteed zero-contact ground truth, right-hand TacVerse UV maps currently reuse the left-hand correspondence as diagnostic \texttt{unvalidated-mapping}, and the offline adaptive-morphology fitting procedure generating \texttt{fixed\_mapping.h5} is slated for standalone release.
 
+% Allow both columns to fill between the inventory and diagnostic tables.
 \section{Probing and Statistical Testing Details}
 \label{app:probes}
 Probe hyperparameters---learning rate, epochs, and $k$ for $k$-NN---are selected exclusively on the 5\% episode-level validation split (seed 42).
@@ -56,88 +158,21 @@ All reports record valid sample counts, bad sample counts, and explicit \texttt{
 % because TouchDojo-0-Temp-XL^\ddagger is now reported in the full appendix table.
 In Appendix Table~\ref{tab:l1_full_scaling}, \texttt{TouchDojo-0-Temp-XL}$^\ddagger$ corresponds to an additional \texttt{Temp-XL} checkpoint evaluated under the identical probing protocol.
 
+% Keep the inventory discussion on the page with its table.
 \section{Extended Tactile Corpus Inventory and Audit}
 \label{app:inventory}
 % [Wording] Replaced L1b code with unified Physical task-family terminology.
 Beyond the six primary unified corpora in Table~\ref{tab:dataset_stats}, we audited and staged a broader pool of tactile and manipulation datasets for downstream Physical force verification, cross-embodiment/cross-sensor transfer, and future human-to-robot pre-training (Table~\ref{tab:extended_inventory}).
 
-\begin{table*}[t]
-\centering
-\small
-\setlength{\tabcolsep}{4pt}
-\resizebox{\textwidth}{!}{%
-\begin{tabular}{lll>{\raggedright\arraybackslash}p{6.8cm}}
-\toprule
-\textbf{Group / Role} & \textbf{Datasets (Downloaded)} & \textbf{Scale / Verified Counts} & \textbf{Tactile Signal \& Audit Notes} \\
-\midrule
-\multirow{2}{*}{\shortstack[l]{Physical Force /\\Wrench Pool}} & \texttt{digit-force-estimation}, \texttt{gelsight-force-estimation} & 91 files (\texttt{gelsight}); full (\texttt{digit}) & Single-sensor ATI Nano17 indentation with calibrated 6-DoF force ground truth. \\
- & \texttt{FEATS}, \texttt{touch-ex}, \texttt{pair\_touch\_13m}, \texttt{sps\_part\_a/b\_force} & \texttt{touch-ex}: 1,056 ep / 140,400 fr; \texttt{sps\_force}: 400 ep / 309,088 fr & FEA force fields (\texttt{FEATS}), FSR voltage/N (\texttt{touch-ex}), multi-sensor force (\texttt{pair\_touch\_13m}), and bimanual pressure arrays (\texttt{unit\_pa=10}). \\
-\midrule
-\multirow{2}{*}{\shortstack[l]{L2 Gripper /\\\texttt{StandardPad}}} & \texttt{RMtac}, \texttt{hapticwam-teleop-raw}, \texttt{DM-DataClaw} (58 leaves), \texttt{TacRich-Manip}, \texttt{taf-dataset}, \texttt{VitaSet}, \texttt{deform360} & \texttt{RMtac}: 343 ep / 169k fr; \texttt{DataClaw} clean subset: 32,548 ep / 12.22M fr & Validated 7/7 through \texttt{StandardPad} trend UV pipeline; \texttt{DataClaw} restricted to 58 leaves passing strict ID/file-integrity audit. \\
- & \texttt{OpenNeoData}, \texttt{OmniVitac}, \texttt{FreeTacMan}, \texttt{exUMI}, \texttt{eyeglasses\_grasp\_250episode}, \texttt{FuSe}, \texttt{TacDuo}, \texttt{TacQuad}, \texttt{FoundationTactile}, \texttt{VidTouch}, \texttt{DreamTac}, \texttt{HapTile}, etc. & \texttt{OpenNeoData}: 228,315 ep / 540.2M fr; \texttt{eyeglasses}: 250 ep / 112k fr; \texttt{DreamTac}: 703 ep; \texttt{HapTile}: 1,699 ep & Additional parallel-gripper / UMI visuo-tactile corpora staged for cross-source and cross-sensor evaluation. \\
-\midrule
-\multirow{2}{*}{\shortstack[l]{Dexterous (Other)\\\& Benchtop}} & \texttt{DexTacWAM} (7 repos), \texttt{sparsh-skin-dataset}, \texttt{wirefishing-m}, \texttt{ego\_2\_tianji} & \texttt{DexTacWAM}: 1,083 ep / 655,562 fr (Sharpa); \texttt{wirefishing}: 14 ep & Non-primary dexterous hands (Sharpa RHS, Allegro, ZYHand) for cross-embodiment transfer. \\
- & \texttt{touch-slide}, \texttt{React}, \texttt{GelSLAM\_dataset}, \texttt{MLLM-Fabric}, \texttt{Language\_Tactile}, \texttt{sparsh-x-dataset}, \texttt{Gelsight-Welds}, \texttt{vibrosense} & Full archives verified on disk & Single-sensor, material, or benchtop interaction corpora without robot-arm embodiments. \\
-\midrule
-\shortstack[l]{Human / Glove\\(Future Transfer)} & \texttt{PsiBotAI/SynData} (\texttt{glove-with-tactile}), \texttt{Xspark-HumanTouch}, \texttt{Daimon-Infinity} (\texttt{DataDex}/\texttt{TacExo}), \texttt{PalmDex}, \texttt{LET-Dex-Dataset}, \texttt{EgoTactile}, \texttt{FusionX}, \texttt{ego-tactile-manipulation} & \texttt{SynData} tactile: 36,780 clips / 5.24M fr; \texttt{Xspark}: 17,608 ep / 28.67M fr; \texttt{DataDex/TacExo}: 11,315 ep / 5.04M fr; \texttt{PalmDex}: 2,849 ep / 1.80M fr & Human hand pose + tactile gloves/exoskeletons; retained for future human-to-robot representation alignment rather than robot-embodiment probing. \\
-\midrule
-\shortstack[l]{Audit Exclusions} & \texttt{10Kh-RealOmin-OpenData}, \texttt{AgiBotWorld-Beta}, \texttt{LET-Base-Dataset}, \texttt{HRDexDB} (\texttt{human}/\texttt{robotiq}/\texttt{allegro}/\texttt{inspire}), \texttt{TouchScale}, \texttt{CAWM} & --- & Excluded due to verified absence of tactile/force topics (\texttt{10Kh}, \texttt{AgiBot} empty wrench, \texttt{LET-Base}, \texttt{HRDexDB}) or upstream gated/missing-kinematics blocks (\texttt{TouchScale}, \texttt{CAWM}). \\
-\bottomrule
-\end{tabular}%
-}
-\caption{Extended corpus inventory and audit disposition across downloaded datasets. Only verified counts and audited modalities are listed.}
-\label{tab:extended_inventory}
-\end{table*}
-
+% Let diagnostics follow the inventory without a forced break.
 \section{Additional Diagnostic Analyses}
 \label{app:diagnostics}
 % [Structural] Updated cross-reference after splitting former Sec. 5.2 (sec:exp_results)
 % into Sec. 5.2 (sec:exp_scaling) and Sec. 5.3 (sec:exp_probing).
 Table~\ref{tab:ablations} summarizes the six controlled diagnostic axes in \bench{}, Table~\ref{tab:pilot_area} gives the per-hand pilot contact-area linear probe breakdown, and Figure~\ref{fig:scale_probe_diag} provides the $20\times 20$ peak-contact scaling zoom and per-seed frozen probe stability diagnostics referenced in Sections~\ref{sec:exp_scaling}--\ref{sec:exp_probing}.
 
-\begin{table}[t]
-\centering
-\small
-\resizebox{\columnwidth}{!}{%
-\begin{tabular}{llcc}
-\toprule
-\textbf{Diagnostic Axis} & \textbf{Controlled Variants} & \textbf{Pre-train Val} & \textbf{Spatial Area (Val)} \\
-\midrule
-Architecture & \texttt{TouchDojo-0} vs.\ ViT & TouchDojo-0 scales; ViT~M/L collapse & \tbd \\
-Objective & \texttt{Recon} vs.\ \texttt{JEPA} (EMA/SIGReg) & \tbd & \tbd \\
-Latent Form & \shortstack[l]{SharpaWave Deform Encoder (global 512d)\\ vs.\ 2D spatial latent} & $0.0130$ flat vs.\ $2.5\times 10^{-4}$ & \tbd \\
-Temporal & Single-frame vs.\ 16f Video & \tbd & \tbd \\
-Hand Context & Isolated vs.\ Bimanual & \tbd & \tbd \\
-Model Scale & \texttt{TouchDojo-0} XS$\to$XL / SharpaWave T$\to$L & $-90\%$ vs.\ flat & $\rho\approx 0.90\text{--}0.95$ (sat.) \\
-\bottomrule
-\end{tabular}%
-}
-\caption{Summary of controlled diagnostic ablation axes in \bench{}, populated with pre-training scaling and pilot Spatial contact-area (\texttt{SharpaDex} val) findings.}
-\label{tab:ablations}
-\end{table}
 
-\begin{table}[t]
-\centering
-\footnotesize
-\resizebox{\columnwidth}{!}{%
-\begin{tabular}{lcccc}
-\toprule
-\textbf{Encoder} & \textbf{Left $\rho$} & \textbf{Left $R^2$ (med.)} & \textbf{Right $\rho$} & \textbf{Right $R^2$ (med.)} \\
-\midrule
-\texttt{TouchDojo-0-XS} & 0.92 & $-0.23$ & 0.95 & 0.92 \\
-\texttt{TouchDojo-0-S}  & 0.92 & 0.68 & 0.95 & 0.92 \\
-\texttt{TouchDojo-0-M}  & 0.92 & \textbf{0.84} & \textbf{0.95} & 0.89 \\
-\texttt{TouchDojo-0-L}  & 0.91 & 0.83 & \textbf{0.95} & \textbf{0.94} \\
-\texttt{TouchDojo-0-XL} & 0.90 & 0.72 & 0.94 & 0.89 \\
-\midrule
-\texttt{LingBot-Touch Small-16} & 0.09 & $-17.7$ & 0.86 & 0.78 \\
-\bottomrule
-\end{tabular}%
-}
-\caption{Pilot contact-area frozen 1-epoch linear probe on \texttt{SharpaDex} val (3 seeds; mean $\rho$, median $R^2$).}
-\label{tab:pilot_area}
-\end{table}
-
+\normalsize
 \begin{figure*}[t]
     \centering
     \includegraphics[width=0.96\textwidth]{img/fig6_scale_and_probe_diag.png}
@@ -186,7 +221,8 @@ Model Scale & \texttt{TouchDojo-0} XS$\to$XL / SharpaWave T$\to$L & $-90\%$ vs.\
             \bottomrule
         \end{tabular}%
     }
-    \par\vspace{4pt}
+    % [Formatting] Slightly widen vertical gap between the two subtables for clarity.
+    \par\vspace{6pt}
     \setlength{\tabcolsep}{2.8pt}
     \resizebox{\textwidth}{!}{%
         \begin{tabular}{l cccccc ccccc ccccc}
@@ -222,6 +258,7 @@ Model Scale & \texttt{TouchDojo-0} XS$\to$XL / SharpaWave T$\to$L & $-90\%$ vs.\
             \bottomrule
         \end{tabular}%
     }
-    \caption{Frozen probe results (dashes indicate unreported errors) (\texttt{XS}--\texttt{XL} and all baselines) on the \texttt{SharpaDex} validation split, complementing the representative-model comparison in Table~\ref{tab:l1_readability} and the scaling summary in Table~\ref{tab:scaling_summary}.}
+    % [Wording] Merged consecutive parentheticals in Table 8 caption for cleaner phrasing.
+    \caption{Full frozen probe results (\texttt{XS}--\texttt{XL} and all baselines; dashes indicate unreported errors) on the \texttt{SharpaDex} validation split, complementing the representative-model comparison in Table~\ref{tab:l1_readability} and the scaling summary in Table~\ref{tab:scaling_summary}.}
     \label{tab:l1_full_scaling}
 \end{table*}
