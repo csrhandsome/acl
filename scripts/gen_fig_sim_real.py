@@ -11,6 +11,13 @@ User Design Notes:
     * Dashed horizontal separator between Simulation and Real-World rows.
     * Bottom row (Real-World): 5 keyframes from assets/sim_real/realworld.png.
     * Keep just row names and the time arrow so the synchronized UV maps stay prominent.
+  - User adjustment (layout, exact UV ratio & height):
+    * NEVER crop or distort the bimanual MANO UV atlas — keep the full 314x156 (2:1,
+      two exact 128x128 squares) crop for both Simulation and Real-World placeholder rows.
+    * Crop the Simulation 3D scene to 16:9 (matching Real-World aspect ratio) and scale
+      tile_w to 24.4 mm (W≈132.8 mm, included at width=0.83\textwidth for 1:1 typography)
+      so total figure height stays <= 58.8 mm even with the reserved equal-sized UV row
+      under Real-World (temporarily reusing Simulation UV maps as placeholders).
   - No PDF export per repo rules (PNG + SVG only in img/).
 
 Usage:
@@ -22,6 +29,7 @@ import os
 import sys
 
 import numpy as np
+from matplotlib.patches import Rectangle
 from PIL import Image
 
 for _cand in (
@@ -68,9 +76,9 @@ def _load_sim_pairs() -> list[tuple[np.ndarray, np.ndarray]]:
     for idx, _ in SIM_SPECS:
         p = os.path.join(SIM_FRAMES_DIR, f"frame_{idx:04d}.png")
         im = Image.open(p).convert("RGB")
-        # Crop 3D scene tightly around hand + Rubik's cube (remove top empty floor)
-        scene = np.asarray(im.crop((0, 55, 648, 480)))
-        # Exact MANO UV tactile contact box (LEFT 128x128 | RIGHT 128x128)
+        # Crop 3D scene to 16:9 (648x364, aspect 1.780) matching Real-World (983.2x553, aspect 1.778)
+        scene = np.asarray(im.crop((0, 116, 648, 480)))
+        # Keep the FULL untouched bimanual MANO UV atlas box (314x156, exact 2:1 = two 128x128 squares)
         uv = np.asarray(im.crop((663, 149, 977, 305)))
         pairs.append((scene, uv))
     return pairs
@@ -98,51 +106,52 @@ def draw() -> None:
     sim_pairs = _load_sim_pairs()
     real_imgs = _load_real_crops()
 
-    W = 160.0
+    # Sized to W=132.8 mm (include at width=0.83\textwidth) so BOTH exact 2:1 UV rows and
+    # exact 16:9 RGB scene rows fit cleanly inside H <= 58.8 mm with zero distortion.
     x_left = 7.2
     gap_x = 0.7
-    tile_w = (W - x_left - 0.8 - 4 * gap_x) / 5.0  # 29.44 mm
+    tile_w = 24.4
+    W = x_left + 5 * tile_w + 4 * gap_x + 0.8      # 132.80 mm
 
-    scene_h = tile_w * (425.0 / 648.0)   # ~19.31 mm
-    uv_gap = 0.6
-    uv_h = tile_w * (156.0 / 314.0)      # ~14.63 mm
-    sim_lbl_h = 0
-    sep_gap = 1.7
-    real_h = tile_w * (553.0 / 983.2)    # ~16.56 mm
-    real_lbl_h = 0
-    top_h = 5.4
-    bot_pad = 0.6
+    # Match Simulation and Real-World scene heights strictly to Real-World aspect ratio (553 / 983.2)
+    real_h = tile_w * (553.0 / 983.2)              # 13.72 mm
+    scene_h = real_h                               # 13.72 mm
+    uv_gap = 0.45
+    uv_h = tile_w * (156.0 / 314.0)                # 12.12 mm (exact 2:1 bimanual UV squares!)
+    sep_gap = 1.2
+    top_h = 4.2
+    bot_pad = 0.4
 
-    H = bot_pad + real_lbl_h + real_h + sep_gap + sim_lbl_h + uv_h + uv_gap + scene_h + top_h
+    # Total H = 0.4 + 12.12 + 0.45 + 13.72 + 1.2 + 12.12 + 0.45 + 13.72 + 4.2 = 58.38 mm (<= old 58.80 mm)
+    H = bot_pad + uv_h + uv_gap + real_h + sep_gap + uv_h + uv_gap + scene_h + top_h
 
     cv = Canvas(W, H, family="serif", size=SZ_BODY)
     setup_unified_font()
 
-    # Vertical positions (bottom-up)
-    y_real_lbl = bot_pad
-    y_real_img = y_real_lbl + real_lbl_h
+    # Vertical positions (bottom-up): Real UV placeholder -> Real scene -> separator -> Sim UV -> Sim scene -> arrow
+    y_real_uv = bot_pad
+    y_real_img = y_real_uv + uv_h + uv_gap
     y_sep = y_real_img + real_h + sep_gap / 2.0
-    y_sim_lbl = y_real_img + real_h + sep_gap
-    y_sim_uv = y_sim_lbl + sim_lbl_h
+    y_sim_uv = y_real_img + real_h + sep_gap
     y_sim_scene = y_sim_uv + uv_h + uv_gap
-    y_arrow = y_sim_scene + scene_h + 1.8
+    y_arrow = y_sim_scene + scene_h + 1.2
 
     x_end = x_left + 5 * tile_w + 4 * gap_x
 
     # Top "Time" arrow (matching assets/image copy.png)
     cv.arrow([(x_left, y_arrow), (x_end, y_arrow)], color=C_INK, lw=0.9, head=1.5)
-    cv.text((x_left + x_end) / 2.0, y_arrow + 1.9, "Time",
+    cv.text((x_left + x_end) / 2.0, y_arrow + 1.7, "Time",
             size=SZ_HEAD, weight="bold", color=C_INK, ha="center", va="center")
 
     # Left rotated vertical row labels
     cv.text(3.2, y_sim_uv + (uv_h + uv_gap + scene_h) / 2.0, "Simulation",
             size=SZ_BODY, weight="bold", color=C_INK, ha="center", va="center",
             rotation=90, linespacing=1.1)
-    cv.text(3.2, y_real_img + real_h / 2.0, "Real world",
+    cv.text(3.2, y_real_uv + (uv_h + uv_gap + real_h) / 2.0, "Real world",
             size=SZ_BODY, weight="bold", color=C_INK, ha="center", va="center",
             rotation=90, linespacing=1.1)
 
-    # Simulation row: 3D scene + UV tactile map directly beneath
+    # Simulation row: 3D scene + trimmed UV tactile map directly beneath
     for i, ((_, desc), (scene, uv)) in enumerate(zip(SIM_SPECS, sim_pairs)):
         x0 = x_left + i * (tile_w + gap_x)
         cv.ax.imshow(scene, extent=(x0, x0 + tile_w, y_sim_scene, y_sim_scene + scene_h),
@@ -154,11 +163,15 @@ def draw() -> None:
     cv.ax.plot([x_left, x_end], [y_sep, y_sep], color=C_INK, lw=0.85,
                linestyle=(0, (4, 3)), zorder=6)
 
-    # Real-World row
-    for i, arr in enumerate(real_imgs):
+    # Real-World row: real RGB frame + equal-sized tactile UV placeholder slot (reusing sim UV temporarily)
+    for i, (arr, (_, uv_placeholder)) in enumerate(zip(real_imgs, sim_pairs)):
         x0 = x_left + i * (tile_w + gap_x)
         cv.ax.imshow(arr, extent=(x0, x0 + tile_w, y_real_img, y_real_img + real_h),
                      interpolation="lanczos", aspect="auto", zorder=3)
+        cv.ax.imshow(uv_placeholder, extent=(x0, x0 + tile_w, y_real_uv, y_real_uv + uv_h),
+                     interpolation="nearest", aspect="auto", zorder=3)
+        cv.ax.add_patch(Rectangle((x0, y_real_uv), tile_w, uv_h, fc="none",
+                                  ec="#94A3B8", lw=0.5, ls=(0, (2.5, 2.0)), zorder=5))
 
     assert not cv.overlaps() and not cv.text_overlaps() and not cv.wire_crossings()
     _save_no_pdf(cv, OUT_STEM)

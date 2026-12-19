@@ -3,14 +3,15 @@
 \section{The \bench{} Benchmark and Baseline Encoder}
 \label{sec:benchmark}
 
-% Queue the wide architecture comparison one page ahead of the encoder descriptions.
-% Use equal single-hand crops for visual comparison and leave Sharpa diagnostics to the reconstruction figure.
-\begin{figure*}[t]
+% [Structural & Formatting] Converted Fig. 4 from double-column figure* to single-column
+% figure (77 mm) after removing TouchDojo-SurfaceJEPA.
+\begin{figure}[t]
     \centering
-    \includegraphics[width=\textwidth]{img/fig_architecture.png}
-    \caption{Four encoders share a frozen probe interface. Each thumbnail shows the same hand for comparison. The CNNs share a design and train separately. Orange patches and colored regions illustrate UV and surface tokenization.}
+    \includegraphics[width=\columnwidth]{img/fig_architecture.png}
+    % [Wording] Clarified that static (1 ch) and temporal (16 ch) CNNs are two separately trained variants sharing the backbone.
+    \caption{Encoder architectures sharing the frozen probe interface. Top: \texttt{TouchDojo-0} and \texttt{TouchDojo-0-Temp} share the same 2D CNN backbone but train separately on single-frame (1~ch) or 16-frame (16~ch) inputs. Bottom: \texttt{TouchDojo-JEPA} tokenizes 16 bimanual frames into $2\times16\times16$ tubelets (orange: masked) for a 12-layer joint ViT.}
     \label{fig:architectures}
-\end{figure*}
+\end{figure}
 
 \subsection{Three-Stage Evaluation Suite}
 \label{sec:taxonomy}
@@ -48,25 +49,27 @@ On single frames with externally verified wrench ground truth (Section~\ref{sec:
 \paragraph{Predictive.}
 Over 16-frame sequences, we evaluate four dynamic and forward-looking targets: future $k$-frame force or proxy changes ($\Delta F$), binary contact onset and offset events, five-stage contact phases (none, onset, load, unload, and release), and incipient slip on streams with verified shear and wrench labels.
 
-% Group the four encoders into two families and discuss the Sharpa control in Section 5.2.
+% [Structural & Wording] Group the three retained encoder variants into two families
+% (Spatial CNNs and TouchDojo-JEPA) after removing TouchDojo-SurfaceJEPA.
 \subsection{TouchDojo Encoder Architectures}
 \label{sec:touchdojo0}
 
 % Distinguish early temporal fusion from the single-frame stem and contrastive branch.
 \paragraph{Spatial CNNs.}
-Figure~\ref{fig:architectures} compares four encoders. For each hand, \texttt{TouchDojo-0} takes one $128\times128$ UV frame. \texttt{TouchDojo-0-Temp} stacks 16 ordered frames as channels and mixes them in the first convolution. Three depthwise separable residual stages and a pointwise projection produce a $16\times16$ map with 32--512 channels across XS--XL. A decoder reconstructs the final frame through three pixel shuffle stages. The temporal model also reconstructs $X_t-X_{t-1}$ with a separate decoder. A pooled backbone branch uses InfoNCE with neighboring frames or windows as positives.
+Figure~\ref{fig:architectures} (top) compares the single-frame and temporal CNN configurations. For each hand, \texttt{TouchDojo-0} takes one $128\times128$ UV frame. \texttt{TouchDojo-0-Temp} stacks 16 ordered frames as channels and mixes them in the first convolution. Three depthwise separable residual stages and a pointwise projection produce a $16\times16$ map with 32--512 channels across XS--XL. A decoder reconstructs the final frame through three pixel shuffle stages. The temporal model also reconstructs $X_t-X_{t-1}$ with a separate decoder. A pooled backbone branch uses InfoNCE with neighboring frames or windows as positives.
 
-% Identify the temporal Base checkpoint and distinguish the two masking domains.
+% [Wording] Removed TouchDojo-SurfaceJEPA description per user instruction; describe TouchDojo-JEPA alone.
 \paragraph{JEPA Family.}
-\texttt{TouchDojo-JEPA} divides 16 bimanual frames into $2\times16\times16$ tubelets. A 12-layer ViT jointly attends to 128 UV patches across eight time steps.
-\texttt{TouchDojo-SurfaceJEPA} uses a shared ConvNeXt V2 backbone to fuse multiscale features for each hand separately and pools them by area over 64 MANO regions per hand. It projects consecutive frame pairs into 192-dimensional tokens. Four spatial attention layers mix regions within each step. Two causal layers then attend to each region's history.
-Both models mask the same patches or regions throughout a window and predict the full-window EMA teacher's features at masked positions. \texttt{TouchDojo-JEPA} uses contact-weighted MSE and \texttt{TouchDojo-SurfaceJEPA} uses L1. Frozen probes read the final time step of each EMA encoder.
+\texttt{TouchDojo-JEPA} (Figure~\ref{fig:architectures}, bottom) divides 16 bimanual frames into $2\times16\times16$ tubelets. A 12-layer ViT jointly attends to 128 UV patches across eight time steps.
+It masks the same patches throughout a window and predicts the full-window EMA teacher's features at masked positions using contact-weighted MSE. Frozen probes read the final time step of the EMA encoder.
 
 % Keep source-specific reconstruction examples after the architecture comparison.
+% [Formatting & Wording] Restored all 3 rows and all 5 columns per user feedback in a
+% compact 3x5 canvas (W=130 mm, H=59.2 mm; included at 0.81\textwidth for 1:1 typography).
 \begin{figure*}[t]
     \centering
-    \includegraphics[width=0.82\textwidth]{img/fig4_l0_qualitative_v2.png}
-    % [Wording] Tightened Fig. 3 caption by omitting low-level diagnostic constants already discussed in Appendix.
+    \includegraphics[width=0.81\textwidth]{img/fig4_l0_qualitative_v2.png}
+    % [Wording] Updated Fig. 5 caption to match the compact 3x5 layout.
     \caption{Training-time latent-only UV reconstruction on \texttt{SharpaDex} (5-finger), \texttt{FTP-1} (3-finger), and \texttt{TacVerse} (2-pad; linear \texttt{inferno}, row-normalized to GT peak). \texttt{TouchDojo-0-XL/M} recover localized peaks, whereas \texttt{SharpaWave Deform Encoder (Large)} collapses to an input-invariant template and ViT~M outputs zero.}
     \label{fig:l0_qualitative}
 \end{figure*}

@@ -32,6 +32,13 @@ User Design Notes:
       3) Sim & Real Validation: remove "Policy Rollouts" and "Simulation · Real-World"
          subtitles; place Sim | Real placeholders below the title for future
          simulation and real-world rollout photos.
+  - User update (Dec 2026): Column 3 Frozen Encoders updated to match final paper taxonomy:
+      1) TouchDojo-0 (in-house 2D spatial-latent CNN, hero blue)
+      2) TouchDojo-JEPA (in-house spatiotemporal JEPA, moved to 2nd position)
+      3) Ext. Baselines (sub: "LingBot-Touch, ...") using a muted JEPA silhouette
+         since external baselines (LingBot-Touch, Tactile-JEPA DECO) also follow JEPA.
+    Widened Column 3 slightly (28.0 -> 31.0 mm) so "TouchDojo-JEPA" fits on one line
+    at SZ_SUB = 5.8 pt bold without shrinking typography.
   - No PDF generation per repo rules (PNG + SVG only).
 
 Usage:
@@ -213,12 +220,53 @@ def draw_parallel_gripper(cv, cx, cy):
     cv.image("assets/fig1/_tactile_force.png", cx=cx + 7.0, cy=cy - 2.9, w=4.9, z=9, knockout_white=True, crop=False)
 
 
-def draw_encoder_schematics(cv, x0, y_td0, y_vit, y_jepa):
-    """Draw compact vector micro-schematics for TouchDojo-0 (Ours), ViT, and JEPA."""
-    lw_s = 0.45
-    sx = x0 + 15.2  # generous gap after "TouchDojo-0" in DejaVu Serif
+def _draw_jepa_icon(cv, sx, y_c, ec_main, ec_sub, fc_pred, lw_s=0.45, dashed_ext=False, tokenizer=False):
+    """Draw compact online encoder + predictor vs. EMA target JEPA micro-schematic."""
+    y_top = y_c + 0.92
+    y_bot = y_c - 0.92
+    ls_main = "--" if dashed_ext else "-"
+    x_enc = sx
+    enc_w = 1.75
+    if tokenizer:
+        # Tiny input-adapter square representing external modality-specific tokenization
+        cv.ax.add_patch(
+            Rectangle((sx - 0.95, y_top - 0.42), 0.65, 0.84, fc="white", ec=ec_sub, lw=lw_s, zorder=6)
+        )
+        cv.line([(sx - 0.30, y_top), (x_enc, y_top)], color=ec_sub, lw=lw_s)
+    cv.ax.add_patch(
+        FancyBboxPatch(
+            (x_enc, y_top - 0.55), enc_w, 1.1,
+            boxstyle="round,pad=0.0,rounding_size=0.22",
+            fc="white", ec=ec_main, lw=lw_s, ls=ls_main, zorder=6,
+        )
+    )
+    cv.line([(x_enc + enc_w, y_top), (x_enc + 2.50, y_top)], color=ec_main, lw=lw_s)
+    cv.ax.add_patch(
+        FancyBboxPatch(
+            (x_enc + 2.50, y_top - 0.55), 1.70, 1.1,
+            boxstyle="round,pad=0.0,rounding_size=0.22",
+            fc=fc_pred, ec=ec_main, lw=lw_s, ls=ls_main, zorder=6,
+        )
+    )
+    cv.ax.add_patch(
+        FancyBboxPatch(
+            (x_enc, y_bot - 0.55), enc_w, 1.1,
+            boxstyle="round,pad=0.0,rounding_size=0.22",
+            fc="white", ec=ec_sub, lw=lw_s, ls="--", zorder=6,
+        )
+    )
+    lat_x = x_enc + 5.35
+    cv.line([(x_enc + 4.20, y_top), (lat_x, y_c + 0.3)], color=ec_main, lw=lw_s)
+    cv.line([(x_enc + enc_w, y_bot), (lat_x, y_bot), (lat_x, y_c - 0.3)], color=ec_sub, lw=lw_s, dashed=True)
+    cv.ax.add_patch(Circle((lat_x, y_c), 0.48, fc=C_ICE_TOP if not dashed_ext else "white", ec=ec_main, lw=lw_s, zorder=7))
+    cv.line([(lat_x + 0.48, y_c), (x_enc + 6.75, y_c)], color=ec_main, lw=lw_s)
 
-    # Row 1: TouchDojo-0 (2D spatial-latent encoder, highlighted in hero indigo)
+
+def draw_encoder_schematics(cv, x0, sx, y_td0, y_jepa, y_ext):
+    """Draw compact vector micro-schematics for TouchDojo-0, TouchDojo-JEPA, and Ext. Baselines."""
+    lw_s = 0.45
+
+    # Row 1: TouchDojo-0 (in-house 2D spatial-latent CNN, hero blue)
     cv.text(x0, y_td0, "TouchDojo-0", size=SZ_SUB, weight="bold", color=C_HERO, ha="left")
     for idx, (dx, bw, bh) in enumerate([(0.0, 1.35, 3.2), (2.25, 1.35, 2.3), (4.5, 1.35, 1.5)]):
         cv.ax.add_patch(
@@ -231,60 +279,16 @@ def draw_encoder_schematics(cv, x0, y_td0, y_vit, y_jepa):
         if idx < 2:
             x_a = sx + dx + bw
             cv.line([(x_a, y_td0), (x_a + 0.9, y_td0)], color=C_HERO, lw=lw_s)
-    cv.line([(sx + 5.85, y_td0), (sx + 6.9, y_td0)], color=C_HERO, lw=lw_s)
+    cv.line([(sx + 5.85, y_td0), (sx + 6.75, y_td0)], color=C_HERO, lw=lw_s)
 
-    # Row 2: ViT / CNN (2x2 patch tokens -> Transformer block)
-    cv.text(x0, y_vit, "ViT / CNN", size=SZ_SUB, weight="bold", color=C_INK, ha="left")
-    for r in range(2):
-        for c in range(2):
-            px = sx + c * 1.0
-            py = y_vit - 0.9 + r * 1.0
-            cv.ax.add_patch(
-                Rectangle((px, py), 0.8, 0.8, fc="white", ec=C_SLATE, lw=lw_s, zorder=6)
-            )
-    cv.line([(sx + 1.85, y_vit), (sx + 2.75, y_vit)], color=C_SLATE, lw=lw_s)
-    cv.ax.add_patch(
-        FancyBboxPatch(
-            (sx + 2.75, y_vit - 1.4), 3.15, 2.8,
-            boxstyle="round,pad=0.0,rounding_size=0.3",
-            fc="white", ec=C_SLATE, lw=lw_s, zorder=6,
-        )
-    )
-    cv.line([(sx + 3.3, y_vit + 0.48), (sx + 5.35, y_vit + 0.48)], color=C_MUTED, lw=0.4)
-    cv.line([(sx + 3.3, y_vit - 0.48), (sx + 5.35, y_vit - 0.48)], color=C_MUTED, lw=0.4)
-    cv.line([(sx + 5.9, y_vit), (sx + 6.9, y_vit)], color=C_SLATE, lw=lw_s)
+    # Row 2: TouchDojo-JEPA (in-house spatiotemporal JEPA, moved to 2nd position)
+    cv.text(x0, y_jepa, "TouchDojo-JEPA", size=SZ_SUB, weight="bold", color=C_HERO, ha="left")
+    _draw_jepa_icon(cv, sx, y_jepa, ec_main=C_HERO, ec_sub=C_SLATE, fc_pred=C_HERO_SOFT, lw_s=lw_s, dashed_ext=False)
 
-    # Row 3: JEPA / External (online encoder + predictor vs. EMA target)
-    cv.text(x0, y_jepa, "JEPA / Ext.", size=SZ_SUB, weight="bold", color=C_INK, ha="left")
-    y_top = y_jepa + 0.92
-    y_bot = y_jepa - 0.92
-    cv.ax.add_patch(
-        FancyBboxPatch(
-            (sx, y_top - 0.55), 1.8, 1.1,
-            boxstyle="round,pad=0.0,rounding_size=0.22",
-            fc="white", ec=C_SLATE, lw=lw_s, zorder=6,
-        )
-    )
-    cv.line([(sx + 1.8, y_top), (sx + 2.55, y_top)], color=C_SLATE, lw=lw_s)
-    cv.ax.add_patch(
-        FancyBboxPatch(
-            (sx + 2.55, y_top - 0.55), 1.75, 1.1,
-            boxstyle="round,pad=0.0,rounding_size=0.22",
-            fc=C_HERO_SOFT, ec=C_HERO, lw=lw_s, zorder=6,
-        )
-    )
-    cv.ax.add_patch(
-        FancyBboxPatch(
-            (sx, y_bot - 0.55), 1.8, 1.1,
-            boxstyle="round,pad=0.0,rounding_size=0.22",
-            fc="white", ec=C_MUTED, lw=lw_s, ls="--", zorder=6,
-        )
-    )
-    lat_x = sx + 5.45
-    cv.line([(sx + 4.3, y_top), (lat_x, y_jepa + 0.3)], color=C_HERO, lw=lw_s)
-    cv.line([(sx + 1.8, y_bot), (lat_x, y_bot), (lat_x, y_jepa - 0.3)], color=C_MUTED, lw=lw_s, dashed=True)
-    cv.ax.add_patch(Circle((lat_x, y_jepa), 0.48, fc=C_ICE_TOP, ec=C_HERO, lw=lw_s, zorder=7))
-    cv.line([(lat_x + 0.48, y_jepa), (sx + 6.9, y_jepa)], color=C_SLATE, lw=lw_s)
+    # Row 3: External Baselines (e.g., LingBot-Touch, Tactile-JEPA DECO — also JEPA architecture)
+    cv.text(x0, y_ext + 1.05, "Ext. Baselines", size=SZ_SUB, weight="bold", color=C_INK, ha="left")
+    cv.text(x0, y_ext - 1.35, "LingBot-Touch, ...", size=SZ_SUB, color=C_SLATE, ha="left")
+    _draw_jepa_icon(cv, sx, y_ext + 0.15, ec_main=C_SLATE, ec_sub=C_MUTED, fc_pred="white", lw_s=lw_s, dashed_ext=True, tokenizer=True)
 
 
 def draw_probe_schematics(cv, cx_list, y_icon, y_label):
@@ -335,9 +339,9 @@ def draw_hierarchy_schematics(cv, y_t1, y_t3):
     lw_s = 0.45
 
     # 1. Training-Time Eval: compact Real GT UV -> Enc / z / Dec -> Real Recon UV (6.4 mm tiles)
-    # Shrunk per user feedback for better proportion inside Tier 1, centered at x = 135.0 mm.
+    # Shrunk per user feedback for better proportion inside Tier 1, centered at x = 135.4 mm.
     tile_w = 6.4
-    gt_cx, recon_cx = 124.2, 145.8
+    gt_cx, recon_cx = 124.8, 146.0
     gt_path = "assets/fig4/tiles/B_FTP1/gt.png"
     recon_path = "assets/fig4/tiles/B_FTP1/hyx_cnn_xl.png"
 
@@ -356,32 +360,32 @@ def draw_hierarchy_schematics(cv, y_t1, y_t3):
         )
     )
 
-    # Proportionally scaled Enc -> z -> Dec bottleneck centered at x = 135.0 mm
-    cv.arrow([(gt_cx + tile_w / 2.0 + 0.35, y_t1), (130.0, y_t1)], color=C_EVAL_RED, lw=lw_s, head=0.85)
+    # Proportionally scaled Enc -> z -> Dec bottleneck centered at x = 135.4 mm
+    cv.arrow([(gt_cx + tile_w / 2.0 + 0.35, y_t1), (130.4, y_t1)], color=C_EVAL_RED, lw=lw_s, head=0.85)
     enc_poly = Polygon(
-        [(130.2, y_t1 - 1.75), (132.9, y_t1 - 1.0), (132.9, y_t1 + 1.0), (130.2, y_t1 + 1.75)],
+        [(130.6, y_t1 - 1.75), (133.3, y_t1 - 1.0), (133.3, y_t1 + 1.0), (130.6, y_t1 + 1.75)],
         fc=C_HERO_TOP, ec=C_HERO, lw=lw_s, zorder=6,
     )
     cv.ax.add_patch(enc_poly)
-    cv.line([(132.9, y_t1), (134.2, y_t1)], color=C_EVAL_RED, lw=lw_s)
+    cv.line([(133.3, y_t1), (134.6, y_t1)], color=C_EVAL_RED, lw=lw_s)
     cv.ax.add_patch(
         FancyBboxPatch(
-            (134.2, y_t1 - 1.2), 1.6, 2.4,
+            (134.6, y_t1 - 1.2), 1.6, 2.4,
             boxstyle="round,pad=0.0,rounding_size=0.22",
             fc=C_WARM_SOFT, ec=C_EVAL_RED, lw=lw_s, zorder=6,
         )
     )
-    cv.line([(135.8, y_t1), (137.1, y_t1)], color=C_EVAL_RED, lw=lw_s)
+    cv.line([(136.2, y_t1), (137.5, y_t1)], color=C_EVAL_RED, lw=lw_s)
     dec_poly = Polygon(
-        [(137.1, y_t1 - 1.0), (139.8, y_t1 - 1.75), (139.8, y_t1 + 1.75), (137.1, y_t1 + 1.0)],
+        [(137.5, y_t1 - 1.0), (140.2, y_t1 - 1.75), (140.2, y_t1 + 1.75), (137.5, y_t1 + 1.0)],
         fc=C_WARM_TOP, ec=C_EVAL_RED, lw=lw_s, zorder=6,
     )
     cv.ax.add_patch(dec_poly)
-    cv.arrow([(140.0, y_t1), (recon_cx - tile_w / 2.0 - 0.35, y_t1)], color=C_EVAL_RED, lw=lw_s, head=0.85)
+    cv.arrow([(140.4, y_t1), (recon_cx - tile_w / 2.0 - 0.35, y_t1)], color=C_EVAL_RED, lw=lw_s, head=0.85)
 
-    # 3. Sim & Real Validation: two side-by-side placeholder frames across [117.6, 152.4]
-    pw, ph, gap_p = 16.5, 7.2, 1.8
-    sx0 = 117.6
+    # 3. Sim & Real Validation: two side-by-side placeholder frames across [118.6, 152.2]
+    pw, ph, gap_p = 16.0, 7.2, 1.6
+    sx0 = 118.6
     rx0 = sx0 + pw + gap_p
     py0 = y_t3 - ph / 2.0
     cv.ax.add_patch(
@@ -467,65 +471,65 @@ def draw():
 
     # -----------------------------------------------------------------------
     # Column 3: Frozen Encoders (Ice Blue + Snow) & Trainable Probes (Coral + Flame)
-    # (x = 77.0..105.0, w = 28.0)
+    # Widened to 31.0 mm (x = 76.0..107.0) so TouchDojo-JEPA fits on one line at SZ_SUB.
     # -----------------------------------------------------------------------
-    cv.text(91.0, T(4.0), "3. Frozen Probing", size=SZ_HEAD, weight="bold", color="black")
+    cv.text(91.5, T(4.0), "3. Frozen Probing", size=SZ_HEAD, weight="bold", color="black")
 
     # Top card: Frozen Encoders (Ice Blue)
-    draw_grad_card(cv, 77.0, T(35.8), 28.0, 28.0, C_HERO_TOP, C_HERO_BOT, C_HERO, lw=LW_BASE, radius=0.8, z=3)
-    cv.icon_snow(80.5, T(11.3), 2.3, color=C_HERO, lw=0.55)
-    cv.text(92.8, T(11.3), "Frozen Encoders", size=SZ_BODY, weight="bold", color=C_HERO)
-    cv.rule(79.0, 103.0, T(14.5), lw=0.45, color=C_HERO_SOFT)
-    draw_encoder_schematics(cv, 78.2, T(19.0), T(25.5), T(31.8))
+    draw_grad_card(cv, 76.0, T(35.8), 31.0, 28.0, C_HERO_TOP, C_HERO_BOT, C_HERO, lw=LW_BASE, radius=0.8, z=3)
+    cv.icon_snow(80.6, T(11.3), 2.3, color=C_HERO, lw=0.55)
+    cv.text(93.1, T(11.3), "Frozen Encoders", size=SZ_BODY, weight="bold", color=C_HERO)
+    cv.rule(78.0, 105.0, T(14.5), lw=0.45, color=C_HERO_SOFT)
+    draw_encoder_schematics(cv, x0=77.4, sx=98.3, y_td0=T(18.8), y_jepa=T(24.9), y_ext=T(31.4))
 
     # Bottom card: Trainable Decoder / Probes (Warm Coral-Rose + Flame SVG)
-    draw_grad_card(cv, 77.0, T(60.0), 28.0, 20.2, C_WARM_TOP, C_WARM_BOT, C_WARM, lw=LW_BASE, radius=0.8, z=3)
-    cv.icon_flame(80.3, T(43.3), 2.5, color=C_WARM)
-    cv.text(92.8, T(43.3), "Decoder / Probes", size=SZ_BODY, weight="bold", color=C_WARM)
-    cv.rule(79.0, 103.0, T(46.6), lw=0.45, color=C_WARM_SOFT)
-    draw_probe_schematics(cv, [82.6, 91.0, 99.4], T(51.8), T(57.2))
+    draw_grad_card(cv, 76.0, T(60.0), 31.0, 20.2, C_WARM_TOP, C_WARM_BOT, C_WARM, lw=LW_BASE, radius=0.8, z=3)
+    cv.icon_flame(80.5, T(43.3), 2.5, color=C_WARM)
+    cv.text(93.1, T(43.3), "Decoder / Probes", size=SZ_BODY, weight="bold", color=C_WARM)
+    cv.rule(78.0, 105.0, T(46.6), lw=0.45, color=C_WARM_SOFT)
+    draw_probe_schematics(cv, [82.3, 91.5, 100.7], T(51.8), T(57.2))
 
     # Arrows: Hero -> Frozen Encoders -> Trainable Decoder / Probes
-    cv.arrow([(73.0, T(20.2)), (77.0, T(20.2))], color=C_HERO, lw=LW_HERO, head=1.35)
-    cv.arrow([(91.0, T(35.8)), (91.0, T(39.8))], color=C_WARM, lw=LW_BASE, head=1.3)
+    cv.arrow([(73.0, T(20.2)), (76.0, T(20.2))], color=C_HERO, lw=LW_HERO, head=1.35)
+    cv.arrow([(91.5, T(35.8)), (91.5, T(39.8))], color=C_WARM, lw=LW_BASE, head=1.3)
 
     # -----------------------------------------------------------------------
-    # Column 4: Evaluation Suite (Unified Red C_WARM)
+    # Column 4: Evaluation Suite (Unified Red C_WARM, x = 110.5..154.0, w = 43.5)
     # -----------------------------------------------------------------------
-    cv.text(131.75, T(4.0), "4. Evaluation Suite", size=SZ_HEAD, weight="bold", color="black")
+    cv.text(132.25, T(4.0), "4. Evaluation Suite", size=SZ_HEAD, weight="bold", color="black")
 
     # Tier 1: Training-Time Eval (header + compact real GT -> Enc/z/Dec -> real Recon strip)
-    draw_grad_card(cv, 109.5, T(22.8), 44.5, 15.0, C_WARM_TOP, C_WARM_BOT, C_WARM, lw=LW_BASE, radius=0.8, z=3)
-    cv.box(109.5, T(22.8), 6.4, 15.0, fill=C_EVAL_RED, stroke="none", radius=0.8, z=4)
-    cv.text(112.7, T(15.3), "1", size=SZ_HEAD, weight="bold", color="white")
-    cv.text(117.5, T(10.6), "Training-Time Eval", size=SZ_BODY, weight="bold", color=C_EVAL_RED, ha="left")
+    draw_grad_card(cv, 110.5, T(22.8), 43.5, 15.0, C_WARM_TOP, C_WARM_BOT, C_WARM, lw=LW_BASE, radius=0.8, z=3)
+    cv.box(110.5, T(22.8), 6.4, 15.0, fill=C_EVAL_RED, stroke="none", radius=0.8, z=4)
+    cv.text(113.7, T(15.3), "1", size=SZ_HEAD, weight="bold", color="white")
+    cv.text(118.5, T(10.6), "Training-Time Eval", size=SZ_BODY, weight="bold", color=C_EVAL_RED, ha="left")
 
     # Tier 2: Frozen Benchmark (Option A: unboxed bold dimension names + aligned muted cues, no sparkline)
-    draw_grad_card(cv, 109.5, T(42.6), 44.5, 17.6, C_WARM_TOP, C_WARM_BOT, C_WARM, lw=LW_BASE, radius=0.8, z=3)
-    cv.box(109.5, T(42.6), 6.4, 17.6, fill=C_EVAL_RED, stroke="none", radius=0.8, z=4)
-    cv.text(112.7, T(33.8), "2", size=SZ_HEAD, weight="bold", color="white")
-    cv.text(117.5, T(27.8), "Frozen Benchmark", size=SZ_BODY, weight="bold", color=C_EVAL_RED, ha="left")
+    draw_grad_card(cv, 110.5, T(42.6), 43.5, 17.6, C_WARM_TOP, C_WARM_BOT, C_WARM, lw=LW_BASE, radius=0.8, z=3)
+    cv.box(110.5, T(42.6), 6.4, 17.6, fill=C_EVAL_RED, stroke="none", radius=0.8, z=4)
+    cv.text(113.7, T(33.8), "2", size=SZ_HEAD, weight="bold", color="white")
+    cv.text(118.5, T(27.8), "Frozen Benchmark", size=SZ_BODY, weight="bold", color=C_EVAL_RED, ha="left")
     for y_row, dim_name, desc in (
         (T(31.8), "Spatial", "· Area, load, contact"),
         (T(35.4), "Physical", "· Force & wrench (SI)"),
         (T(39.0), "Predictive", "· ΔF, event, phase"),
     ):
-        cv.text(117.5, y_row, dim_name, size=SZ_SUB, weight="bold", color=C_INK, ha="left")
-        cv.text(130.2, y_row, desc, size=SZ_SUB, color=C_SLATE, ha="left")
+        cv.text(118.5, y_row, dim_name, size=SZ_SUB, weight="bold", color=C_INK, ha="left")
+        cv.text(131.2, y_row, desc, size=SZ_SUB, color=C_SLATE, ha="left")
 
     # Tier 3: Sim & Real Validation (header + Sim | Real placeholders)
-    draw_grad_card(cv, 109.5, T(60.0), 44.5, 15.2, C_WARM_TOP, C_WARM_BOT, C_WARM, lw=LW_BASE, radius=0.8, z=3)
-    cv.box(109.5, T(60.0), 6.4, 15.2, fill=C_EVAL_RED, stroke="none", radius=0.8, z=4)
-    cv.text(112.7, T(52.4), "3", size=SZ_HEAD, weight="bold", color="white")
-    cv.text(117.5, T(47.6), "Sim & Real Validation", size=SZ_BODY, weight="bold", color=C_EVAL_RED, ha="left")
+    draw_grad_card(cv, 110.5, T(60.0), 43.5, 15.2, C_WARM_TOP, C_WARM_BOT, C_WARM, lw=LW_BASE, radius=0.8, z=3)
+    cv.box(110.5, T(60.0), 6.4, 15.2, fill=C_EVAL_RED, stroke="none", radius=0.8, z=4)
+    cv.text(113.7, T(52.4), "3", size=SZ_HEAD, weight="bold", color="white")
+    cv.text(118.5, T(47.6), "Sim & Real Validation", size=SZ_BODY, weight="bold", color=C_EVAL_RED, ha="left")
 
     draw_hierarchy_schematics(cv, T(17.5), T(54.4))
 
     # Fan-out arrows from Decoder / Probes to Evaluation Suite
-    cv.line([(105.0, T(49.5)), (107.2, T(49.5))], color=C_EVAL_RED, lw=LW_BASE)
-    cv.line([(107.2, T(15.3)), (107.2, T(52.4))], color=C_EVAL_RED, lw=LW_BASE)
+    cv.line([(107.0, T(49.5)), (108.7, T(49.5))], color=C_EVAL_RED, lw=LW_BASE)
+    cv.line([(108.7, T(15.3)), (108.7, T(52.4))], color=C_EVAL_RED, lw=LW_BASE)
     for target_y in (T(15.3), T(33.8), T(52.4)):
-        cv.arrow([(107.2, target_y), (109.5, target_y)], color=C_EVAL_RED, lw=LW_BASE, head=1.2)
+        cv.arrow([(108.7, target_y), (110.5, target_y)], color=C_EVAL_RED, lw=LW_BASE, head=1.2)
 
     # -----------------------------------------------------------------------
     # Minimal 2-item Bottom Key Strip (Snowflake = Frozen, Flame = Trainable)

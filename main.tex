@@ -42,6 +42,10 @@
 \renewcommand{\textfraction}{0.10}
 \renewcommand{\floatpagefraction}{0.75}
 \renewcommand{\dblfloatpagefraction}{0.75}
+% [Formatting] Slightly tighten float-to-text vertical gap (default ~20pt) so all 7 figures,
+% 4 tables, and Sec. 6 Conclusion fit strictly inside the 8-page ACL main body.
+\setlength{\textfloatsep}{13pt plus 2pt minus 2pt}
+\setlength{\dbltextfloatsep}{13pt plus 2pt minus 2pt}
 
 \newcommand{\bench}{\textsc{TouchDojo}}
 \newcommand{\tbd}{\textcolor{gray}{--}}
@@ -77,6 +81,8 @@ Experiments demonstrate consistent scaling in spatial reconstruction and strong 
 \input{sections/06_conclusion}
 
 \FloatBarrier
+% [Formatting] Restore dbltopnumber=1 after Page 8's float flush so References/Appendix stay spread out.
+\setcounter{dbltopnumber}{1}
 \bibliography{references}
 
 \appendix

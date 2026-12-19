@@ -14,6 +14,9 @@ User Design Notes:
   - Output PNG + SVG to img/ (no PDF generation per repo rules).
   - Visual system aligned with Fig 1-6 (ACL 156 mm full width, unified DejaVu Serif
     with strict 3-tier font scale: SZ_HEAD=7.2, SZ_BODY=6.3, SZ_SUB=5.8).
+  - Compact vertical height (H=74 mm vs original 106 mm, -30%) per user request to
+    reduce page footprint while keeping all 8 embodiments and exact typography intact:
+    titles are placed inside the top of each grey card and row/legend gaps are tightened.
 
 Usage:
     /usr/bin/python3 scripts/gen_fig7_gripper_retarget.py
@@ -42,7 +45,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ASSET_DIR = os.path.join(ROOT, "assets", "gripper2hand")
 FIG7_TMP = os.path.join(ROOT, "assets", "fig7")
 
-W, H = 156.0, 106.0
+# Reduced canvas height from 106.0 to 74.0 mm to shrink Fig 3's vertical page footprint
+# without scaling down fonts or dropping any of the 8 embodiments.
+W, H = 156.0, 74.0
 C_INK = "#0F172A"
 C_MUTED = "#475569"
 C_BORDER = "#CBD5E1"
@@ -120,10 +125,11 @@ def draw():
 
     # -----------------------------------------------------------------------
     # Row 1 / Panel (a): Route A — Articulated Dexterous Hands (4 hands)
-    # (User guidance: omit parenthetical suffix & trailing italic note)
+    # (User guidance: omit parenthetical suffix & trailing italic note;
+    #  place card titles inside the top of each card to save vertical height)
     # -----------------------------------------------------------------------
-    y_head_a = H - 2.5
-    cv.head(
+    y_head_a = H - 1.2
+    a_card_top = cv.head(
         2.0,
         y_head_a,
         "a",
@@ -138,33 +144,36 @@ def draw():
         ("dex_04_linker.png", "LinkerHand L25", (215, 1275, 295, 1465)),
     ]
 
-    a_title_y = y_head_a - 6.0
-    a_card_top = a_title_y - 1.0
-    a_card_h = 37.5
+    a_card_h = 29.5
     a_card_bot = a_card_top - a_card_h
+    title_pad_top = 0.9
+    img_top_inset = 3.7
 
     for i, (fname, title, (x0, x1, y0, y1)) in enumerate(dex_specs):
         bx = x_left + i * (col_w + gap_x)
         cx = bx + col_w / 2.0
 
-        cv.text(cx, a_title_y, title, size=SZ_BODY, weight="bold", color=C_INK, ha="center", va="bottom")
         cv.ax.add_patch(
             Rectangle((bx, a_card_bot), col_w, a_card_h, fc=C_CARD, ec=C_BORDER, lw=0.5, zorder=2)
         )
+        cv.text(cx, a_card_top - title_pad_top, title, size=SZ_BODY, weight="bold", color=C_INK, ha="center", va="top", z=5)
 
         arr = np.asarray(Image.open(os.path.join(FIG7_TMP, fname)))[y0:y1, x0:x1]
         rgba = _white_bg_to_alpha(arr)
-        sc = _place_centered(cv, rgba, cx, (a_card_top + a_card_bot) / 2.0, col_w - 1.4, a_card_h - 1.4, zorder=3)
+        img_top = a_card_top - img_top_inset
+        img_bot = a_card_bot + 0.7
+        sc = _place_centered(cv, rgba, cx, (img_top + img_bot) / 2.0, col_w - 1.4, img_top - img_bot, zorder=3)
         # 25 model mm = 122 px in 1482-wide render
-        _draw_scale_bar(cv, bx + 1.6, a_card_bot + 1.6, 122.0 * sc, "25 mm")
+        _draw_scale_bar(cv, bx + 1.5, a_card_bot + 1.4, 122.0 * sc, "25 mm")
         # Per-panel view label (Palm/Opposite oblique) omitted per user request
 
     # -----------------------------------------------------------------------
     # Row 2 / Panel (b): Route B — Parallel Grippers (1 Palm-oblique view each)
-    # (User guidance: omit parenthetical suffix & trailing italic note)
+    # (User guidance: omit parenthetical suffix & trailing italic note;
+    #  place card titles inside the top of each card to save vertical height)
     # -----------------------------------------------------------------------
-    y_head_b = a_card_bot - 5.2
-    cv.head(
+    y_head_b = a_card_bot - 2.2
+    b_card_top = cv.head(
         2.0,
         y_head_b,
         "b",
@@ -181,25 +190,25 @@ def draw():
         ("Robotiq 2F-85", (3870, 4890, 600, 1480)),
     ]
 
-    b_title_y = y_head_b - 6.0
-    b_card_top = b_title_y - 1.0
-    b_card_h = 33.5
+    b_card_h = 27.5
     b_card_bot = b_card_top - b_card_h
 
     for i, (title, (x0, x1, y0, y1)) in enumerate(grip_specs):
         bx = x_left + i * (col_w + gap_x)
         cx = bx + col_w / 2.0
 
-        cv.text(cx, b_title_y, title, size=SZ_BODY, weight="bold", color=C_INK, ha="center", va="bottom")
         cv.ax.add_patch(
             Rectangle((bx, b_card_bot), col_w, b_card_h, fc=C_CARD, ec=C_BORDER, lw=0.5, zorder=2)
         )
+        cv.text(cx, b_card_top - title_pad_top, title, size=SZ_BODY, weight="bold", color=C_INK, ha="center", va="top", z=5)
 
         sub = grip_arr[y0:y1, x0:x1]
         rgba = _white_bg_to_alpha(sub)
-        sc = _place_centered(cv, rgba, cx, (b_card_top + b_card_bot) / 2.0, col_w - 1.4, b_card_h - 1.4, zorder=3)
+        img_top = b_card_top - img_top_inset
+        img_bot = b_card_bot + 0.7
+        sc = _place_centered(cv, rgba, cx, (img_top + img_bot) / 2.0, col_w - 1.4, img_top - img_bot, zorder=3)
         # 25 model mm = 116 px in gripper_retarget.png
-        _draw_scale_bar(cv, bx + 1.6, b_card_bot + 1.6, 116.0 * sc, "25 mm")
+        _draw_scale_bar(cv, bx + 1.5, b_card_bot + 1.4, 116.0 * sc, "25 mm")
 
     # -----------------------------------------------------------------------
     # Shared legend at bottom
@@ -214,7 +223,7 @@ def draw():
         handles,
         [h.get_label() for h in handles],
         W / 2.0,
-        4.0,
+        max(2.3, b_card_bot / 2.0),
         ncol=4,
         size=SZ_SUB,
         loc="center",

@@ -12,8 +12,9 @@ Following the three-stage evaluation suite in Section~\ref{sec:benchmark}, we ev
 % Replace the older single-frame recipe with the temporal TouchDojo-JEPA checkpoint.
 % [Wording] Condensed Evaluated Encoders to avoid re-listing every checkpoint name already
 % shown in Table 3 while retaining citations and Stage 1 architectural controls.
+% [Wording] Removed TouchDojo-SurfaceJEPA from evaluated JEPA baselines per user instruction.
 \paragraph{Evaluated Encoders.}
-We pre-train static and 16-frame \texttt{TouchDojo-0} models (\texttt{XS}--\texttt{XL}) on the unified MANO UV training split and benchmark representative frozen checkpoints across three families (Table~\ref{tab:l1_readability}): \textbf{JEPA-based} models (\texttt{LingBot-Touch}~\citep{han2026lingbottouch}, \texttt{Tactile-JEPA (DECO)}, \texttt{TouchDojo-JEPA}, and \texttt{TouchDojo-SurfaceJEPA}), \textbf{Static 2D CNN} (\texttt{TouchDojo-0}), and \textbf{Temporal 2D CNN} (\texttt{TouchDojo-0-Temp}).
+We pre-train static and 16-frame \texttt{TouchDojo-0} models (\texttt{XS}--\texttt{XL}) on the unified MANO UV training split and benchmark representative frozen checkpoints across three families (Table~\ref{tab:l1_readability}): \textbf{JEPA-based} models (\texttt{LingBot-Touch}~\citep{han2026lingbottouch}, \texttt{Tactile-JEPA (DECO)}, and \texttt{TouchDojo-JEPA}), \textbf{Static 2D CNN} (\texttt{TouchDojo-0}), and \textbf{Temporal 2D CNN} (\texttt{TouchDojo-0-Temp}).
 The global-bottleneck \texttt{SharpaWave Deform Encoder}~\citep{sharparobotics_deformencoder} and \texttt{ViT}~\citep{dosovitskiy2021image} serve as Stage~1 controls and are omitted from Table~\ref{tab:l1_readability} after collapsing during pre-training (Section~\ref{sec:exp_scaling}); full model specs appear in Appendix~\ref{app:inventory}.
 % [Formatting] fig:scaling_probe moved to sections/03_retarget_data.tex (Page 5 top) and
 % fig:l0_qualitative moved to sections/04_benchmark.tex (Page 6 top) for even page distribution.
@@ -56,7 +57,8 @@ The global-bottleneck \texttt{SharpaWave Deform Encoder}~\citep{sharparobotics_d
 \begin{table*}[t]
     \centering
     \footnotesize
-    \renewcommand{\arraystretch}{1.05}
+    % [Formatting] Compact row stretch (0.94) and 2pt sub-table gap keep Table 3 crisp on Page 7.
+    \renewcommand{\arraystretch}{0.94}
     \setlength{\tabcolsep}{3.0pt}
     \resizebox{\textwidth}{!}{%
         \begin{tabular}{ll cccc cccc cccc}
@@ -71,12 +73,12 @@ The global-bottleneck \texttt{SharpaWave Deform Encoder}~\citep{sharparobotics_d
             & \textbf{Gated} & \textbf{MLP} & \textbf{Ridge$^*$} & \textbf{kNN$^*$}
             & \textbf{Gated} & \textbf{MLP} & \textbf{Ridge$^*$} & \textbf{kNN$^*$} \\
             \midrule
-            \multirow{5}{*}{\shortstack[l]{JEPA-\\based}}
+            % [Structural] Removed TouchDojo-SurfaceJEPA row; updated multirow{5} -> multirow{4} and recomputed 6-row Avg. Rank.
+            \multirow{4}{*}{\shortstack[l]{JEPA-\\based}}
             & \texttt{LingBot-Touch Small16}         & 4.73          & 5.53          & 2.42          & 2.19          & 73.4          & 65.4          & 11.2         & 9.8          & 68.1          & 68.5          & 71.5          & 73.2          \\
             & \texttt{LingBot-Touch Small32}$^\dagger$ & \textbf{4.49} & 5.74          & 2.58          & 2.16          & 37.5 & 62.2          & 11.8         & 9.4          & 67.5          & 67.9          & 71.4          & 74.2          \\
             & \texttt{Tactile-JEPA (DECO)}           & 7.38          & 6.55          & 2.55          & 2.35          & 76.5          & 98.2          & 10.9         & 9.9          & 53.3          & 55.9          & 64.0          & 59.7          \\
             & \texttt{TouchDojo-JEPA} & 10.53 & 8.34 & 2.39 & 2.23 & \textbf{32.4} & 78.8 & 6.6 & 6.8 & 52.6 & 53.5 & 66.5 & 61.5 \\
-            & \texttt{TouchDojo-SurfaceJEPA} & 10.16 & 11.11 & 1.68 & 11.13 & 73.6 & 98.0 & 3.0 & 46.7 & $-1.9$ & $-1.4$ & 71.4 & $-37.9$ \\
             \midrule
             Static 2D CNN
             & \texttt{TouchDojo-0-XL} (Ours)         & 9.12          & 5.98          & \textbf{0.81} & \textbf{0.83} & 140.6         & 65.4          & \textbf{1.2} & \textbf{1.9} & \textbf{69.5} & \textbf{72.2} & \textbf{76.5} & \textbf{78.7} \\
@@ -85,7 +87,7 @@ The global-bottleneck \texttt{SharpaWave Deform Encoder}~\citep{sharparobotics_d
             \bottomrule
         \end{tabular}%
     }
-    \par\vspace{3pt}
+    \par\vspace{1.0pt}
     \setlength{\tabcolsep}{3.5pt}
     \resizebox{\textwidth}{!}{%
         \begin{tabular}{ll cccc ccc ccc c}
@@ -101,15 +103,15 @@ The global-bottleneck \texttt{SharpaWave Deform Encoder}~\citep{sharparobotics_d
             & \textbf{Gated} & \textbf{MLP} & \textbf{kNN$^*$}
             & \textbf{Gated} & \textbf{MLP} & \textbf{kNN$^*$} & \\
             \midrule
-            \multirow{5}{*}{\shortstack[l]{JEPA-\\based}}
-            & \texttt{LingBot-Touch Small16}         & \textbf{0.970} & 0.972          & 0.972          & 1.035          & 17.5          & 16.0          & 35.1          & 44.8          & 46.8          & 54.2          & 3.0 \\
-            & \texttt{LingBot-Touch Small32}$^\dagger$ & 0.980          & 0.984          & 0.978          & 1.048          & 11.5          & 6.2           & 23.2          & 42.1          & 42.0          & 48.5          & 3.5 \\
-            & \texttt{Tactile-JEPA (DECO)}           & 0.994          & 0.995          & 0.991          & 1.058          & 0.0           & 0.0           & 46.9          & 32.7          & 32.7          & 59.2          & 5.5 \\
-            & \texttt{TouchDojo-JEPA} & 0.988 & 0.995 & 0.980 & 1.050 & 0.0 & 0.0 & 0.6 & 33.0 & 33.0 & 39.3 & 5.0 \\
-            & \texttt{TouchDojo-SurfaceJEPA} & 1.000 & 1.000 & 0.983 & 1.044 & 0.0 & 0.0 & 0.0 & 7.6 & 14.0 & 7.0 & 6.0 \\
+            % [Structural] Removed TouchDojo-SurfaceJEPA row; recomputed Avg. Rank across the 6 remaining rows (22 columns).
+            \multirow{4}{*}{\shortstack[l]{JEPA-\\based}}
+            & \texttt{LingBot-Touch Small16}         & \textbf{0.970} & 0.972          & 0.972          & 1.035          & 17.5          & 16.0          & 35.1          & 44.8          & 46.8          & 54.2          & 2.9 \\
+            & \texttt{LingBot-Touch Small32}$^\dagger$ & 0.980          & 0.984          & 0.978          & 1.048          & 11.5          & 6.2           & 23.2          & 42.1          & 42.0          & 48.5          & 3.4 \\
+            & \texttt{Tactile-JEPA (DECO)}           & 0.994          & 0.995          & 0.991          & 1.058          & 0.0           & 0.0           & 46.9          & 32.7          & 32.7          & 59.2          & 5.1 \\
+            & \texttt{TouchDojo-JEPA} & 0.988 & 0.995 & 0.980 & 1.050 & 0.0 & 0.0 & 0.6 & 33.0 & 33.0 & 39.3 & 4.7 \\
             \midrule
             Static 2D CNN
-            & \texttt{TouchDojo-0-XL} (Ours)         & 0.988          & 0.985          & 0.981          & 1.058          & 0.0           & 0.0           & 0.3           & 36.0          & 36.0          & 41.6          & 3.5 \\
+            & \texttt{TouchDojo-0-XL} (Ours)         & 0.988          & 0.985          & 0.981          & 1.058          & 0.0           & 0.0           & 0.3           & 36.0          & 36.0          & 41.6          & 3.4 \\
             Temporal 2D CNN
             & \texttt{TouchDojo-0-Temp-L} (Ours)     & 0.977          & \textbf{0.961} & \textbf{0.963} & \textbf{0.997} & \textbf{65.5} & \textbf{74.0} & \textbf{59.6} & \textbf{72.6} & \textbf{85.5} & \textbf{69.7} & \textbf{1.6} \\
             \bottomrule
@@ -120,9 +122,9 @@ The global-bottleneck \texttt{SharpaWave Deform Encoder}~\citep{sharparobotics_d
     \label{tab:l1_readability}
 \end{table*}
 
-% Specify the actual validation runs separately from the formal benchmark protocol.
+% [Wording] Updated probing protocol description to singular TouchDojo-JEPA after removing TouchDojo-SurfaceJEPA.
 \paragraph{Frozen Probing Protocol.}
-For the two TouchDojo JEPA models, we froze the final EMA encoders and cached 256-dimensional FP16 features on an $8\times8$ grid using 16-frame windows with stride 16 on the full original \texttt{SharpaDex} train and validation splits.
+For \texttt{TouchDojo-JEPA}, we froze the final EMA encoder and cached 256-dimensional FP16 features on an $8\times8$ grid using 16-frame windows with stride 16 on the full original \texttt{SharpaDex} train and validation splits.
 We trained linear, attentive, gated and MLP probes for one epoch (batch 64, seeds 0--2). We report means and use 95\% $t$ intervals across seeds without testing significance. Ridge and kNN each yield one deterministic result. We reuse historical scores for other encoders. No independent test set was evaluated.
 
 % [Structural & Wording] Merged Sec. 5.2 into a single concise paragraph and removed
@@ -132,13 +134,29 @@ We trained linear, attentive, gated and MLP probes for one epoch (batch 64, seed
 
 % [Structural & Formatting] Placed standalone single-column scaling-law figure directly
 % in Sec. 5.2 (split from former double-column fig:scaling_probe; Panel b commented out).
-\begin{figure}[tb]
+\begin{figure}[b!]
     \centering
-    \includegraphics[width=\columnwidth]{img/fig_scaling_law.png}
-    % [Wording] Tightened Fig. 4 caption to state what is plotted and key trend without duplicating Sec. 5.2 numbers.
+    % [Formatting] Placed [b!] at 0.78\columnwidth so Fig. 6 fits on Page 7 below Table 3,
+    % unblocking Fig. 7 (figure*) to land at the top of Page 8 in exact numerical order.
+    \includegraphics[width=0.78\columnwidth]{img/fig_scaling_law.png}
+    % [Wording] Tightened Fig. 6 caption to state what is plotted and key trend without duplicating Sec. 5.2 numbers.
     \caption{Pre-training scaling law (validation loss vs.\ parameters, log--log): \texttt{TouchDojo-0} scales smoothly (\texttt{XS}$\to$\texttt{XL}), \texttt{SharpaWave Deform Encoder} remains flat, and \texttt{ViT} collapses at \texttt{M}/\texttt{L}.}
     \label{fig:scaling_law}
 \end{figure}
+
+% [Formatting] Queued right after fig:scaling_law (still on Page 7) with dbltopnumber=2 so
+% Figure 6 stays the scaling law, Figure 7 stays the rollout, AND Figure 7 lands on Page 8.
+% [Wording] Noted that the dashed real-world UV row currently holds simulation UV placeholders.
+\setcounter{dbltopnumber}{2}
+\begin{figure*}[t]
+    \centering
+    % [Formatting] width=0.72\textwidth pulls the final 2 lines of Sec. 6 Conclusion onto
+    % Page 8 so the entire main body (Sec. 1-6 + Figs. 1-7 + Tables 1-4) finishes strictly on Page 8.
+    \includegraphics[width=0.72\textwidth]{img/fig_sim_real_rollout.png}
+    % [Wording] Kept caption to 2 clean lines while explicitly marking the placeholder UV row.
+    \caption{Simulated cube manipulation with synchronized UV maps (top) and real-world pick-and-place (bottom; dashed UV row reserves space for real-world tactile maps, currently sim placeholders).}
+    \label{fig:rollout}
+\end{figure*}
 
 % [Wording] Removed raw parameter/loss numbers already shown in Table 2 and Fig. 4, focusing
 % on architectural takeaways and the task-dependent scaling regime (static XL vs. temporal L peak).
@@ -166,12 +184,13 @@ In frozen readout (Table~\ref{tab:scaling_summary}), static \texttt{TouchDojo-0}
 Table~\ref{tab:l1_readability} (top) reveals a clear separation across architectures.
 On Spatial contact area and intensity, Static 2D CNN \texttt{TouchDojo-0-XL} reduces MAE by $2.6\text{--}9.8\times$ over \texttt{LingBot-Touch} under optimization-free \texttt{Ridge$^*$}/\texttt{kNN$^*$}, while Temporal 2D CNN \texttt{TouchDojo-0-Temp-L} leads both tasks under \texttt{MLP}.
 On Physical per-finger force $R^2$, \texttt{TouchDojo-0-XL} wins all four displayed probes (up to $78.7\%$ on \texttt{kNN$^*$}, $+4.5$ points over \texttt{LingBot-Touch}), with \texttt{TouchDojo-0-Temp-L} consistently second.
-Within JEPA-based models, \texttt{LingBot-Touch} outperforms \texttt{Tactile-JEPA (DECO)} and \texttt{TouchDojo-JEPA} on force across these probes. \texttt{TouchDojo-SurfaceJEPA} reaches $71.4\%$ with ridge but has negative $R^2$ on the other three.
+% [Wording] Removed TouchDojo-SurfaceJEPA sentence per user instruction.
+Within JEPA-based models, \texttt{LingBot-Touch} outperforms \texttt{Tactile-JEPA (DECO)} and \texttt{TouchDojo-JEPA} on force across these probes.
 
-% Update seven-model ranks and name the measured UV target explicitly.
+% [Wording] Updated 6-model Avg. Rank range (2.9--5.1) after removing TouchDojo-SurfaceJEPA.
 \paragraph{Predictive Readability.}
 On 16-frame Predictive dynamics (Table~\ref{tab:l1_readability}, bottom), \texttt{TouchDojo-0-Temp-L} leads 9 of 10 evaluations, sweeping all Event and Phase macro-F1 probes (reaching $74.0\%$ and $85.5\%$ under \texttt{MLP}) and leading four-frame UV change prediction on \texttt{MLP}/\texttt{Ridge$^*$}/\texttt{kNN$^*$}.
-Across all 22 evaluations, \texttt{TouchDojo-0-Temp-L} ranks first overall (Avg.\ Rank~$1.6$ vs.\ $3.0\text{--}6.0$ for JEPA baselines), whereas static \texttt{TouchDojo-0-XL} drops to $3.5$ with near-zero onset/offset F1.
+Across all 22 evaluations, \texttt{TouchDojo-0-Temp-L} ranks first overall (Avg.\ Rank~$1.6$ vs.\ $2.9\text{--}5.1$ for JEPA baselines), whereas static \texttt{TouchDojo-0-XL} drops to $3.4$ with near-zero onset/offset F1.
 
 % Recompute the linear-to-ridge gain for the temporal EMA checkpoint.
 \paragraph{Effect of Probe Selection.}
@@ -183,6 +202,7 @@ A single linear probe can therefore understate the physical structure retained b
 \begin{table}[tb]
     \centering
     \footnotesize
+    \renewcommand{\arraystretch}{0.95}
     \resizebox{\columnwidth}{!}{%
         \begin{tabular}{lcccc}
             \toprule
@@ -190,7 +210,8 @@ A single linear probe can therefore understate the physical structure retained b
             \cmidrule(lr){2-3} \cmidrule(lr){4-5}
                                                      & \textbf{Success ($\uparrow$)}           & \textbf{Eval Loss ($\downarrow$)}       & \textbf{Success ($\uparrow$)} & \textbf{Ctrl / Force} \\
             \midrule
-            \shortstack[l]{SharpaWave                                                                                                                                                            \\Deform Encoder} & \tbd & \tbd & \tbd & \tbd \\
+            % [Formatting] Single-line label saves one row so Sec. 6 Conclusion fits inside Page 8.
+            SharpaWave Deform Encoder                & \tbd                                    & \tbd                                    & \tbd                          & \tbd                  \\
             ViT                                      & \tbd                                    & \tbd                                    & \tbd                          & \tbd                  \\
             \texttt{Tactile-JEPA (DECO)}             & \tbd                                    & \tbd                                    & \tbd                          & \tbd                  \\
             \texttt{LingBot-Touch}                   & \tbd                                    & \tbd                                    & \tbd                          & \tbd                  \\
@@ -198,17 +219,10 @@ A single linear probe can therefore understate the physical structure retained b
             \bottomrule
         \end{tabular}%
     }
-    \caption{Downstream simulation and real-world policy validation using frozen tactile encoders.}
+    % [Wording] Kept caption to 1 line so the last 2 lines of Sec. 6 Conclusion land on Page 8.
+    \caption{Policy validation with frozen encoders.}
     \label{tab:sim_real_validation}
 \end{table}
-
-% Span both columns to keep synchronized tactile contacts visible in all five frames.
-\begin{figure*}[t]
-    \centering
-    \includegraphics[width=\textwidth]{img/fig_sim_real_rollout.png}
-    \caption{Simulated cube manipulation with synchronized UV contact maps (top) and real-world pick-and-place (bottom).}
-    \label{fig:rollout}
-\end{figure*}
 
 \subsection{Closed-Loop Policy Validation}
 \label{sec:exp_policy}
