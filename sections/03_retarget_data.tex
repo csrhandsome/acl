@@ -4,7 +4,8 @@
 % sec:retarget_pipelines, sec:dataset_stats, and tab:dataset_stats).
 % Excluded the masked reconstruction loss (eq:masked) and ViT training config per user
 % direction so encoder specifications remain in Sec. 4 (sections/04_benchmark.tex).
-\section{The \bench{} Corpus}
+% [Wording] Replaced "Corpus" with "Dataset" for consistency across the paper.
+\section{The \bench{} Dataset}
 \label{sec:retarget_data}
 
 \subsection{Canonical Surface and Standardization Protocol}
@@ -21,11 +22,13 @@ First, \textbf{contact proxies are separated from physical forces}: uncalibrated
 Second, \textbf{observed-zero contact is decoupled from uninstrumented regions}: each stream pairs contact values with a separate binary observation mask $m_t$, distinct from the MANO foreground mask, so that unobserved surfaces are excluded from statistics rather than conflated with zero contact.
 Third, \textbf{fixed global scaling}, or training-frozen scaling, is enforced in place of per-frame auto-normalization, ensuring that temporal load variations remain comparable across episodes.
 
-\subsection{Dual-Route Retargeting}
+% [Wording] Unified subsection title with MorphRetarget naming from Abstract and Sec. 1,
+% while clarifying in the opening sentence how Route A and Route B differ in morphology adaptation.
+\subsection{MorphRetarget: Dual-Route Retargeting}
 \label{sec:retarget_pipelines}
 % [Wording] Updated gallery pointer to Figure~\ref{fig:hand_layouts} (moved from Appendix A)
 % while keeping implementation constants in Appendix~\ref{app:retarget}.
-Mapping heterogeneous hands and grippers onto the canonical MANO surface follows a unified geometric pipeline of canonical alignment, 3D surface projection, and protocol-compliant UV export (Figure~\ref{fig:retarget_pipeline}), diverging only where hardware kinematics require dynamic versus static correspondence.
+\textbf{MorphRetarget} maps heterogeneous hands and grippers onto the canonical MANO surface via a unified geometric pipeline of canonical alignment, 3D surface projection, and protocol-compliant UV export (Figure~\ref{fig:retarget_pipeline}), diverging only where hardware morphology requires dynamic kinematic fitting (Route~A) versus static morphology-aware surface fitting (Route~B).
 Figure~\ref{fig:hand_layouts} shows the resulting sensor coverage and CAD-to-MANO alignment across eight embodiments; implementation constants appear in Appendix~\ref{app:retarget}.
 
 % [Formatting] Uses img/fig7_gripper_retarget_generalization.png (duplicate float removed
@@ -33,7 +36,8 @@ Figure~\ref{fig:hand_layouts} shows the resulting sensor coverage and CAD-to-MAN
 \begin{figure*}[t]
     \centering
     \includegraphics[width=0.92\textwidth]{img/fig7_gripper_retarget_generalization.png}
-    \caption{Sensor coverage and CAD-to-MANO alignment across eight embodiments. \textbf{(a)}~Route~A articulated dexterous hands (\texttt{Sharpa Wave}, \texttt{Rysen Apex Hand}, \texttt{Wuji Hand 2.2}, and \texttt{LinkerHand L25}); Rysen includes palm and phalangeal sensors. \textbf{(b)}~Route~B two-finger parallel grippers (\texttt{TacCap}, \texttt{RDT/CTAG2F120}, \texttt{Panda gripper}, and \texttt{Robotiq 2F-85}). Table~\ref{tab:dataset_stats} summarizes the six pretraining dataset sources.}
+    % Highlight sensor coverage and keep searchable hardware names in Appendix A.
+    \caption{Sensor coverage and CAD-to-MANO alignment for (a) four dexterous hands and (b) four parallel grippers. The Rysen Apex Hand has sensors on both the palm and phalanges.}
     \label{fig:hand_layouts}
 \end{figure*}
 
@@ -73,10 +77,12 @@ where $U_{f,j}$ is the UV coordinate of vertex $j$ on face $f$.
 This map is fixed across frames at that jaw opening, preserving each native reading $d_t(p)$ until UV rasterization while excluding unmatched pixels.
 
 \paragraph{Fallback and UV Export.}
-For uncalibrated gripper corpora lacking pixel-to-mesh geometry, a \texttt{StandardPad} fallback places rectangular arrays onto canonical thumb and index footprints under training-frozen baselines and scales.
+% [Wording] Replaced "corpora" with "datasets" for consistency across the paper.
+For uncalibrated gripper datasets lacking pixel-to-mesh geometry, a \texttt{StandardPad} fallback places rectangular arrays onto canonical thumb and index footprints under training-frozen baselines and scales.
 Both routes then aggregate per-texel readings and quantize them under fixed global ranges with binary validity masks, yielding standardized $128\times 256$ bimanual UV streams.
 
-\subsection{Unified Six-Source Corpus and Verification}
+% [Wording] Replaced "Corpus" with "Dataset" for consistency across the paper.
+\subsection{Unified Six-Source Dataset and Verification}
 \label{sec:dataset_stats}
 % [Formatting] Merged tab:corpus and tab:dataset_stats into one table keeping Hand/Sig./Cov.
 % columns alongside exact episode and frame counts; tightened tabcolsep to fit column width.
@@ -98,13 +104,15 @@ Both routes then aggregate per-texel readings and quantize them under fixed glob
         \textbf{Total}  & \textbf{2}    & \textbf{2}    & \textbf{2--5} & \textbf{66,544} & \textbf{108,181,881} \\
         \bottomrule
     \end{tabular}
-    \caption{Scope of the six tactile corpora unified into $128\times 256$ MANO UV streams (1,001.7~h total; initial export). \emph{Dex./Grip.}: dexterous hand / parallel gripper; \emph{Int./Dep.}: intensity / depth proxy; \emph{F/P}: fingers / pads. FTP-1 contributes its Sharpa subset.}
+    % [Wording] Replaced "corpora" with "datasets" for consistency across the paper.
+    \caption{Scope of the six tactile datasets unified into $128\times 256$ MANO UV streams (1,001.7~h total; initial export). \emph{Dex./Grip.}: dexterous hand / parallel gripper; \emph{Int./Dep.}: intensity / depth proxy; \emph{F/P}: fingers / pads. FTP-1 contributes its Sharpa subset.}
     \label{tab:dataset_stats}
 \end{table}
 
 % [Wording] Added honest initial-export audit disclosures (TacVerse right-jaw calibration reuse,
 % missing explicit masks in five hand exports, and omitted distinct sampled-episode counts).
-Table~\ref{tab:dataset_stats} reports available episodes and frames across the six manipulation corpora in the initial export, including \texttt{FTP-1} \citep{yuan2026ftp1} and \texttt{TacVerse/opendata} \citep{xense2026tacverse}.
+% [Wording] Replaced "corpora" with "datasets" for consistency across the paper.
+Table~\ref{tab:dataset_stats} reports available episodes and frames across the six manipulation datasets in the initial export, including \texttt{FTP-1} \citep{yuan2026ftp1} and \texttt{TacVerse/opendata} \citep{xense2026tacverse}.
 Hand streams encode deformation intensity and gripper streams encode depth, each on a fixed source-specific scale.
 In this initial export, the TacVerse stream reused left-side calibration on the right jaw, the five hand exports lack explicit validity masks, and historical training logs omit the number of distinct sampled episodes.
 All streams pass automated checks for schema compliance, frame synchronization, and validity-mask integrity; the broader audited archive, filtering criteria, and diagnostic status appear in Appendix~\ref{app:audit}.

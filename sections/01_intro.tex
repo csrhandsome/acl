@@ -23,8 +23,8 @@ Even where frozen probes are adopted \citep{chen2026uniforce,jiang2026taffoundat
 \begin{figure*}[t]
     \centering
     \includegraphics[width=0.90\textwidth]{img/fig1_overview_v2.png}
-    % [Wording] Condensed Fig. 1 caption to avoid repeating the Abstract and Intro closing paragraph verbatim.
-    \caption{Overview of \bench{}. Dual-route retargeting maps dexterous-hand and parallel-gripper tactile streams onto a canonical MANO UV atlas with validity masks and fixed scaling, supporting a three-stage suite of latent reconstruction, frozen probing, and downstream policy validation.}
+    % Focus on the shared representation since the figure lists all evaluation stages.
+    \caption{Overview of \bench{}. MorphRetarget maps tactile signals from dexterous hands and parallel grippers to a common MANO UV atlas for cross-embodiment evaluation.}
     \label{fig:overview}
 \end{figure*}
 
@@ -32,8 +32,15 @@ Even where frozen probes are adopted \citep{chen2026uniforce,jiang2026taffoundat
 % and tightened each contribution bullet to eliminate repetition with the Abstract.
 To bridge both gaps, we introduce \bench{} (Figure~\ref{fig:overview}), a unified cross-embodiment tactile dataset, frozen representation benchmark, and pretrained encoder family grounded on a canonical MANO UV surface \citep{romero2017embodied}. Our contributions are fourfold:
 \begin{itemize}[leftmargin=*,nosep]
-    \item \textbf{Dual-Route Retargeting:} Complementary pipelines mapping articulated hands and parallel grippers onto a canonical MANO UV atlas with fixed scaling and explicit validity masks.
-    \item \textbf{Unified Multi-Source Corpus:} Six dexterous-hand and parallel-gripper manipulation corpora standardized into a bimanual $128\times 256$ MANO UV format.
+    % [Wording] Named the retargeting contribution MorphRetarget (inspired by
+    % morphology-aware retargeting framing in Morphometric Imitation) to present
+    % it as a distinct proposed method, while retaining "dual-route" in the
+    % description to stay consistent with Sec. 3.2 and Figs. 1--2.
+    \item \textbf{MorphRetarget:} A dual-route morphology-aware retargeting pipeline mapping articulated hands and parallel grippers onto a canonical MANO UV atlas with fixed scaling and explicit validity masks.
+    % [Wording] Replaced "corpora" with "datasets" for consistency with Abstract.
+    % [Wording] Replaced "Corpus" with "Dataset" for consistency across the paper.
+    \item \textbf{Unified Multi-Source Dataset:} Six dexterous-hand and parallel-gripper manipulation datasets standardized into a bimanual $128\times 256$ MANO UV format.
     \item \textbf{Three-Stage Evaluation Suite:} A unified protocol linking latent-only UV reconstruction, standardized frozen probing across spatial, physical, and temporal targets, and closed-loop policy validation.
-    \item \textbf{\texttt{TouchDojo-0} Encoder Family:} Scalable 2D spatial-latent tactile encoders trained on the unified corpus, providing a strong open baseline for cross-embodiment tactile representation learning.
+    % [Wording] Replaced "corpus" with "dataset" for consistency across the paper.
+    \item \textbf{\texttt{TouchDojo-0} Encoder Family:} Scalable 2D spatial-latent tactile encoders trained on the unified dataset, providing a strong open baseline for cross-embodiment tactile representation learning.
 \end{itemize}

@@ -3,7 +3,8 @@
 
 \paragraph{Tactile Sensors and Datasets.}
 Tactile sensing spans heterogeneous modalities, including vision-based optical sensors \citep{yuan2017gelsight,lambeta2020digit}, distributed taxel arrays and magnetic skins on dexterous hands \citep{wu20243dtacdex,sharma2025sparshskin,han2026lingbottouch}, and six-axis wrench sensors \citep{jiang2026taffoundation}, which differ in transduction principle, spatial topology, and physical units \citep{chen2026genforce}.
-Existing corpora reflect this fragmentation: early datasets pair optical touch with vision or simulation \citep{yang2022touchandgo,gao2022objectfolder}, while recent efforts study perception across optical tactile sensors \citep{feng2025anytouch,feng2026anytouch2,wei2026tacverse}.
+% [Wording] Removed "corpora reflect this fragmentation" to match the Abstract wording update.
+Existing datasets are similarly split: early datasets pair optical touch with vision or simulation \citep{yang2022touchandgo,gao2022objectfolder}, while recent efforts study perception across optical tactile sensors \citep{feng2025anytouch,feng2026anytouch2,wei2026tacverse}.
 However, these datasets lack an explicit cross-embodiment standardization protocol specifying spatial validity and magnitude semantics.
 
 % [Formatting] Placed fig:retarget_pipeline after the first paragraph of Sec. 2
@@ -11,9 +12,8 @@ However, these datasets lack an explicit cross-embodiment standardization protoc
 \begin{figure*}[t]
     \centering
     \includegraphics[width=0.90\textwidth]{img/fig2_retarget_pipeline_v2.png}
-    % [Wording] Replaced explanatory parenthetical with a clean declarative sentence;
-    % updated gallery pointer from Appendix A to Figure~\ref{fig:hand_layouts} after moving it to Sec. 3.
-    \caption{Dual-route retargeting onto the canonical $128\times 256$ MANO UV atlas. \textbf{Route~A} aligns articulated hands via per-frame kinematic fitting and local 3D projection, and \textbf{Route~B} maps parallel grippers via static barycentric lookup. Figure~\ref{fig:hand_layouts} shows the 8-embodiment alignment gallery.}
+    % Keep the fitting distinction and leave the gallery reference to Section 3.2.
+    \caption{MorphRetarget maps tactile signals to a $128\times256$ MANO UV atlas. \textbf{Route~A} uses per-frame kinematic fitting and local 3D projection for hands. \textbf{Route~B} uses static morphology fitting and barycentric lookup for grippers.}
     \label{fig:retarget_pipeline}
 \end{figure*}
 

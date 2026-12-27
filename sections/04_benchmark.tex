@@ -8,8 +8,8 @@
 \begin{figure}[t]
     \centering
     \includegraphics[width=\columnwidth]{img/fig_architecture.png}
-    % [Wording] Clarified that static (1 ch) and temporal (16 ch) CNNs are two separately trained variants sharing the backbone.
-    \caption{Encoder architectures sharing the frozen probe interface. Top: \texttt{TouchDojo-0} and \texttt{TouchDojo-0-Temp} share the same 2D CNN backbone but train separately on single-frame (1~ch) or 16-frame (16~ch) inputs. Bottom: \texttt{TouchDojo-JEPA} tokenizes 16 bimanual frames into $2\times16\times16$ tubelets (orange: masked) for a 12-layer joint ViT.}
+    % Distinguish architecture from shared weights and explain the unlabeled orange mask.
+    \caption{Encoders for frozen probing. (Top) \texttt{TouchDojo-0} and \texttt{TouchDojo-0-Temp} use the same 2D CNN architecture but train separately. (Bottom) Orange marks masked tubelets in \texttt{TouchDojo-JEPA}.}
     \label{fig:architectures}
 \end{figure}
 
@@ -17,7 +17,8 @@
 \label{sec:taxonomy}
 % [Formatting & Wording] Added compact list spacing [leftmargin=*,nosep] and tightened
 % stage descriptions to avoid verbatim repetition with Section 1.
-Built upon the unified MANO UV corpus (Section~\ref{sec:retarget_data}), \bench{} decouples representation quality from decoder and policy capacity across three stages:
+% [Wording] Replaced "corpus" with "dataset" for consistency across the paper.
+Built upon the unified MANO UV dataset (Section~\ref{sec:retarget_data}), \bench{} decouples representation quality from decoder and policy capacity across three stages:
 \begin{itemize}[leftmargin=*,nosep]
     \item \textbf{Stage~1: Training-Time Diagnostics.} Latent-only UV reconstruction evaluates spatial contact retention, scaling behavior, and collapse bottlenecks.
     \item \textbf{Stage~2: Frozen Representation Probing.} Low-capacity probes read out spatial, physical, and temporal targets from frozen encoders under identical splits.
@@ -37,8 +38,8 @@ Built upon the unified MANO UV corpus (Section~\ref{sec:retarget_data}), \bench{
 % [Wording] Standardized the three probing task families across the paper into
 % Spatial (single-frame structure), Physical (single-frame force retention), and
 % Predictive (multi-frame dynamics), replacing the internal L1a/L1b/L1c codes.
-% [Wording] Replaced explanatory parenthetical with a flat declarative sentence.
-To prevent single-metric overfitting and isolate distinct failure modes, our probing suite spans three task families: two single-frame evaluations---\textbf{Spatial} and \textbf{Physical}---and one multi-frame evaluation---\textbf{Predictive}. Full metric definitions are provided in Appendix~\ref{app:probes}.
+% [Wording] Removed em dashes to avoid AI-like punctuation and split into two plain sentences.
+To prevent single-metric overfitting and isolate distinct failure modes, our probing suite spans three task families. \textbf{Spatial} and \textbf{Physical} operate on single frames, while \textbf{Predictive} operates on multiple frames. Full metric definitions are provided in Appendix~\ref{app:probes}.
 
 \paragraph{Spatial.}
 Within valid sensor regions on a single frame, we evaluate four calibration-free spatial structure proxies: regional UV intensity sums for contact load, the active contact ratio for contact area, calibrated 3D surface localization on active frames for contact center, and multi-finger binary contact patterns. Together, these targets distinguish representations that preserve localized contact peaks from those that average signals globally or confuse uninstrumented regions with zero contact.
