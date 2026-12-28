@@ -1,4 +1,4 @@
-"""Export all 7 main-body paper figures into an editable PPTX (one slide per figure).
+"""Export paper figures into an editable PPTX (one slide per figure, incl. Fig. 1 v2/v3/v4).
 
 Design rationale:
   - Leaves img/*.png, img/*.svg, and all scripts/gen_*.py untouched.
@@ -56,9 +56,11 @@ FONT_FILES = {
     ("STIXGeneral", True, True): Path("/usr/share/fonts/opentype/stix/STIXGeneral-BoldItalic.otf"),
 }
 
-# Paper appearance order (main.tex -> sections/*.tex)
+# Paper appearance order (main.tex -> sections/*.tex); includes Fig. 1 v3 & v4 overview drafts
 MAIN_FIGURES: List[Tuple[str, str, str, Optional[str]]] = [
-    ("Figure 1", "TouchDojo Overview", "img/fig1_overview_v2.svg", None),
+    ("Figure 1 (v2)", "TouchDojo Overview", "img/fig1_overview_v2.svg", None),
+    ("Figure 1 (v3)", "TouchDojo Overview", "img/fig1_overview_v3.svg", None),
+    ("Figure 1 (v4)", "TouchDojo Overview", "img/fig1_overview_v4.svg", None),
     ("Figure 2", "Dual-Route Retargeting Pipeline", "img/fig2_retarget_pipeline_v2.svg", None),
     ("Figure 3", "Gripper Retargeting Generalization", "img/fig7_gripper_retarget_generalization.svg", None),
     ("Figure 4", "Encoder Architectures", "img/fig_architecture.svg", None),

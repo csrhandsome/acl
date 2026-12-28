@@ -556,10 +556,11 @@ def draw_route_a_col3_proj(cv, cx, cy):
     cv.ax.imshow(crop, extent=[x0, x0 + sz, y0, y0 + sz], interpolation="bilinear", zorder=6)
     cv.ax.add_patch(Rectangle((x0, y0), sz, sz, fc="none", ec=C_SLATE_SOFT, lw=0.55, zorder=7))
 
-    # Local orthonormal frame triad (x, y, z) + dashed acceptance circle (d <= 6.5 mm) on fingertip
+    # Local dashed acceptance circle (d <= 6.5 mm) & projection rays on fingertip.
+    # User feedback (Dec 2026): remove the RGB (x, y, z) coordinate triad arrows on both
+    # Fingertip Map and Barycentric Map close-ups for a cleaner visual presentation.
     fx, fy = ix + 0.5, iy + 0.4
     cv.ax.add_patch(Circle((fx, fy), 2.05, fc="none", ec=C_ACCENT, lw=0.75, ls="--", zorder=8))
-    _draw_xyz_triad(cv, fx, fy, scale=1.45, z=10)
     # Short projection rays from teal sensor surface to orange MANO patch
     for dx in (-0.85, 0.0, 0.85):
         cv.line([(fx + dx, fy + 1.45), (fx + dx * 0.75, fy + 0.35)], color=C_ACCENT, lw=0.5, dashed=True)
@@ -585,22 +586,31 @@ def draw_route_a_col4_export(cv, cx, cy):
 # ---------------------------------------------------------------------------
 
 def draw_route_b_col1_prep(cv, cx, cy):
-    """Col 1: Real 3D parallel gripper + real visuo-tactile depth + flip-only align."""
-    place_rgba_image(cv, "assets/fig1/_urdf_gelsight.png", cx=cx - 7.3, cy=cy, w=6.8, z=7, alpha=0.96)
-    cv.arrow([(cx - 3.6, cy), (cx - 2.2, cy)], color=C_EVAL, lw=0.55, head=0.65)
-    h_f = place_rgba_image(cv, "assets/fig1/_tactile_force.png", cx=cx + 0.3, cy=cy + 1.9, w=3.4, z=7)
+    """Col 1: Real 3D parallel gripper + zoom callout to 3 visuo-tactile thumbnails (from Fig. 1 v2).
+
+    User feedback (Dec 2026): removed the "Flip only" box and replaced the 2-thumbnail layout
+    with the GelSight Mini + WSG-50 zoom-callout trio (_tactile_dot, _tactile_grating, _tactile_force)
+    used in fig1_overview_v2.
+    """
+    gx = cx - 5.5
+    wg = 9.4
+    hg = place_rgba_image(cv, "assets/fig1/_urdf_gelsight.png", cx=gx, cy=cy, w=wg, z=8, alpha=0.98)
+
+    x0 = gx - wg / 2.0
+    y0 = cy - hg / 2.0
+
+    # Callout zoom triangle from the visible left 3D GelSight pad halo to contact thumbnails
+    tx0, ty0 = x0 + 0.44 * wg, y0 + 0.83 * hg
     cv.ax.add_patch(
-        Rectangle((cx - 1.4, cy + 1.9 - h_f / 2.0), 3.4, h_f, fc="none", ec=C_ACCENT, lw=0.55, zorder=8)
+        Polygon(
+            [(tx0, ty0), (cx + 2.25, cy + 4.45), (cx + 2.25, cy - 0.15)],
+            fc=C_HERO_SOFT, alpha=0.35, ec=C_HERO, lw=0.35, zorder=7,
+        )
     )
-    h_g = place_rgba_image(cv, "assets/fig1/_tactile_grating.png", cx=cx + 0.3, cy=cy - 1.9, w=3.4, z=7)
-    cv.ax.add_patch(
-        Rectangle((cx - 1.4, cy - 1.9 - h_g / 2.0), 3.4, h_g, fc="none", ec=C_HERO, lw=0.55, zorder=8)
-    )
-    cv.ax.add_patch(
-        FancyBboxPatch((cx + 3.4, cy - 2.9), 7.2, 5.8, boxstyle="round,pad=0,rounding_size=0.5",
-                       fc=C_EVAL_FILL, ec=C_EVAL, lw=0.5, zorder=6)
-    )
-    cv.text(cx + 7.0, cy, "Flip\nonly", size=SZ_SUB, color=C_EVAL, weight="bold")
+
+    cv.image("assets/fig1/_tactile_dot.png", cx=cx + 4.9, cy=cy + 2.2, w=4.9, z=9, knockout_white=True, crop=False)
+    cv.image("assets/fig1/_tactile_grating.png", cx=cx + 2.2, cy=cy - 2.7, w=4.5, z=9, knockout_white=True, crop=False)
+    cv.image("assets/fig1/_tactile_force.png", cx=cx + 7.6, cy=cy - 2.7, w=4.5, z=9, knockout_white=True, crop=False)
 
 
 def draw_route_b_col2_align(cv, cx, cy):
@@ -619,9 +629,9 @@ def draw_route_b_col3_proj(cv, cx, cy):
     cv.ax.imshow(crop, extent=[x0, x0 + sz, y0, y0 + sz], interpolation="bilinear", zorder=6)
     cv.ax.add_patch(Rectangle((x0, y0), sz, sz, fc="none", ec=C_EVAL_SOFT, lw=0.55, zorder=7))
 
-    # Clean 3D (X, Y, Z) elastomer skin coordinate triad at upper-left of the jaw pad
-    _draw_xyz_triad(cv, x0 + 1.65, y0 + 6.35, scale=1.25, z=10)
-
+    # User feedback (Dec 2026): removed the (X, Y, Z) coordinate triad arrows on the upper jaw,
+    # as well as the crimson dashed vertical projection rays, highlighted pink triangle, and
+    # orange contact dot on the lower jaw close-up; keep only the subtle white triangular mesh.
     # Semi-transparent triangular mesh overlay on the lower jaw-tip contact pad
     pts = [
         (ix - 0.7, iy - 0.35),
@@ -632,22 +642,16 @@ def draw_route_b_col3_proj(cv, cx, cy):
         (ix + 0.95, iy - 1.15),
     ]
     tris = [(0, 1, 5), (1, 2, 5), (0, 3, 5), (3, 4, 5), (2, 4, 5)]
-    for i, (a, b, c) in enumerate(tris):
+    for a, b, c in tris:
         poly = Polygon(
             [pts[a], pts[b], pts[c]],
-            fc=C_EVAL if i == 1 else "white",
-            alpha=0.40 if i == 1 else 0.14,
+            fc="white",
+            alpha=0.14,
             ec="white",
             lw=0.45,
             zorder=8,
         )
         cv.ax.add_patch(poly)
-    p_proj = (ix + 1.7, iy - 0.65)
-    # Vertical projection rays from upper pad down into the highlighted triangle
-    for dx in (-0.65, 0.0, 0.65):
-        cv.line([(p_proj[0] + dx, p_proj[1] + 1.6), (p_proj[0] + dx * 0.5, p_proj[1] + 0.1)],
-                color=C_EVAL, lw=0.5, dashed=True)
-    cv.ax.add_patch(Circle(p_proj, 0.36, fc=C_ACCENT, ec="white", lw=0.25, zorder=10))
 
     cv.arrow([(cx - 1.3, cy), (cx + 0.5, cy)], color=C_EVAL, lw=0.6, head=0.7)
 
