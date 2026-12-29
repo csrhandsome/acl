@@ -1,23 +1,33 @@
-"""Generate Figure 4: Single-column encoder architectures (PNG + SVG only, no PDF).
+"""Generate Figure 4: Single-column top-down symmetric TouchDojo-0 architecture (PNG + SVG only).
 
-User Design Notes:
-  - Remove TouchDojo-SurfaceJEPA completely from Figure 4 (and the paper).
-  - Switch Figure 4 from double-column (160 mm) to ACL single-column width (77 mm),
-    stacking TouchDojo-0 (top) and TouchDojo-JEPA (bottom) with vertically aligned stages.
-  - For TouchDojo-0 (Static vs. Temporal), draw only the different inputs
-    (1-frame vs. 16-frame stack) feeding into one shared CNN backbone (3x3 stem -> Residual -> 16x16xC).
-  - User feedback (Dec 2026): avoid a solid vertical merge bar between 1 frame and 16 frames
-    (which reads like concatenating both inputs together). Use two separate parallel horizontal
-    arrows with an explicit "or" label centered between them to clarify they are mutually
-    exclusive input configurations sharing the same backbone.
-  - Bottom lane contains only TouchDojo-JEPA (16 frames -> 2x16x16 tubelets -> Joint ViT -> 8x128 tokens).
-  - Align JEPA hue to Slate-Violet (#7976A3) matching palettes.py slot [2] and gen_fig5.py
-    (avoiding collision with Teal #1B9E77 used for TouchDojo-0-Temp in results plots).
-  - Unified DejaVu Serif 3-tier typography (SZ_HEAD=7.2, SZ_BODY=6.3, SZ_SUB=5.8 pt).
-  - User feedback (Dec 2026): simplify both header banners to just "TouchDojo-0" and "TouchDojo-JEPA";
-    tighten vertical height (54 -> 43 mm) for a flatter single-column footprint (~1.8:1 aspect);
-    wrap top and bottom sections in two rounded cards filled with lighter tints of their header colors.
+User Design Notes (Dec 2026):
+  - Follow the user's uploaded vertical symmetric tree layout (top-to-bottom flow inside
+    a single ACL column, 77 mm wide):
+      MANO UV Input (top, outside dashed frame)
+        -> [TouchDojo-0 dashed frame: Force Encoder -> Latent Tokens (hero)
+            -> 3-way symmetric fork into:
+               (1) Projection Head -> Contrastive Loss -> L_InfoNCE
+               (2) Rec. Decoder -> Reconstructed (w/ UV tile) -> vs. Input UV -> L_rec
+               (3) Delta-Frame Decoder -> Predicted Delta -> vs. GT DeltaUV -> L_Delta
+            + centered inline legend inside bottom of dashed frame].
+  - Do NOT mention ViT anywhere; do NOT write "Stage 1" (title simply "TouchDojo-0").
+  - Keep the exact skewed 3D stack FTP-1 UV input visual (assets/fig4/tiles/B_FTP1/gt.png)
+    and mini reconstructed UV thumbnail (hyx_cnn_xl.png).
+  - Keep minimalist text only: no implementation sublabels (DW-Sep/Pooled MLP/Pixel Shuffle/
+    Temporal/dataset caption/X_t-X_{t-1}), no loss sublabels ("Contrastive Loss",
+    "vs. Input UV", "vs. GT DeltaUV"), and no Frozen Probing exit.
+  - Unified DejaVu Serif 3-tier typography (SZ_HEAD=7.2, SZ_BODY=6.3, SZ_SUB=5.8 pt) at 1:1 scale.
   - No PDF export per repository rules (PNG + SVG only).
+
+Visual System (cs-paper-figure):
+  - Placement: ACL single-column 77 mm x 74 mm (exact 1:1 typography at \\columnwidth).
+  - Palette (2 hues + neutral slate):
+      * Hero Navy-Blue (#1F4E79, tint #E4EFF7): Latent Tokens hero card.
+      * Neutral Slate (#44586A / #8395A9, tint #EDF2F7): cards, container, solid arrows.
+      * Warm Terracotta (#B65A2A, tint #FAEFE8): dashed 16-frame temporal Delta-Frame branch.
+  - Stroke weights (2): LW_BASE = 0.55 pt, LW_HERO = 0.80 pt.
+  - Arrow styles (2): solid slate dataflow; dashed terracotta temporal-only branch.
+  - Zero wire crossings.
 
 Usage:
     /usr/bin/python3 scripts/gen_architecture.py
@@ -26,7 +36,8 @@ from pathlib import Path
 import sys
 
 import numpy as np
-from matplotlib.patches import FancyBboxPatch, Rectangle
+from matplotlib.patches import FancyBboxPatch, Polygon, Rectangle
+from matplotlib.transforms import Affine2D
 from PIL import Image
 
 from palettes import SZ_BODY, SZ_HEAD, SZ_SUB, setup_unified_font
@@ -42,217 +53,225 @@ from paperkit import Canvas  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 
-# ACL single-column canvas (77 mm wide x 43 mm tall, compact ~1.8:1 aspect)
-W, H = 77.0, 43.0
+# ACL single-column canvas (77 mm wide x 74 mm tall, exact 1:1 at \columnwidth)
+W, H = 77.0, 74.0
+CX = W / 2.0  # 38.5 mm exact center axis
 cv = Canvas(W, H, family="serif", size=SZ_BODY)
 setup_unified_font()
 
-# Palette aligned with gen_fig5.py / palettes.py (one meaning per hue across figures)
-INK = "#192F43"
-BLUE = "#1F4E79"       # TouchDojo-0 (Static & Temporal 2D CNN)
-BLUE_BG = "#EDF3F8"    # Pale tint of header blue for top card background
-JEPA = "#7976A3"       # TouchDojo-JEPA (Slate-Violet, palettes.py slot [2])
-JEPA_BG = "#F0EFF6"    # Pale tint of header slate-violet for bottom card background
-JEPA_CELL_LIGHT = "#D7D5E8"
-JEPA_CELL_MID = "#A6A3C6"
-JEPA_CELL_DARK = "#7976A3"
-WARM = "#A64624"       # Masked tubelet highlight
-WARM_SOFT = "#F9BB8D"
-MUTED = "#4B5F66"
+# Palette (matched to paper TouchDojo-0 theme + user's clean reference image)
+INK = "#192F43"          # Primary text & strong card outlines
+NAVY = "#1F4E79"         # Hero hue (Latent Tokens)
+NAVY_BG = "#E4EFF7"      # Pale hero tint for Latent Tokens card
+CONTAINER_BG = "#EDF2F7" # Calm pale cool-grey ground inside dashed container
+CONTAINER_EC = "#8395A9" # Dashed container border
+SLATE = "#44586A"        # Solid wires & secondary strokes
+MUTED = "#556879"        # Subtitles & annotations
+ORANGE = "#B65A2A"       # Temporal-only (16-frame) Delta-Frame branch accent
+ORANGE_BG = "#FAEFE8"    # Soft warm tint for Delta loss pill
 
-LW_BOX = 0.55
-LW_WIRE = 0.60
-CARD_R = 1.15
-BLK_R = 0.60
+# Strict 2 stroke weights
+LW_BASE = 0.55
+LW_HERO = 0.80
 
 
-def text(x, y, s, sz=SZ_SUB, c=INK, b=False, ha="center", va="center"):
-    cv.text(x, y, s, size=sz, color=c, weight="bold" if b else "normal", ha=ha, va=va)
+def txt(x, y, s, sz=SZ_SUB, c=INK, b=False, ha="center", va="center", ls=1.20):
+    cv.text(x, y, s, size=sz, color=c, weight="bold" if b else "normal",
+            ha=ha, va=va, linespacing=ls)
 
 
-def rect(x, y, w, h, fc, ec="none", lw=LW_BOX, z=5):
-    cv.ax.add_patch(Rectangle((x, y), w, h, facecolor=fc, edgecolor=ec, lw=lw, zorder=z))
+def poly(points, fill, edge="none", z=5, lw_p=LW_BASE):
+    cv.ax.add_patch(Polygon(points, fc=fill, ec=edge, lw=lw_p, zorder=z))
 
 
-def arrow(pts, c=INK, head=1.15):
-    cv.arrow(pts, lw=LW_WIRE, color=c, head=head)
+def card(x, y, w, h, fc="white", ec=INK, lw=LW_BASE, r=1.4, z=3, ls="-"):
+    """Rounded card registered with canvas wire_crossings audits."""
+    patch = FancyBboxPatch(
+        (x, y), w, h,
+        boxstyle=f"round,pad=0.0,rounding_size={r}",
+        facecolor=fc, edgecolor=ec, linewidth=lw, linestyle=ls, zorder=z,
+    )
+    cv.ax.add_patch(patch)
+    if ls == "-" and h < 45.0:
+        cv.solids.append((x, y, w, h, "card", patch))
+    return patch
 
 
-def line(pts, c=INK):
-    cv.line(pts, lw=LW_WIRE, color=c)
+def pill(cx, cy, w, h, label, fc="white", ec=INK, text_c=INK, lw=LW_BASE, sz=SZ_BODY):
+    """Stadium-shaped loss pill."""
+    r = h / 2.0
+    patch = FancyBboxPatch(
+        (cx - w / 2.0, cy - h / 2.0), w, h,
+        boxstyle=f"round,pad=0.0,rounding_size={r}",
+        facecolor=fc, edgecolor=ec, linewidth=lw, zorder=4,
+    )
+    cv.ax.add_patch(patch)
+    cv.solids.append((cx - w / 2.0, cy - h / 2.0, w, h, f"pill:{label}", patch))
+    txt(cx, cy, label, sz=sz, c=text_c, b=True)
 
 
-def picture(arr, cx, cy, w, h, z=6):
+def arrow(pts, c=SLATE, lw=LW_BASE, head=1.05, dash=False, radius=0.8):
+    cv.arrow(pts, color=c, lw=lw, head=head, dashed=dash, radius=radius)
+
+
+def draw_uv_tile(name, x, y_center, w, skew_deg=12.0, z=9):
+    """Skewed 128^2 FTP-1 UV input/reconstruction tile matching the previous Fig. 4."""
+    arr = np.asarray(Image.open(ROOT / f"assets/fig4/tiles/B_FTP1/{name}.png").convert("RGB"))
     cv.ax.imshow(
         arr,
-        extent=(cx - w / 2, cx + w / 2, cy - h / 2, cy + h / 2),
-        aspect="auto",
+        extent=(x, x + w, y_center - w / 2.0, y_center + w / 2.0),
+        origin="upper",
         zorder=z,
-        interpolation="lanczos",
+        transform=Affine2D().translate(-x, 0).skew_deg(0, skew_deg).translate(x, 0) + cv.ax.transData,
     )
 
 
-def load_uv_right(frame_idx):
-    arr = np.asarray(Image.open(ROOT / f"assets/sim_real/frames_0_13s/frame_{frame_idx:04d}.png"))
-    crop = arr[149:305, 663:977]
-    return crop[:, 157:]
-
-
-def draw_clip(cx, cy, size=6.2, single=False, z0=6):
-    if single:
-        picture(load_uv_right(101), cx, cy, size, size, z=z0)
-        rect(cx - size / 2, cy - size / 2, size, size, "none", ec=INK, lw=0.35, z=z0 + 1)
-    else:
-        step = 0.72
-        for k, idx in enumerate([86, 93, 101]):
-            d = k - 1
-            px, py = cx + d * step, cy - d * step
-            picture(load_uv_right(idx), px, py, size, size, z=z0 + 2 * k)
-            rect(px - size / 2, py - size / 2, size, size, "none", ec=INK, lw=0.32, z=z0 + 2 * k + 1)
-
-
-def draw_panel_card(x, y, w, h, hdr_h, title, color, body_fc, radius=CARD_R, z=2):
-    """Draw a rounded container card filled with a pale header tint and a clipped header bar."""
-    card = FancyBboxPatch(
-        (x, y), w, h,
-        boxstyle=f"round,pad=0.0,rounding_size={radius}",
-        facecolor=body_fc, edgecolor=color, linewidth=LW_BOX, zorder=z,
-    )
-    cv.ax.add_patch(card)
-    hdr = Rectangle((x, y + h - hdr_h), w, hdr_h, facecolor=color, edgecolor="none", zorder=z + 1)
-    hdr.set_clip_path(card)
-    cv.ax.add_patch(hdr)
-    # Redraw crisp outer border above header fill so corners look razor-sharp
-    border = FancyBboxPatch(
-        (x, y), w, h,
-        boxstyle=f"round,pad=0.0,rounding_size={radius}",
-        facecolor="none", edgecolor=color, linewidth=LW_BOX, zorder=z + 2,
-    )
-    cv.ax.add_patch(border)
-    text(x + w / 2, y + h - hdr_h / 2, title, sz=SZ_HEAD, c="white", b=True)
-
-
-def draw_block(cx, cy, w, h, title, sub, color, fc="white"):
-    cv.ax.add_patch(
-        FancyBboxPatch(
-            (cx - w / 2, cy - h / 2), w, h,
-            boxstyle=f"round,pad=0.0,rounding_size={BLK_R}",
-            facecolor=fc, edgecolor=color, linewidth=LW_BOX, zorder=5,
+def draw_uv_stack(cx, y_center, tile_w=7.8):
+    """Exact skewed 3D stack of FTP-1 128^2 UV frames from the previous Figure 4."""
+    tan12 = np.tan(np.deg2rad(12.0))
+    dy = tile_w * tan12
+    offsets = [-2.70, -1.80, -0.90]
+    x_front = cx - tile_w / 2.0 + 1.35
+    y0 = y_center - dy / 2.0 - tile_w / 2.0
+    for dx in offsets:
+        xt = x_front + dx
+        poly(
+            [(xt, y0), (xt + tile_w, y0 + dy),
+             (xt + tile_w, y0 + tile_w + dy), (xt, y0 + tile_w)],
+            "#233345", "white", z=6, lw_p=LW_BASE * 0.72,
         )
-    )
-    text(cx, cy + 1.55, title, sz=SZ_BODY, c=color, b=True)
-    text(cx, cy - 1.55, sub, sz=SZ_SUB, c=INK)
+    draw_uv_tile("gt", x_front, y_center - dy / 2.0, tile_w, skew_deg=12.0, z=8)
 
 
-def draw_token_stack(x, y, w, h, rows=4, cols=6, depth=3, z0=6):
-    """Draw a compact slate-violet isometric token matrix stack matching JEPA hue."""
-    rng = np.random.default_rng(7)
-    dx, dy = 0.75, 0.75
-    cw, ch = w / cols, h / rows
-    for d in range(depth - 1, -1, -1):
-        ox, oy = x + d * dx, y + d * dy
-        z = z0 + (depth - d) * 2
-        if d == 0:
-            for r in range(rows):
-                for c in range(cols):
-                    v = rng.random()
-                    fc = JEPA_CELL_LIGHT if v < 0.45 else (JEPA_CELL_MID if v < 0.80 else JEPA_CELL_DARK)
-                    rect(ox + c * cw, oy + r * ch, cw, ch, fc, ec="white", lw=0.25, z=z)
-            rect(ox, oy, w, h, "none", ec=JEPA, lw=0.45, z=z + 1)
-        else:
-            rect(ox, oy, w, h, "#E6E4F2" if d == 1 else "#F3F2F8", ec=JEPA, lw=0.38, z=z)
+def draw_token_grid_icon(x, y, size=4.6):
+    """4x4 spatial latent token grid icon echoing the 16^2 latent cube."""
+    cell = size / 4.0
+    palette_4 = ["#71ABCB", "#AFDBD2", "#DCEBF4", "#558EB5"]
+    for r in range(4):
+        for c in range(4):
+            cv.ax.add_patch(
+                Rectangle(
+                    (x + c * cell, y + (3 - r) * cell),
+                    cell, cell,
+                    facecolor=palette_4[(c + 2 * r) % 4],
+                    edgecolor=NAVY, linewidth=0.22, zorder=7,
+                )
+            )
 
 
 # ---------------------------------------------------------------------------
-# Band 1 (Top): TouchDojo-0 rounded tinted card (mutually exclusive inputs)
+# 1. Top Node (outside dashed frame): compact horizontal MANO UV Input card
 # ---------------------------------------------------------------------------
-HDR_H = 4.1
-CARD_X, CARD_W = 0.7, W - 1.4
-draw_panel_card(CARD_X, 19.0, CARD_W, 23.3, HDR_H, "TouchDojo-0", BLUE, BLUE_BG)
-
-# Shared column x-positions (aligned between top and bottom cards)
-X_IN = 7.4          # input thumbnail center
-X_STEM = 27.6       # col 1 center (3x3 stem / tubelets)
-X_BODY = 47.4       # col 2 center (Residual / Joint ViT)
-X_OUT_L = 60.4      # col 3 left edge (output tensor/tokens)
-
-# Forked mutually exclusive inputs: single frame (top, 1 ch) OR temporal clip (bottom, 16 ch)
-Y_T1 = 31.3         # single-frame input center
-Y_T2 = 25.0         # multi-frame input center
-Y_CNN = 28.15       # shared CNN backbone midline
-BOX_H_CNN = 8.4     # tall enough for two separate parallel input arrows without merging
-
-draw_clip(X_IN, Y_T1, size=4.1, single=True)
-text(X_IN, Y_T1 + 4.1, "1 frame", sz=SZ_SUB, c=MUTED)
-
-draw_clip(X_IN, Y_T2, size=3.7, single=False)
-text(X_IN, 20.8, "16 frames", sz=SZ_SUB, c=MUTED)
-
-# Two separate parallel arrows (NO vertical merge bar) with explicit "or" between them
-Y_ARR_TOP = 30.9
-Y_ARR_BOT = 25.4
-arrow([(X_IN + 2.3, Y_ARR_TOP), (X_STEM - 7.8, Y_ARR_TOP)], c=BLUE)
-text(14.8, Y_ARR_TOP + 1.65, "1 ch", sz=SZ_SUB, c=BLUE)
-
-text(14.8, Y_CNN, "or", sz=SZ_SUB, c=MUTED, b=True)
-
-arrow([(X_IN + 2.8, Y_ARR_BOT), (X_STEM - 7.8, Y_ARR_BOT)], c=BLUE)
-text(14.8, Y_ARR_BOT - 1.75, "16 ch", sz=SZ_SUB, c=BLUE)
-
-# Shared CNN stages (white inner blocks pop crisply inside pale tinted card)
-draw_block(X_STEM, Y_CNN, 15.2, BOX_H_CNN, "3×3 stem", "1 or 16 ch", BLUE, "white")
-arrow([(X_STEM + 7.6, Y_CNN), (X_BODY - 7.7, Y_CNN)], c=BLUE)
-draw_block(X_BODY, Y_CNN, 15.2, BOX_H_CNN, "Residual", "DW + 1×1", BLUE, "white")
-arrow([(X_BODY + 7.6, Y_CNN), (X_OUT_L - 0.6, Y_CNN)], c=BLUE)
-
-# Output 2D spatial feature map stack (16x16xC)
-cv.matrix(X_OUT_L, Y_CNN - 3.6, 8.6, 7.0, rows=6, cols=6, depth=3, r="blue")
-
-# Sub-labels aligned below CNN backbone
-text(X_STEM, 20.8, "Stride 2", sz=SZ_SUB, c=MUTED)
-text(X_BODY, 20.8, "3 stages", sz=SZ_SUB, c=MUTED)
-text(X_OUT_L + 5.2, 20.8, "16×16×C", sz=SZ_SUB, c=MUTED)
+IN_W, IN_H = 48.0, 12.2
+IN_X, IN_Y = CX - IN_W / 2.0, 61.0   # 14.5 .. 62.5, 61.0 .. 73.2
+card(IN_X, IN_Y, IN_W, IN_H, fc="white", ec=INK, lw=LW_BASE, r=1.4)
+draw_uv_stack(IN_X + 10.0, IN_Y + IN_H / 2.0 + 0.1, tile_w=7.4)
+TXT_CX = IN_X + 31.8
+txt(TXT_CX, IN_Y + 8.8, "MANO UV Input", sz=SZ_BODY, c=INK, b=True)
+txt(TXT_CX, IN_Y + 5.5, "128 × 128", sz=SZ_SUB, c=INK)
+txt(TXT_CX, IN_Y + 2.4, r"$T \in \{1,\,16\}$ frames", sz=SZ_SUB, c=MUTED)
 
 # ---------------------------------------------------------------------------
-# Band 2 (Bottom): TouchDojo-JEPA rounded tinted card
+# 2. Outer Dashed Container: "TouchDojo-0" (no "Stage 1", no ViT)
 # ---------------------------------------------------------------------------
-draw_panel_card(CARD_X, 0.7, CARD_W, 16.5, HDR_H, "TouchDojo-JEPA", JEPA, JEPA_BG)
+CONT_X, CONT_Y, CONT_W, CONT_H = 0.5, 0.8, W - 1.0, 57.6   # 0.5 .. 76.5, 0.8 .. 58.4
+card(CONT_X, CONT_Y, CONT_W, CONT_H, fc=CONTAINER_BG, ec=CONTAINER_EC,
+     lw=LW_BASE, r=2.0, z=1, ls=(0, (3.2, 2.2)))
 
-Y_J = 8.1
+txt(CONT_X + 2.6, CONT_Y + CONT_H - 2.8, "TouchDojo-0", sz=SZ_HEAD, c=INK, b=True, ha="left")
+txt(
+    CONT_X + CONT_W - 2.6, CONT_Y + CONT_H - 2.8,
+    r"$\mathcal{L}_{\mathrm{total}} = \mathcal{L}_{\mathrm{rec}} + \lambda_1 \mathcal{L}_{\mathrm{InfoNCE}} + \lambda_2 \mathcal{L}_{\Delta}$",
+    sz=SZ_SUB, c=INK, ha="right",
+)
 
-# Input clip (16 bimanual frames)
-draw_clip(X_IN, Y_J, size=4.6, single=False)
-arrow([(X_IN + 3.4, Y_J), (X_STEM - 7.8, Y_J)], c=JEPA)
+# ---------------------------------------------------------------------------
+# 3. Vertical Backbone Spine: MANO UV Input -> Force Encoder -> Latent Tokens
+# ---------------------------------------------------------------------------
+ENC_W, ENC_H, ENC_Y = 28.0, 5.8, 47.2   # 24.5 .. 52.5, 47.2 .. 53.0
+card(CX - ENC_W / 2.0, ENC_Y, ENC_W, ENC_H, fc="white", ec=INK, lw=LW_BASE, r=1.4)
+txt(CX, ENC_Y + ENC_H / 2.0, "Force Encoder", sz=SZ_BODY, c=INK, b=True)
 
-# Two-step tubelet grid in JEPA slate-violet with cell-snapped orange masked patch
-TUB_W, TUB_H = 12.2, 5.8
-TUB_ROWS, TUB_COLS = 4, 6
-TUB_X0 = X_STEM - TUB_W / 2 - 0.5
-TUB_Y0 = Y_J - TUB_H / 2 - 0.45
-cw_t, ch_t = TUB_W / TUB_COLS, TUB_H / TUB_ROWS
-for k, d in enumerate([0.0, 1.0]):
-    gx, gy = TUB_X0 + d, TUB_Y0 + d
-    rect(gx, gy, TUB_W, TUB_H, "white", ec=JEPA, lw=0.45, z=6 + k * 3)
-    for c in range(1, TUB_COLS):
-        cv.line([(gx + c * cw_t, gy), (gx + c * cw_t, gy + TUB_H)], color=JEPA_CELL_MID, lw=0.30, z=6 + k * 3 + 0.5)
-    for r in range(1, TUB_ROWS):
-        cv.line([(gx, gy + r * ch_t), (gx + TUB_W, gy + r * ch_t)], color=JEPA_CELL_MID, lw=0.30, z=6 + k * 3 + 0.5)
-    # Highlight one 2x1 masked tubelet patch snapped exactly to gridlines
-    rect(gx + 2 * cw_t, gy + 1 * ch_t, cw_t * 2, ch_t * 2, WARM_SOFT, ec=WARM, lw=0.48, z=8 + k * 3)
+# Clean vertical connector from MANO UV Input (crossing dashed frame) to Force Encoder
+cv.ax.plot([CX, CX], [IN_Y, ENC_Y + ENC_H], color=SLATE, lw=LW_BASE, zorder=2)
 
-arrow([(X_STEM + 7.6, Y_J), (X_BODY - 7.7, Y_J)], c=JEPA)
-draw_block(X_BODY, Y_J, 15.2, 7.0, "Joint ViT", "12 layers", JEPA, "white")
-arrow([(X_BODY + 7.6, Y_J), (X_OUT_L - 0.6, Y_J)], c=JEPA)
+LAT_W, LAT_H, LAT_Y = 35.6, 10.0, 34.2   # 20.7 .. 56.3, 34.2 .. 44.2
+LAT_X = CX - LAT_W / 2.0
+card(LAT_X, LAT_Y, LAT_W, LAT_H, fc=NAVY_BG, ec=NAVY, lw=LW_HERO, r=1.4)
+draw_token_grid_icon(LAT_X + 3.2, LAT_Y + (LAT_H - 4.4) / 2.0, size=4.4)
+LAT_TXT_X = LAT_X + 21.8
+txt(LAT_TXT_X, LAT_Y + 7.6, "Latent Tokens", sz=SZ_BODY, c=INK, b=True)
+txt(LAT_TXT_X, LAT_Y + 4.7, r"$[B,\,256,\,C]$", sz=SZ_SUB, c=INK)
+txt(LAT_TXT_X, LAT_Y + 2.1, r"$(16^2 \times C)$", sz=SZ_SUB, c=NAVY)
 
-# Output token matrix stack (8x128 tokens)
-draw_token_stack(X_OUT_L, Y_J - 3.3, 11.4, 5.6, rows=4, cols=6, depth=3)
+arrow([(CX, ENC_Y), (CX, LAT_Y + LAT_H)], c=SLATE, lw=LW_BASE)
 
-# Sub-labels aligned on one horizontal baseline inside bottom card
-Y_J_LBL = 2.45
-text(X_IN, Y_J_LBL, "16 frames", sz=SZ_SUB, c=MUTED)
-text(X_STEM, Y_J_LBL, "2×16×16", sz=SZ_SUB, c=MUTED)
-text(X_BODY, Y_J_LBL, "Space + time", sz=SZ_SUB, c=MUTED)
-text(X_OUT_L + 6.4, Y_J_LBL, "8×128 tokens", sz=SZ_SUB, c=MUTED)
+# ---------------------------------------------------------------------------
+# 4. Symmetric 3-Column Branch Tree (ZERO wire crossings!)
+# ---------------------------------------------------------------------------
+COL_GAP = 1.7
+W1, W2, W3 = 24.4, 21.6, 24.4   # exact L/R symmetry around CX = 38.5 mm!
+X2 = CX - W2 / 2.0              # 27.7 .. 49.3 (center 38.5)
+X1 = X2 - COL_GAP - W1          # 1.6  .. 26.0 (center 13.8)
+X3 = X2 + W2 + COL_GAP          # 51.0 .. 75.4 (center 63.2)
+CX1, CX2, CX3 = X1 + W1 / 2.0, CX, X3 + W3 / 2.0
+
+Y_FORK = 31.1                   # horizontal 3-way split bar
+Y_B1, H_B1 = 22.6, 5.8          # Row 1: Projection Head / Rec. Decoder / Delta-Frame Decoder
+
+# Solid trunk -> center & left branch; dashed orange elbow -> right branch
+cv.ax.plot([CX, CX], [LAT_Y, Y_FORK], color=SLATE, lw=LW_BASE, zorder=2)
+arrow([(CX, Y_FORK), (CX1, Y_FORK), (CX1, Y_B1 + H_B1)], c=SLATE, lw=LW_BASE)
+arrow([(CX, Y_FORK), (CX, Y_B1 + H_B1)], c=SLATE, lw=LW_BASE)
+arrow([(CX, Y_FORK), (CX3, Y_FORK), (CX3, Y_B1 + H_B1)], c=ORANGE, lw=LW_BASE, dash=True)
+
+# Row 1 cards (title-only module cards)
+card(X1, Y_B1, W1, H_B1, fc="white", ec=INK, lw=LW_BASE, r=1.4)
+txt(CX1, Y_B1 + H_B1 / 2.0, "Projection Head", sz=SZ_BODY, c=INK, b=True)
+
+card(X2, Y_B1, W2, H_B1, fc="white", ec=INK, lw=LW_BASE, r=1.4)
+txt(CX2, Y_B1 + H_B1 / 2.0, "Rec. Decoder", sz=SZ_BODY, c=INK, b=True)
+
+card(X3, Y_B1, W3, H_B1, fc="white", ec=ORANGE, lw=LW_BASE, r=1.4)
+txt(CX3, Y_B1 + H_B1 / 2.0, r"$\Delta$-Frame Decoder", sz=SZ_BODY, c=INK, b=True)
+
+# Row 2 cards & aligned loss pills (no loss sublabels per user request)
+REC_Y, REC_H = 10.6, 10.4       # 10.6 .. 21.0 (center 15.8)
+card(X2, REC_Y, W2, REC_H, fc="white", ec=INK, lw=LW_BASE, r=1.4)
+txt(CX2, REC_Y + 8.6, "Reconstructed", sz=SZ_BODY, c=INK, b=True)
+draw_uv_tile("hyx_cnn_xl", CX2 - 2.1, REC_Y + 4.8, 4.2, skew_deg=12.0, z=8)
+txt(CX2, REC_Y + 1.5, "UV (128 × 128)", sz=SZ_SUB, c=MUTED)
+
+PRED_H = 5.8
+PRED_Y = REC_Y + (REC_H - PRED_H) / 2.0
+card(X3, PRED_Y, W3, PRED_H, fc="white", ec=ORANGE, lw=LW_BASE, r=1.4)
+txt(CX3, PRED_Y + PRED_H / 2.0, r"Predicted $\Delta$", sz=SZ_BODY, c=INK, b=True)
+
+# Connectors straight into the top of the 3 stadium loss pills
+Y_PILL_CY, PILL_W, PILL_H = 6.2, 18.6, 4.8
+PILL_TOP = Y_PILL_CY + PILL_H / 2.0   # 8.6
+arrow([(CX1, Y_B1), (CX1, PILL_TOP)], c=SLATE, lw=LW_BASE)
+arrow([(CX2, Y_B1), (CX2, REC_Y + REC_H)], c=SLATE, lw=LW_BASE)
+arrow([(CX2, REC_Y), (CX2, PILL_TOP)], c=SLATE, lw=LW_BASE)
+arrow([(CX3, Y_B1), (CX3, PRED_Y + PRED_H)], c=ORANGE, lw=LW_BASE, dash=True)
+arrow([(CX3, PRED_Y), (CX3, PILL_TOP)], c=ORANGE, lw=LW_BASE, dash=True)
+
+# Three aligned stadium loss pills
+pill(CX1, Y_PILL_CY, PILL_W, PILL_H, r"$\mathcal{L}_{\mathrm{InfoNCE}}$",
+     fc="white", ec=INK, text_c=INK, lw=LW_BASE, sz=SZ_BODY)
+pill(CX2, Y_PILL_CY, PILL_W, PILL_H, r"$\mathcal{L}_{\mathrm{rec}}$",
+     fc="white", ec=INK, text_c=INK, lw=LW_BASE, sz=SZ_BODY)
+pill(CX3, Y_PILL_CY, PILL_W, PILL_H, r"$\mathcal{L}_{\Delta}$",
+     fc=ORANGE_BG, ec=ORANGE, text_c=ORANGE, lw=LW_BASE, sz=SZ_BODY)
+
+# ---------------------------------------------------------------------------
+# 5. Inline centered legend inside the bottom of the dashed container
+# ---------------------------------------------------------------------------
+KEY_Y = 2.4
+cv.ax.plot([17.5, 22.8], [KEY_Y, KEY_Y], color=SLATE, lw=LW_BASE, zorder=4)
+txt(23.8, KEY_Y, "All models", sz=SZ_SUB, c=MUTED, ha="left")
+cv.ax.plot([40.0, 45.3], [KEY_Y, KEY_Y], color=ORANGE, lw=LW_BASE, ls=(0, (2.6, 1.8)), zorder=4)
+txt(46.3, KEY_Y, "16-frame only", sz=SZ_SUB, c=ORANGE, ha="left")
 
 # ---------------------------------------------------------------------------
 # Geometric audits & export (PNG + SVG only, no PDF per AGENTS.md)

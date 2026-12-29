@@ -160,9 +160,10 @@ We trained linear, attentive, gated and MLP probes for one epoch (batch 64, seed
 % in Sec. 5.2 (split from former double-column fig:scaling_probe; Panel b commented out).
 \begin{figure}[b!]
     \centering
-    % [Formatting] Placed [b!] at 0.78\columnwidth so Fig. 6 fits on Page 7 below Table 3,
-    % unblocking Fig. 7 (figure*) to land at the top of Page 8 in exact numerical order.
-    \includegraphics[width=0.78\columnwidth]{img/fig_scaling_law.png}
+    % [Formatting] Switched Fig. 6 canvas from 76x54 mm (@0.78\columnwidth) to wider
+    % 77x44 mm (@\columnwidth) per user feedback so it fills the single column horizontally
+    % at 1:1 font scale while preserving ~44 mm height so Fig. 7 stays at the top of Page 8.
+    \includegraphics[width=\columnwidth]{img/fig_scaling_law.png}
     % [Wording] Tightened Fig. 6 caption to state what is plotted and key trend without duplicating Sec. 5.2 numbers.
     \caption{Pre-training scaling law (validation loss vs.\ parameters, log--log): \texttt{TouchDojo-0} scales smoothly (\texttt{XS}$\to$\texttt{XL}), \texttt{SharpaWave Deform Encoder} remains flat, and \texttt{ViT} collapses at \texttt{M}/\texttt{L}.}
     \label{fig:scaling_law}
@@ -174,7 +175,7 @@ We trained linear, attentive, gated and MLP probes for one epoch (batch 64, seed
 \setcounter{dbltopnumber}{2}
 \begin{figure*}[t]
     \centering
-    % [Formatting] width=0.72\textwidth pulls the final 2 lines of Sec. 6 Conclusion onto
+    % [Formatting] width=0.72\textwidth pulls the final lines of Sec. 6 Conclusion onto
     % Page 8 so the entire main body (Sec. 1-6 + Figs. 1-7 + Tables 1-4) finishes strictly on Page 8.
     \includegraphics[width=0.72\textwidth]{img/fig_sim_real_rollout.png}
     % [Wording] Kept caption to 2 clean lines while explicitly marking the placeholder UV row.

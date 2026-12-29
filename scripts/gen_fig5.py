@@ -352,14 +352,29 @@ def build_fig5(out_dir):
 
 
 def build_scaling_single_col(out_dir):
-    """Standalone single-column Figure (76 x 54 mm): Pre-training parameter scaling law."""
-    W, H = 76.0, 54.0
+    """Standalone single-column Figure 6 (77 x 44 mm): Pre-training parameter scaling law.
+
+    User feedback (Dec 2026):
+      1) Fill the full ACL single-column width horizontally while keeping printed height
+         (~44 mm) compact so Fig. 7 remains pinned at the top of Page 8.
+      2) Center the figure symmetrically inside the column: the previous ax=(12.2, 8.8,
+         63.2, 33.4) left 3.39 mm whitespace on the left vs. 1.40 mm on the right, making
+         Fig. 6 look shifted rightward relative to its caption and text column. Tightening
+         y-axis label/tick padding slightly and shifting/widening the axes balances both
+         left/right outer margins (~0.6-0.7 mm, matching Fig. 4's 0.59/0.55 mm).
+    """
+    W, H = 77.0, 44.0
     cv = Canvas(W, H, family="serif", size=SZ_BODY)
     setup_unified_font()
 
-    # Generous margins for crisp single-column legibility (no "(a)" letter on standalone chart)
-    ax = cv.axes(13.0, 9.5, 60.5, 42.0)
+    # Balanced margins inside the 77 mm ACL column so full content (ylabel..right spine)
+    # aligns symmetrically with the column edges and caption (~0.6 mm L/R, ~1.4 mm T/B).
+    ax = cv.axes(8.90, 7.30, 67.30, 35.20)
     plot_panel_a(ax)
+    ax.tick_params(axis="y", pad=1.3)
+    ax.set_ylabel("Final val loss (log)", fontsize=SZ_BODY, labelpad=1.0, color=C_INK)
+    ax.tick_params(axis="x", pad=1.4)
+    ax.set_xlabel("Encoder parameters (M, log)", fontsize=SZ_BODY, labelpad=1.2, color=C_INK)
 
     _assert_clean(cv, "fig_scaling_law")
     stem = os.path.join(out_dir, "fig_scaling_law")

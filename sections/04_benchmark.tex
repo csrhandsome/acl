@@ -3,13 +3,14 @@
 \section{The \bench{} Benchmark and Baseline Encoder}
 \label{sec:benchmark}
 
-% [Structural & Formatting] Converted Fig. 4 from double-column figure* to single-column
-% figure (77 mm) after removing TouchDojo-SurfaceJEPA.
+% [Structural & Formatting] Converted Fig. 4 back to single-column figure (\columnwidth = 77 mm)
+% for 1:1 typography matching the redesigned vertical single-column TouchDojo-0 architecture
+% (no ViT, no Stage 1, no implementation sublabels, no Frozen Probing exit).
 \begin{figure}[t]
     \centering
     \includegraphics[width=\columnwidth]{img/fig_architecture.png}
-    % Distinguish architecture from shared weights and explain the unlabeled orange mask.
-    \caption{Encoders for frozen probing. (Top) \texttt{TouchDojo-0} and \texttt{TouchDojo-0-Temp} use the same 2D CNN architecture but train separately. (Bottom) Orange marks masked tubelets in \texttt{TouchDojo-JEPA}.}
+    % [Wording] Matches the minimalist architecture-only TouchDojo-0 diagram.
+    \caption{Architecture of \texttt{TouchDojo-0} for single-frame ($T{=}1$) and temporal ($T{=}16$, \texttt{TouchDojo-0-Temp}) pre-training. A depthwise-separable 2D CNN encodes $128{\times}128$ MANO UV frames into a $16^2{\times}C$ (256-token) spatial latent trained with pooled contrastive (\(\mathcal{L}_{\mathrm{InfoNCE}}\)), pixel-shuffle UV reconstruction (\(\mathcal{L}_{\mathrm{rec}}\)), and optional 16-frame difference (\(\mathcal{L}_{\Delta}\), dashed, \(X_t{-}X_{t-1}\)) objectives.}
     \label{fig:architectures}
 \end{figure}
 
@@ -50,21 +51,9 @@ On single frames with externally verified wrench ground truth (Section~\ref{sec:
 \paragraph{Predictive.}
 Over 16-frame sequences, we evaluate four dynamic and forward-looking targets: future $k$-frame force or proxy changes ($\Delta F$), binary contact onset and offset events, five-stage contact phases (none, onset, load, unload, and release), and incipient slip on streams with verified shear and wrench labels.
 
-% [Structural & Wording] Group the three retained encoder variants into two families
-% (Spatial CNNs and TouchDojo-JEPA) after removing TouchDojo-SurfaceJEPA.
-\subsection{TouchDojo Encoder Architectures}
-\label{sec:touchdojo0}
-
-% Distinguish early temporal fusion from the single-frame stem and contrastive branch.
-\paragraph{Spatial CNNs.}
-Figure~\ref{fig:architectures} (top) compares the single-frame and temporal CNN configurations. For each hand, \texttt{TouchDojo-0} takes one $128\times128$ UV frame. \texttt{TouchDojo-0-Temp} stacks 16 ordered frames as channels and mixes them in the first convolution. Three depthwise separable residual stages and a pointwise projection produce a $16\times16$ map with 32--512 channels across XS--XL. A decoder reconstructs the final frame through three pixel shuffle stages. The temporal model also reconstructs $X_t-X_{t-1}$ with a separate decoder. A pooled backbone branch uses InfoNCE with neighboring frames or windows as positives.
-
-% [Wording] Removed TouchDojo-SurfaceJEPA description per user instruction; describe TouchDojo-JEPA alone.
-\paragraph{JEPA Family.}
-\texttt{TouchDojo-JEPA} (Figure~\ref{fig:architectures}, bottom) divides 16 bimanual frames into $2\times16\times16$ tubelets. A 12-layer ViT jointly attends to 128 UV patches across eight time steps.
-It masks the same patches throughout a window and predicts the full-window EMA teacher's features at masked positions using contact-weighted MSE. Frozen probes read the final time step of the EMA encoder.
-
-% Keep source-specific reconstruction examples after the architecture comparison.
+% [Structural & Formatting] Placed Fig. 5 before Sec. 4.3 (while still on Page 5 in source)
+% so it lands at the top of Page 6, freeing Page 7 for Table 2 + Fig. 6 and keeping Fig. 7
+% on Page 8 (zero floats spilling into References).
 % [Formatting & Wording] Restored all 3 rows and all 5 columns per user feedback in a
 % compact 3x5 canvas (W=130 mm, H=59.2 mm; included at 0.81\textwidth for 1:1 typography).
 \begin{figure*}[t]
@@ -74,3 +63,19 @@ It masks the same patches throughout a window and predicts the full-window EMA t
     \caption{Training-time latent-only UV reconstruction on \texttt{SharpaDex} (5-finger), \texttt{FTP-1} (3-finger), and \texttt{TacVerse} (2-pad; linear \texttt{inferno}, row-normalized to GT peak). \texttt{TouchDojo-0-XL/M} recover localized peaks, whereas \texttt{SharpaWave Deform Encoder (Large)} collapses to an input-invariant template and ViT~M outputs zero.}
     \label{fig:l0_qualitative}
 \end{figure*}
+
+% [Structural & Wording] Group the three retained encoder variants into two families
+% (Spatial CNNs and TouchDojo-JEPA) after removing TouchDojo-SurfaceJEPA.
+\subsection{TouchDojo Encoder Architectures}
+\label{sec:touchdojo0}
+
+% Distinguish early temporal fusion from the single-frame stem and contrastive branch.
+\paragraph{Spatial CNNs.}
+% [Wording] Removed "(top)" after commenting out TouchDojo-JEPA from Fig. 4.
+Figure~\ref{fig:architectures} compares the single-frame and temporal CNN configurations. For each hand, \texttt{TouchDojo-0} takes one $128\times128$ UV frame. \texttt{TouchDojo-0-Temp} stacks 16 ordered frames as channels and mixes them in the first convolution. Three depthwise separable residual stages and a pointwise projection produce a $16\times16$ map with 32--512 channels across XS--XL. A decoder reconstructs the final frame through three pixel shuffle stages. The temporal model also reconstructs $X_t-X_{t-1}$ with a separate decoder. A pooled backbone branch uses InfoNCE with neighboring frames or windows as positives.
+
+% [Wording] Removed TouchDojo-SurfaceJEPA description per user instruction; describe TouchDojo-JEPA alone.
+\paragraph{JEPA Family.}
+% [Wording] Removed stale "(Figure~\ref{fig:architectures}, bottom)" reference after commenting out TouchDojo-JEPA in Fig. 4.
+\texttt{TouchDojo-JEPA} divides 16 bimanual frames into $2\times16\times16$ tubelets. A 12-layer ViT jointly attends to 128 UV patches across eight time steps.
+It masks the same patches throughout a window and predicts the full-window EMA teacher's features at masked positions using contact-weighted MSE. Frozen probes read the final time step of the EMA encoder.
