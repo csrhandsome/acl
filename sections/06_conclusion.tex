@@ -1,10 +1,11 @@
 \section{Conclusion}
 \label{sec:conclusion}
 
-% Report the task-specific winners from Table 3 while closed-loop trials are ongoing.
+% Summarize transfer without duplicating the simulation table.
 \bench{} maps tactile data from dexterous hands and parallel grippers to a shared MANO UV atlas.
-On the SharpaDex validation split, the single-frame XL CNN achieved the highest per-finger force $R^2$ with all four probes, while the 16-frame L CNN led 9 of 10 predictive evaluations.
-% TODO: Once Table 4 is complete, summarize whether offline probe rankings agree with closed-loop success in simulation and on real robots.
+On the SharpaDex validation split, single-frame \texttt{TouchDojo-0-XL} achieved the highest per-finger force $R^2$ across all four probes, while temporal \texttt{TouchDojo-0-Temp-L} led 9 of 10 predictive evaluations.
+% Use the simulation model name from the table.
+\texttt{TouchDojo-0-Temp} also yielded the highest mean success on the simulated Rubik sequence, while cube reorientation rankings varied with the training seeds.
 
 \section*{Limitations}
 \label{sec:limitations}
@@ -12,7 +13,8 @@ On the SharpaDex validation split, the single-frame XL CNN achieved the highest 
 First, uncalibrated UV intensities represent fixed-scale contact intensity or depth proxies rather than calibrated Newton forces; cross-source gray levels are not directly comparable in absolute physical units, and physical force evaluation requires verified external wrench labels.
 % [Wording] Split long explanatory parenthetical in Limitations into a flat declarative sentence.
 Second, kinematic retargeting for dexterous hands incurs non-zero fingertip alignment residuals, and current dexterous-hand exports lack per-source validity masks. For parallel grippers, reference frames remain automated candidates and right-hand correspondence is currently diagnostic; verification details appear in Appendix~\ref{app:audit}.
-Finally, full six-source test evaluations and closed-loop simulation and physical robot rollouts are ongoing.
+% [Wording] Updated final limitation to reflect completed simulation evaluations (three seeds) and no physical robot trials.
+Finally, full six-source test evaluations and physical robot rollouts are left for future work, and current closed-loop simulation benchmarks cover three training seeds per task.
 
 \section*{Ethics Statement}
 % Keep provenance, privacy and the deployment risk without repeating calibration details.

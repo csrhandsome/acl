@@ -39,6 +39,7 @@ from matplotlib.patches import Circle, Ellipse, FancyBboxPatch, PathPatch, Polyg
 from matplotlib.path import Path as Curve
 from matplotlib.transforms import Affine2D
 
+from palettes import PANEL_BLUE, PANEL_GREEN, EDGE_BLUE, EDGE_GREEN, PANEL_LW
 from gen_fig1 import (
     Canvas,
     setup_unified_font,
@@ -67,11 +68,11 @@ lw = 0.50
 navy = '#315B7A'
 teal = '#327769'
 orange = '#B65A2A'
-MID_BG = '#E7F2FD'
-MID_EDGE = '#BFD8F0'
-RIGHT_TOP_BG = '#E7F4EC'
-RIGHT_BOT_BG = '#EFF8F2'
-RIGHT_EDGE = '#BEDCC8'
+# Match Figure 2's stronger blue and green rounded borders.
+MID_BG = PANEL_BLUE
+MID_EDGE = EDGE_BLUE
+RIGHT_TOP_BG = RIGHT_BOT_BG = PANEL_GREEN
+RIGHT_EDGE = EDGE_GREEN
 
 
 def label(x, y, s, size=SZ_BODY, c=ink, b=True, ha='center'):
@@ -86,7 +87,7 @@ def rect(x, y, w, h, fc, ec='none', lw_r=0.45, z=1):
     cv.ax.add_patch(Rectangle((x, y + BASE), w, h, fc=fc, ec=ec, lw=lw_r, zorder=z))
 
 
-def rbox(x, y, w, h, fc, ec='none', lw_r=0.45, r=1.8, z=1):
+def rbox(x, y, w, h, fc, ec='none', lw_r=PANEL_LW, r=2.0, z=1):
     # User feedback (Dec 2026): slightly round corners of the middle and right boxes.
     cv.ax.add_patch(
         FancyBboxPatch(
@@ -238,7 +239,7 @@ arrow(69.8, 31.5, 72.9, head=1.20)
 # ---------------------------------------------------------------------------
 MID_X, MID_W = 73.2, 34.0
 MID_CX = MID_X + MID_W / 2.0  # 90.2
-rbox(MID_X, 0.5, MID_W, 63.0, MID_BG, ec=MID_EDGE, lw_r=0.45, r=1.8, z=1)
+rbox(MID_X, 0.5, MID_W, 63.0, MID_BG, ec=MID_EDGE, lw_r=PANEL_LW, r=2.0, z=1)
 
 hand_src = [('SharpaDex', 32396172), ('T-Rex', 5473459), ('RoCo Assembly', 11482834),
             ('Origami', 10950437), ('FTP-1', 7901007)]
@@ -333,8 +334,8 @@ arrow(107.4, 46.2, 110.2, head=1.15)
 # ---------------------------------------------------------------------------
 R_X, R_W = 110.5, 49.0  # 110.5 .. 159.5
 R_CX = R_X + R_W / 2.0  # 135.0
-rbox(R_X, 29.0, R_W, 34.5, RIGHT_TOP_BG, ec=RIGHT_EDGE, lw_r=0.45, r=1.8, z=1)
-rbox(R_X, 0.5, R_W, 24.5, RIGHT_BOT_BG, ec=RIGHT_EDGE, lw_r=0.45, r=1.8, z=1)
+rbox(R_X, 29.0, R_W, 34.5, RIGHT_TOP_BG, ec=RIGHT_EDGE, lw_r=PANEL_LW, r=2.0, z=1)
+rbox(R_X, 0.5, R_W, 24.5, RIGHT_BOT_BG, ec=RIGHT_EDGE, lw_r=PANEL_LW, r=2.0, z=1)
 
 # User feedback (Dec 2026): left-align "TouchDojo-0" at top-left inside box.
 label(R_X + 1.6, 60.8, 'TouchDojo-0', SZ_BODY, navy, ha='left')
@@ -444,7 +445,7 @@ for x_p, title_p in zip(probe_xs, ['Spatial', 'Physical', 'Predictive']):
     label(x_p, 21.3, title_p, SZ_BODY)
 
 for x_div in [126.85, 143.15]:
-    cv.line([(x_div, BASE + 2.8), (x_div, BASE + 22.6)], color=RIGHT_EDGE, lw=0.55)
+    cv.line([(x_div, BASE + 2.8), (x_div, BASE + 22.6)], color='#BEDCC8', lw=0.55)
 
 # Spatial icon: MANO hand with fingertip-only softly edged orange contact pads
 hand_w = 14.0
@@ -514,7 +515,7 @@ if text_ov:
     print("  text_overlaps:", text_ov)
 if crossings:
     print("  wire_crossings:", crossings)
-assert not overlaps and not text_ov and not crossings
+assert not cv.overlaps() and not cv.text_overlaps() and not cv.wire_crossings()
 
 out_stem = Path('img/fig1_overview_v5')
 cv.save(str(out_stem), formats=('svg', 'png'))

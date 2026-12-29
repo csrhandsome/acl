@@ -27,8 +27,9 @@ Even where frozen probes are adopted \citep{chen2026uniforce,jiang2026taffoundat
     % ~1.49x taller) so the main overview figure has commanding visual presence and crisp
     % typography; colored middle panel blue and right column soft light green per user feedback.
     \includegraphics[width=\textwidth]{img/fig1_overview_v5.png}
-    % Focus on the shared representation since the figure lists all evaluation stages.
-    \caption{Overview of \bench{}. MorphRetarget maps tactile signals from dexterous hands and parallel grippers to a common MANO UV atlas for cross-embodiment evaluation.}
+    % Follow the three panels from retargeting through the dataset to frozen evaluation.
+    % The overview covers both variants.
+    \caption{Overview of \bench{}. \textbf{MorphRetarget} maps tactile signals from hands and grippers to a shared MANO UV atlas. The \textbf{unified dataset} brings together 108.2M frames from six sources. The \textbf{benchmark} probes the frozen encoders in the \texttt{TouchDojo-0} family on spatial, physical, and predictive tasks.}
     \label{fig:overview}
 \end{figure*}
 
@@ -46,5 +47,6 @@ To bridge both gaps, we introduce \bench{} (Figure~\ref{fig:overview}), a unifie
     \item \textbf{Unified Multi-Source Dataset:} Six dexterous-hand and parallel-gripper manipulation datasets standardized into a bimanual $128\times 256$ MANO UV format.
     \item \textbf{Three-Stage Evaluation Suite:} A unified protocol linking latent-only UV reconstruction, standardized frozen probing across spatial, physical, and temporal targets, and closed-loop policy validation.
     % [Wording] Replaced "corpus" with "dataset" for consistency across the paper.
-    \item \textbf{\texttt{TouchDojo-0} Encoder Family:} Scalable 2D spatial-latent tactile encoders trained on the unified dataset, providing a strong open baseline for cross-embodiment tactile representation learning.
+    % Use the same variant names as the results tables.
+    \item \textbf{\texttt{TouchDojo-0} Family.} We train two 2D CNN baselines on the unified dataset, single-frame \texttt{TouchDojo-0} and temporal \texttt{TouchDojo-0-Temp} (16 frames).
 \end{itemize}

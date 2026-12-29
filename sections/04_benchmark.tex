@@ -9,8 +9,8 @@
 \begin{figure}[t]
     \centering
     \includegraphics[width=\columnwidth]{img/fig_architecture.png}
-    % [Wording] Matches the minimalist architecture-only TouchDojo-0 diagram.
-    \caption{Architecture of \texttt{TouchDojo-0} for single-frame ($T{=}1$) and temporal ($T{=}16$, \texttt{TouchDojo-0-Temp}) pre-training. A depthwise-separable 2D CNN encodes $128{\times}128$ MANO UV frames into a $16^2{\times}C$ (256-token) spatial latent trained with pooled contrastive (\(\mathcal{L}_{\mathrm{InfoNCE}}\)), pixel-shuffle UV reconstruction (\(\mathcal{L}_{\mathrm{rec}}\)), and optional 16-frame difference (\(\mathcal{L}_{\Delta}\), dashed, \(X_t{-}X_{t-1}\)) objectives.}
+    % Explain the variant-specific branch without repeating the diagram labels.
+    \caption{\texttt{TouchDojo-0} encodes one frame and \texttt{TouchDojo-0-Temp} encodes 16. Only the temporal variant predicts frame differences (dashed branch).}
     \label{fig:architectures}
 \end{figure}
 
@@ -23,7 +23,8 @@ Built upon the unified MANO UV dataset (Section~\ref{sec:retarget_data}), \bench
 \begin{itemize}[leftmargin=*,nosep]
     \item \textbf{Stage~1: Training-Time Diagnostics.} Latent-only UV reconstruction evaluates spatial contact retention, scaling behavior, and collapse bottlenecks.
     \item \textbf{Stage~2: Frozen Representation Probing.} Low-capacity probes read out spatial, physical, and temporal targets from frozen encoders under identical splits.
-    \item \textbf{Stage~3: Closed-Loop Policy Validation.} An identical lightweight policy head tests whether offline probe readability transfers to simulation and real-robot control.
+    % [Wording] Updated Stage 3 scope to simulation-only closed-loop control (no real-robot task in current version).
+    \item \textbf{Stage~3: Closed-Loop Policy Validation.} An identical lightweight policy head tests whether offline probe readability transfers to closed-loop simulation control.
 \end{itemize}
 
 % Figure 3 (three-stage evaluation suite) commented out per user request.
@@ -60,22 +61,15 @@ Over 16-frame sequences, we evaluate four dynamic and forward-looking targets: f
     \centering
     \includegraphics[width=0.81\textwidth]{img/fig4_l0_qualitative_v2.png}
     % [Wording] Updated Fig. 5 caption to match the compact 3x5 layout.
-    \caption{Training-time latent-only UV reconstruction on \texttt{SharpaDex} (5-finger), \texttt{FTP-1} (3-finger), and \texttt{TacVerse} (2-pad; linear \texttt{inferno}, row-normalized to GT peak). \texttt{TouchDojo-0-XL/M} recover localized peaks, whereas \texttt{SharpaWave Deform Encoder (Large)} collapses to an input-invariant template and ViT~M outputs zero.}
+    % Identify both single-frame checkpoints by their full names.
+    \caption{Training-time latent-only UV reconstruction on \texttt{SharpaDex} (5-finger), \texttt{FTP-1} (3-finger), and \texttt{TacVerse} (2-pad; linear \texttt{inferno}, row-normalized to GT peak). \texttt{TouchDojo-0-XL} and \texttt{TouchDojo-0-M} recover localized peaks, whereas \texttt{SharpaWave Deform Encoder (Large)} collapses to an input-invariant template and ViT~M outputs zero.}
     \label{fig:l0_qualitative}
 \end{figure*}
 
-% [Structural & Wording] Group the three retained encoder variants into two families
-% (Spatial CNNs and TouchDojo-JEPA) after removing TouchDojo-SurfaceJEPA.
-\subsection{TouchDojo Encoder Architectures}
+% Only the static and temporal CNNs remain in the encoder family.
+% Name the family explicitly when describing both variants.
+\subsection{The \texttt{TouchDojo-0} Family}
 \label{sec:touchdojo0}
 
-% Distinguish early temporal fusion from the single-frame stem and contrastive branch.
-\paragraph{Spatial CNNs.}
-% [Wording] Removed "(top)" after commenting out TouchDojo-JEPA from Fig. 4.
-Figure~\ref{fig:architectures} compares the single-frame and temporal CNN configurations. For each hand, \texttt{TouchDojo-0} takes one $128\times128$ UV frame. \texttt{TouchDojo-0-Temp} stacks 16 ordered frames as channels and mixes them in the first convolution. Three depthwise separable residual stages and a pointwise projection produce a $16\times16$ map with 32--512 channels across XS--XL. A decoder reconstructs the final frame through three pixel shuffle stages. The temporal model also reconstructs $X_t-X_{t-1}$ with a separate decoder. A pooled backbone branch uses InfoNCE with neighboring frames or windows as positives.
-
-% [Wording] Removed TouchDojo-SurfaceJEPA description per user instruction; describe TouchDojo-JEPA alone.
-\paragraph{JEPA Family.}
-% [Wording] Removed stale "(Figure~\ref{fig:architectures}, bottom)" reference after commenting out TouchDojo-JEPA in Fig. 4.
-\texttt{TouchDojo-JEPA} divides 16 bimanual frames into $2\times16\times16$ tubelets. A 12-layer ViT jointly attends to 128 UV patches across eight time steps.
-It masks the same patches throughout a window and predicts the full-window EMA teacher's features at masked positions using contact-weighted MSE. Frozen probes read the final time step of the EMA encoder.
+% Connect the common architecture to the two named inputs.
+Both variants share a 2D CNN backbone (Figure~\ref{fig:architectures}). For each hand, \texttt{TouchDojo-0} takes one $128\times128$ UV frame. \texttt{TouchDojo-0-Temp} stacks 16 ordered frames as channels and mixes them in the first convolution. Three depthwise separable residual stages and a pointwise projection produce a $16\times16$ map with 32--512 channels across XS--XL. A decoder reconstructs the final frame through three pixel shuffle stages. The temporal variant also reconstructs $X_t-X_{t-1}$ with a separate decoder. A pooled backbone branch uses InfoNCE with neighboring frames or windows as positives.

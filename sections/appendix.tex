@@ -103,9 +103,9 @@ Audit Exclusions
 \textbf{Diagnostic Axis} & \textbf{Controlled Variants} & \textbf{Pre-train Val} & \textbf{Spatial Area (Val)} \\
 \midrule
 Architecture & \texttt{TouchDojo-0} vs.\ ViT & TouchDojo-0 scales; ViT~M/L collapse & \tbd \\
-Objective & \texttt{Recon} vs.\ \texttt{JEPA} (EMA/SIGReg) & \tbd & \tbd \\
 Latent Form & SharpaWave Deform Encoder (global 512d) vs.\ 2D spatial latent & $0.0130$ flat vs.\ $2.5\times 10^{-4}$ & \tbd \\
-Temporal & Single-frame vs.\ 16f Video & \tbd & \tbd \\
+% Use the same input terminology as the main comparison.
+Temporal & Single-frame vs.\ temporal (16 frames) & \tbd & \tbd \\
 Hand Context & Isolated vs.\ Bimanual & \tbd & \tbd \\
 Model Scale & \texttt{TouchDojo-0} XS$\to$XL / SharpaWave T$\to$L & $-90\%$ vs.\ flat & $\rho\approx 0.90\text{--}0.95$ (sat.) \\
 \bottomrule
@@ -148,7 +148,8 @@ Model Scale & \texttt{TouchDojo-0} XS$\to$XL / SharpaWave T$\to$L & $-90\%$ vs.\
 \paragraph{Raw Dataset and Model Identifiers.}
 % [Wording] Replaced "corpora" with "datasets" for consistency across the paper.
 In our released codebase (\texttt{uv\_mp4} configuration), the six unified datasets correspond to \texttt{SharpaDex-v1.0}, \texttt{trex\_dataset}, \texttt{RoCo\_TaskBoardAssembly}, \texttt{Robotic\_Ori\-gami\_Chal\-lenge}, \texttt{FTP-1-sharpa} (signal type \texttt{sharpa\_in\-ten\-sity}), and \texttt{TacVerse\_open\-data} (Xense Robotics' \texttt{TacVerse/opendata} \citep{xense2026tacverse}, signal type \texttt{depth\_proxy}).
-The \texttt{Recon} and \texttt{JEPA} encoder families correspond to \texttt{force\_en\-coder\_zero} and \texttt{force\_en\-coder\_jepa}, respectively.
+% Only the reconstruction encoder is retained.
+The reconstruction encoder uses \texttt{force\_en\-coder\_zero}.
 
 \paragraph{L0.0 Contract Audit and Known Diagnostics.}
 % [Wording] Replaced explanatory parentheticals in Appendix B and C with flat declarative prose.
@@ -161,12 +162,12 @@ For Route~B, automated TacVerse reference frames are static maximum-aperture \em
 \label{app:probes}
 % [Wording] Removed em dashes and rewrote in plain narrative order without parentheses.
 Probe hyperparameters consist of learning rate, epochs, and $k$ for $k$-NN, selected exclusively on the 5\% episode-level validation split (seed 42).
-% [Wording] Updated to singular TouchDojo-JEPA validation run after removing TouchDojo-SurfaceJEPA.
-The \texttt{TouchDojo-JEPA} validation run uses three-seed $t$ intervals for learned probes and single deterministic ridge and kNN solutions. Formal benchmark runs use at least 3 probe seeds and episode-grouped bootstrap resampling to compute 95\% confidence intervals, alongside paired permutation tests on identical evaluation samples.
+Formal benchmark runs use at least 3 probe seeds and episode-grouped bootstrap resampling to compute 95\% confidence intervals, alongside paired permutation tests on identical evaluation samples.
 All reports record valid sample counts, bad sample counts, and explicit \texttt{null} entries for undefined metrics; for example, contact MAE on non-contact frames is never zero-filled.
 % [Wording] Updated table reference from tab:l1_readability to tab:l1_full_scaling
 % because TouchDojo-0-Temp-XL^\ddagger is now reported in the full appendix table.
-In Appendix Table~\ref{tab:l1_full_scaling}, \texttt{TouchDojo-0-Temp-XL}$^\ddagger$ corresponds to an additional \texttt{Temp-XL} checkpoint evaluated under the identical probing protocol.
+% Avoid an ambiguous shortened checkpoint name.
+In Appendix Table~\ref{tab:l1_full_scaling}, \texttt{TouchDojo-0-Temp-XL}$^\ddagger$ denotes a second checkpoint of the same model evaluated under the same protocol.
 
 % Keep the inventory discussion on the page with its table.
 % [Wording] Replaced "Corpus" with "Dataset" for consistency across the paper.
@@ -187,15 +188,65 @@ Table~\ref{tab:ablations} summarizes the six controlled diagnostic axes in \benc
 \normalsize
 \begin{figure*}[t]
     \centering
-    \includegraphics[width=0.96\textwidth]{img/fig6_scale_and_probe_diag.png}
+    % Align the diagnostic plate with the outer edges of both columns.
+    \includegraphics[width=\textwidth]{img/fig6_scale_and_probe_diag.png}
     \caption{Scale-dependent reconstruction detail and frozen probe stability diagnostics. \textbf{(a)} $20\times 20$ peak-contact crop on \texttt{SharpaDex} (ep2868 f136) for \texttt{TouchDojo-0} XS$\to$XL: predictions sharpen monotonically while residual maps ($|\text{Pred}-\text{GT}|$, darker = lower error) fade as full-frame MAE drops $8.6\times$ ($1.33\times 10^{-3} \to 1.54\times 10^{-4}$). \textbf{(b--c)} Spatial contact-area 1-epoch linear probe stability across seeds 0/1/2 (\texttt{SharpaDex} val, $N=101,832$): \texttt{TouchDojo-0-M/XL} stay consistent across both hands, whereas \texttt{LingBot-Touch Small-16} suffers cross-seed sign flips ($\rho = +0.24, +0.60, -0.53$) and mean/scale drift ($-0.46$ to $+1.25$~pp) on the left hand.}
     \label{fig:scale_probe_diag}
 \end{figure*}
 
+% [Structural & Wording] Recorded the additional Rubik five-move training seed s44 and
+% 3-seed aggregate (plus Cube Reorient teacher/distillation protocol) omitted from the
+% symmetrical s42/s43 main-body Table~\ref{tab:sim_policy}.
+\section{Extended Closed-Loop Simulation Results}
+\label{app:sim_policy_ext}
+
+% Keep evaluation details and the randomly initialized control outside the main comparison.
+Tables~\ref{tab:rubik_full_seeds} and~\ref{tab:cube_full_seeds} add training seed 44 and the randomly initialized frozen encoder to Table~\ref{tab:sim_policy}.
+For Rubik, the policy must complete all five moves ($L'$, flip, $F'$, flip, $U'$) in order. We evaluate 256 episodes per evaluation seed.
+For cube reorientation, success requires an orientation error below $0.20$\,rad for 13 consecutive steps. Six-axis targets are $90^\circ$ rotations about $\pm X$, $\pm Y$, or $\pm Z$.
+
+% Balance the teacher protocol and Rubik results against the task descriptions.
+\newpage
+\paragraph{Cube Reorient Teacher Reference.}
+All seven Cube Reorient students distill for 300 DAgger iterations from the epoch-3000 \texttt{s43} teacher using 100\,ms delayed, noisy cube-pose observations. On eval seed~42, the teacher itself achieves $99.51\%$ SO(3) strict success ($1{,}024$ episodes) and $100\%$ six-axis strict success ($\pm X/\pm Y/\pm Z$, $90^\circ$).
+
+\begingroup
+    \centering
+    \footnotesize
+    \begin{minipage}[t]{\columnwidth}
+        \centering
+        \setlength{\tabcolsep}{2.4pt}
+        \resizebox{\linewidth}{!}{%
+            \begin{tabular}{l rrr r}
+                \toprule
+                % [Wording] Shortened column header to "Encoder" to match main-body tables.
+                \textbf{Encoder} & \textbf{s42} & \textbf{s43} & \textbf{s44} & \textbf{3-seed Mean$\pm$SD} \\
+                \midrule
+                \texttt{TouchDojo-0-Temp} (Ours)   & 62.79 & 54.10 & 52.64 & \textbf{56.51 $\pm$ 5.49} \\
+                No Tactile                         & 53.52 & 53.71 & 50.10 & 52.44 $\pm$ 2.03          \\
+                \texttt{TouchDojo-0}               & 54.59 & 49.02 & 53.03 & 52.21 $\pm$ 2.87          \\
+                Random Frozen \texttt{TouchDojo-0} & 49.02 & 45.61 & 54.69 & 49.77 $\pm$ 4.59          \\
+                CNN (Scratch)                 & 51.37 & 49.90 & 52.15 & 51.14 $\pm$ 1.14          \\
+                \texttt{Tactile-JEPA}              & 49.71 & 58.50 & 53.32 & 53.84 $\pm$ 4.42          \\
+                \texttt{LingBot-Touch}             & 51.27 & 55.47 & 55.27 & 54.00 $\pm$ 2.37          \\
+                \bottomrule
+            \end{tabular}%
+        }
+        \captionof{table}{Complete 3-seed Rubik five-move DAgger~v2 all-stage pass rate (\%) over eval seeds 101--104 ($1{,}024$ eps/seed; checkpoint selected on seed~907; 79-D teacher, train seed~44).}
+        \label{tab:rubik_full_seeds}
+    \end{minipage}
+\endgroup
+
+% Queue the full-width tables in reading order and keep their captions close.
+\makeatletter
+\setlength{\@dblfpsep}{18pt}
+\makeatother
 \begin{table*}[t]
     \centering
     \footnotesize
-    \renewcommand{\arraystretch}{1.02}
+    % [Formatting] Tightened row stretch (1.02 -> 0.90) to free space on Page 15 for
+    % Appendix F's 3-seed simulation tables without creating an orphan Page 16.
+    \renewcommand{\arraystretch}{0.90}
     \setlength{\tabcolsep}{2.3pt}
     \resizebox{\textwidth}{!}{%
         \begin{tabular}{l cccccc cccccc cccccc cc}
@@ -230,7 +281,6 @@ Table~\ref{tab:ablations} summarizes the six controlled diagnostic axes in \benc
             \texttt{LingBot-Touch Small16}           & 0.3503                                                                 & 0.4688          & 0.0473          & 0.0553          & 0.0242             & 0.0219           & 0.5222          & 0.8482          & 0.0734          & 0.0654          & 0.0112          & 0.0098          & \textbf{0.6744} & 0.6591          & 0.6811          & 0.6848          & 0.7153          & 0.7318          & 0.5064          & 0.8540          \\
             \texttt{LingBot-Touch Small32}$^\dagger$ & 0.0763                                                                 & 0.0689          & 0.0449          & 0.0574          & 0.0258             & 0.0216           & 0.0559          & 0.0587          & 0.0375          & 0.0622          & 0.0118          & 0.0094          & 0.6625          & 0.6384          & 0.6750          & 0.6791          & 0.7140          & 0.7423          & 0.4991          & 0.7597          \\
             \texttt{Tactile-JEPA (DECO)}             & 0.0794                                                                 & 0.0766          & 0.0738          & 0.0655          & 0.0255             & 0.0235           & 0.0676          & 0.0792          & 0.0765          & 0.0982          & 0.0109          & 0.0099          & 0.5272          & 0.5402          & 0.5334          & 0.5585          & 0.6397          & 0.5974          & 0.6222          & 1.0525          \\
-            \texttt{TouchDojo-JEPA}                  & 0.0816                                                                 & 0.0682          & 0.1053          & 0.0834          & 0.0239             & 0.0223           & 0.0386          & 0.0785          & 0.0324          & 0.0788          & 0.0066          & 0.0068          & 0.5006          & 0.5249          & 0.5264          & 0.5350          & 0.6651          & 0.6150          & --              & --              \\
             \midrule
             % [Structural] Added 5 external baselines (Optical Tactile + Vision SSL; Surface-JEPA excluded).
             \texttt{Sparsh V-JEPA Base}              & 0.060                                                                  & 0.074           & 0.036           & 0.100           & 0.013              & 0.015            & \textbf{0.027}  & \textbf{0.049}  & 0.039           & 0.086           & 0.002           & 0.004           & 0.445           & 0.476           & 0.533           & 0.556           & 0.752           & 0.716           & --              & --              \\
@@ -275,7 +325,6 @@ Table~\ref{tab:ablations} summarizes the six controlled diagnostic axes in \benc
             \texttt{LingBot-Touch Small16}           & 0.9709                                                                      & 0.9794          & 0.9703          & 0.9724          & 0.9719             & 1.0346           & 0.1709          & 0.1298          & 0.1751          & 0.1596          & 0.3511          & 0.4413          & 0.4383          & 0.4478          & 0.4679          & 0.5419          \\
             \texttt{LingBot-Touch Small32}$^\dagger$ & 0.9804                                                                      & 1.0098          & 0.9798          & 0.9841          & 0.9778             & 1.0477           & 0.0957          & 0.0560          & 0.1149          & 0.0624          & 0.2316          & 0.4023          & 0.4169          & 0.4205          & 0.4202          & 0.4849          \\
             \texttt{Tactile-JEPA (DECO)}             & 0.9949                                                                      & 1.0006          & 0.9944          & 0.9952          & 0.9913             & 1.0575           & 0.0000          & 0.0000          & 0.0000          & 0.0000          & 0.4687          & 0.3239          & 0.3271          & 0.3272          & 0.3274          & 0.5923          \\
-            \texttt{TouchDojo-JEPA}                  & 0.9906                                                                      & 1.0745          & 0.9877          & 0.9952          & 0.9798             & 1.0504           & 0.0000          & 0.0000          & 0.0000          & 0.0000          & 0.0062          & 0.3336          & 0.3289          & 0.3303          & 0.3298          & 0.3933          \\
             \midrule
             % [Structural] Added 5 external baselines (Optical Tactile + Vision SSL; Surface-JEPA excluded).
             \texttt{Sparsh V-JEPA Base}              & 0.992                                                                       & 0.993           & 0.989           & 0.993           & 0.973              & 1.034            & 0.000           & 0.000           & 0.000           & 0.000           & 0.002           & 0.304           & 0.320           & 0.319           & 0.332           & 0.390           \\
@@ -289,4 +338,38 @@ Table~\ref{tab:ablations} summarizes the six controlled diagnostic axes in \benc
     % [Wording] Noted 3-decimal source precision for the 5 newly added external baselines.
     \caption{Full frozen probe results (\texttt{XS}--\texttt{XL} and all baselines; dashes indicate unreported errors; external optical-tactile and vision SSL rows are reported at 3-decimal source precision) on the \texttt{SharpaDex} validation split, complementing the representative-model comparison in Table~\ref{tab:l1_readability} and the scaling summary in Table~\ref{tab:scaling_summary}.}
     \label{tab:l1_full_scaling}
+\end{table*}
+
+% Give the wider cube results the full measure below the probe table.
+\begin{table*}[tp]
+    \centering
+    \footnotesize
+    \begin{minipage}[t]{\textwidth}
+        \centering
+        \setlength{\tabcolsep}{2.2pt}
+        \resizebox{\linewidth}{!}{%
+            \begin{tabular}{l rrrr rrrr rrrr}
+                \toprule
+                \multirow{2}{*}{\textbf{Encoder}}
+                & \multicolumn{4}{c}{\textbf{SO(3) Strict Success} ($\uparrow$)}
+                & \multicolumn{4}{c}{\textbf{Six-Axis Strict Success} ($\uparrow$)}
+                & \multicolumn{4}{c}{\textbf{SO(3) Drop Rate} ($\downarrow$)} \\
+                \cmidrule(lr){2-5} \cmidrule(lr){6-9} \cmidrule(lr){10-13}
+                & \textbf{s42} & \textbf{s43} & \textbf{s44} & \textbf{3-seed Mean$\pm$SD}
+                & \textbf{s42} & \textbf{s43} & \textbf{s44} & \textbf{3-seed Mean$\pm$SD}
+                & \textbf{s42} & \textbf{s43} & \textbf{s44} & \textbf{3-seed Mean$\pm$SD} \\
+                \midrule
+                \texttt{TouchDojo-0-Temp} (Ours)   & 92.38 & 89.45 & 92.77 & 91.54 $\pm$ 1.81          & 93.33 & 93.33 & 85.83 & 90.83 $\pm$ 4.33          & 27.93 & 31.84 & 30.47 & 30.08 $\pm$ 1.98          \\
+                \texttt{LingBot-Touch}             & 91.41 & 91.02 & 93.16 & \textbf{91.86 $\pm$ 1.14} & 91.67 & 90.83 & 92.50 & \textbf{91.67 $\pm$ 0.83} & 31.84 & 28.32 & 28.71 & \textbf{29.62 $\pm$ 1.93} \\
+                \texttt{Tactile-JEPA}              & 86.33 & 87.11 & 89.84 & 87.76 $\pm$ 1.85          & 92.50 & 82.50 & 92.50 & 89.17 $\pm$ 5.77          & 41.60 & 37.30 & 34.96 & 37.96 $\pm$ 3.37          \\
+                \texttt{TouchDojo-0}               & 92.38 & 92.77 & 90.23 & 91.80 $\pm$ 1.37          & 90.83 & 85.83 & 91.67 & 89.44 $\pm$ 3.15          & 34.77 & 34.18 & 38.48 & 35.81 $\pm$ 2.33          \\
+                Random Frozen \texttt{TouchDojo-0} & 91.21 & 88.48 & 88.48 & 89.39 $\pm$ 1.58          & 90.00 & 90.00 & 90.00 & 90.00 $\pm$ 0.00          & 42.58 & 38.67 & 35.94 & 39.06 $\pm$ 3.34          \\
+                CNN (Scratch)                 & 89.84 & 89.65 & 87.30 & 88.93 $\pm$ 1.41          & 90.00 & 86.67 & 87.50 & 88.06 $\pm$ 1.73          & 36.13 & 37.11 & 41.02 & 38.09 $\pm$ 2.58          \\
+                No Tactile                         & 87.70 & 86.33 & 89.26 & 87.76 $\pm$ 1.47          & 82.50 & 91.67 & 88.33 & 87.50 $\pm$ 4.64          & 42.58 & 32.81 & 36.33 & 37.24 $\pm$ 4.95          \\
+                \bottomrule
+            \end{tabular}%
+        }
+        \caption{Complete 3-seed Cube Reorient results (\%, 300 DAgger iters, epoch-3000 \texttt{s43} teacher, 100\,ms delayed noisy pose, eval seed~907: 512 SO(3) and 120 six-axis eps/seed). Bold marks the best 3-seed mean.}
+        \label{tab:cube_full_seeds}
+    \end{minipage}
 \end{table*}

@@ -1,4 +1,4 @@
-"""Export paper figures into an editable PPTX (one slide per figure, incl. Fig. 1 v2/v3/v4).
+"""Export all 7 main-body paper figures into an editable PPTX (one slide per figure, Fig. 1 v5 only).
 
 Design rationale:
   - Leaves img/*.png, img/*.svg, and all scripts/gen_*.py untouched.
@@ -56,17 +56,16 @@ FONT_FILES = {
     ("STIXGeneral", True, True): Path("/usr/share/fonts/opentype/stix/STIXGeneral-BoldItalic.otf"),
 }
 
-# Paper appearance order (main.tex -> sections/*.tex); includes Fig. 1 v3 & v4 overview drafts
+# Strict paper appearance order (main.tex -> sections/*.tex); keep only current Fig. 1 (v5).
+# Fig. 7 captures uncomposited SVG via gen_fig_sim_rollout.py so all 20 tiles stay editable.
 MAIN_FIGURES: List[Tuple[str, str, str, Optional[str]]] = [
-    ("Figure 1 (v2)", "TouchDojo Overview", "img/fig1_overview_v2.svg", None),
-    ("Figure 1 (v3)", "TouchDojo Overview", "img/fig1_overview_v3.svg", None),
-    ("Figure 1 (v4)", "TouchDojo Overview", "img/fig1_overview_v4.svg", None),
+    ("Figure 1", "TouchDojo Overview", "img/fig1_overview_v5.svg", None),
     ("Figure 2", "Dual-Route Retargeting Pipeline", "img/fig2_retarget_pipeline_v2.svg", None),
     ("Figure 3", "Gripper Retargeting Generalization", "img/fig7_gripper_retarget_generalization.svg", None),
     ("Figure 4", "Encoder Architectures", "img/fig_architecture.svg", None),
     ("Figure 5", "Qualitative Reconstruction (L0)", "img/fig4_l0_qualitative_v2.svg", None),
     ("Figure 6", "Scaling Law", "img/fig_scaling_law.svg", None),
-    ("Figure 7", "Sim & Real Rollouts", "img/fig_sim_real_rollout.svg", "scripts/gen_fig_sim_real.py"),
+    ("Figure 7", "Simulation Rollouts", "img/fig_sim_rollout.svg", "scripts/gen_fig_sim_rollout.py"),
 ]
 
 APPENDIX_FIGURES: List[Tuple[str, str, str, Optional[str]]] = [
@@ -355,6 +354,46 @@ def _is_single_line(cmds: List[PathCmd]) -> Optional[Tuple[Tuple[float, float], 
     if [c.op for c in cmds] == ["M", "L"]:
         return cmds[0].pts[0], cmds[1].pts[0]
     return None
+
+
+def _clip_rect_to_pill(
+    rect_bb: Tuple[float, float, float, float],
+    pill_bb: Tuple[float, float, float, float],
+    r: float,
+    tol: float = 0.15,
+) -> Optional[List[PathCmd]]:
+    """Clip an axis-aligned rectangle against a rounded-rect pill, keeping rounded outer corners."""
+    rx0, ry0, rx1, ry1 = rect_bb
+    px0, py0, px1, py1 = pill_bb
+    x0, y0 = max(rx0, px0), max(ry0, py0)
+    x1, y1 = min(rx1, px1), min(ry1, py1)
+    if x1 - x0 <= 1e-4 or y1 - y0 <= 1e-4:
+        return None
+    rl = min(r, (y1 - y0) * 0.5, (x1 - x0) * 0.5) if abs(x0 - px0) < tol else 0.0
+    rr = min(r, (y1 - y0) * 0.5, (x1 - x0) * 0.5) if abs(x1 - px1) < tol else 0.0
+    tl = rl if abs(y0 - py0) < tol else 0.0
+    bl = rl if abs(y1 - py1) < tol else 0.0
+    tr = rr if abs(y0 - py0) < tol else 0.0
+    br = rr if abs(y1 - py1) < tol else 0.0
+    if max(tl, bl, tr, br) <= 1e-3:
+        return [
+            PathCmd("M", [(x0, y0)]), PathCmd("L", [(x1, y0)]),
+            PathCmd("L", [(x1, y1)]), PathCmd("L", [(x0, y1)]), PathCmd("Z", []),
+        ]
+    cmds: List[PathCmd] = [PathCmd("M", [(x0 + tl, y0)]), PathCmd("L", [(x1 - tr, y0)])]
+    if tr > 0:
+        cmds.append(PathCmd("Q", [(x1, y0), (x1, y0 + tr)]))
+    cmds.append(PathCmd("L", [(x1, y1 - br)]))
+    if br > 0:
+        cmds.append(PathCmd("Q", [(x1, y1), (x1 - br, y1)]))
+    cmds.append(PathCmd("L", [(x0 + bl, y1)]))
+    if bl > 0:
+        cmds.append(PathCmd("Q", [(x0, y1), (x0, y1 - bl)]))
+    cmds.append(PathCmd("L", [(x0, y0 + tl)]))
+    if tl > 0:
+        cmds.append(PathCmd("Q", [(x0, y0), (x0 + tl, y0)]))
+    cmds.append(PathCmd("Z", []))
+    return cmds
 
 
 def _clip_cmds_to_rect(cmds: List[PathCmd], rect: Tuple[float, float, float, float]) -> List[PathCmd]:
@@ -711,9 +750,10 @@ def convert_svg_to_slide(slide, svg_text: str, label: str, title: str, svg_path_
         f"Font: DejaVu Serif (files in assets/shared/fonts/)"
     )
 
-    # Collect <defs> elements and <clipPath> rectangles
+    # Collect <defs> elements and <clipPath> rectangles / rounded pills
     defs_map: Dict[str, ET.Element] = {}
     clip_rects: Dict[str, Tuple[float, float, float, float]] = {}
+    clip_pills: Dict[str, Tuple[Tuple[float, float, float, float], float]] = {}
     for el in root.iter():
         eid = el.attrib.get("id")
         tag = local_tag(el)
@@ -721,15 +761,31 @@ def convert_svg_to_slide(slide, svg_text: str, label: str, title: str, svg_path_
             defs_map[eid] = el
         if eid and tag == "clipPath":
             for ch in el:
-                if local_tag(ch) == "rect":
+                ctag = local_tag(ch)
+                if ctag == "rect":
                     rx = parse_float(ch.attrib.get("x"), 0.0)
                     ry = parse_float(ch.attrib.get("y"), 0.0)
                     rw = parse_float(ch.attrib.get("width"), 0.0)
                     rh = parse_float(ch.attrib.get("height"), 0.0)
                     clip_rects[eid] = (rx, ry, rx + rw, ry + rh)
                     break
+                if ctag == "path":
+                    pcmds = parse_path_d(ch.attrib.get("d", ""))
+                    bb = path_bbox(pcmds)
+                    adj = _is_round_rect(pcmds)
+                    if bb is not None:
+                        clip_rects[eid] = bb
+                        if adj is not None:
+                            r_abs = adj * min(bb[2] - bb[0], bb[3] - bb[1])
+                            clip_pills[eid] = (bb, r_abs)
+                    break
 
     counts = {"shapes": 0, "images": 0, "texts": 0, "skipped_bg": 0, "uses": 0}
+
+    def _direct_clip_pill(el: ET.Element) -> Optional[Tuple[Tuple[float, float, float, float], float]]:
+        cp = el.attrib.get("clip-path", "")
+        m = re.search(r"url\(#([^)]+)\)", cp)
+        return clip_pills.get(m.group(1)) if m else None
 
     def resolve_clip(el: ET.Element, parent_clip: Optional[Tuple[float, float, float, float]]) -> Optional[Tuple[float, float, float, float]]:
         cp = el.attrib.get("clip-path", "")
@@ -794,7 +850,135 @@ def convert_svg_to_slide(slide, svg_text: str, label: str, title: str, svg_path_
                 am.set("amt", str(int(round(max(0.0, op) * 100000))))
         counts["images"] += 1
 
+    def _emit_tspan_mathtext(el: ET.Element, mat: Mat, st: Dict[str, str], tspans: List[ET.Element]) -> None:
+        """Convert Matplotlib mathtext <text><tspan>...</tspan></text> into a rich-text PPTX textbox."""
+        # Map STIXNonUnicode PUA codepoints used by Matplotlib mathtext to standard Unicode
+        STIX_PUA_MAP = {
+            "\ue238": ("\u2112", "STIXGeneral"),  # calligraphic \mathcal{L}
+        }
+        glyphs = []
+        for ts in tspans:
+            txt = ts.text or ""
+            if not txt:
+                continue
+            tst = parse_style(ts, st)
+            bold, italic, sz_svg, family = parse_css_font(tst.get("font", "6px 'DejaVu Serif'"))
+            xs_raw = [float(v) for v in re.findall(r"[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?", ts.attrib.get("x", ""))]
+            y_pos = parse_float(ts.attrib.get("y"), 0.0)
+            for idx, ch in enumerate(txt):
+                gx = xs_raw[idx] if idx < len(xs_raw) else (xs_raw[-1] + (idx - len(xs_raw) + 1) * sz_svg * 0.5 if xs_raw else 0.0)
+                g_ch, g_fam, g_it = (" " if ch == "\xa0" else ch), family, italic
+                # Unconditionally map STIXNonUnicode PUA codepoints (parse_css_font normalizes family to STIXGeneral)
+                if ch in STIX_PUA_MAP:
+                    g_ch, g_fam = STIX_PUA_MAP[ch]
+                    g_it = False  # U+2112 is already script L in STIXGeneral Regular
+                glyphs.append((gx, y_pos, g_ch, bold, g_it, sz_svg, g_fam))
+        if not glyphs:
+            return
+        glyphs.sort(key=lambda g: g[0])
+
+        # Determine dominant baseline and size (main text vs subscript/superscript)
+        sz_main = max(g[5] for g in glyphs)
+        main_ys = [g[1] for g in glyphs if g[5] >= 0.85 * sz_main]
+        y_main = sum(main_ys) / len(main_ys) if main_ys else glyphs[0][1]
+
+        # Group consecutive glyphs with identical styling & vertical offset into runs
+        runs = []
+        for gx, gy, ch, bold, italic, sz_svg, fam in glyphs:
+            is_sub = (sz_svg < 0.85 * sz_main) and (gy > y_main + 0.15)
+            is_sup = (sz_svg < 0.85 * sz_main) and (gy < y_main - 0.15)
+            bl_mode = "sub" if is_sub else ("sup" if is_sup else "base")
+            key = (bold, italic, sz_svg, fam, bl_mode)
+            if runs and runs[-1][0] == key:
+                runs[-1][1].append(ch)
+            else:
+                runs.append((key, [ch]))
+
+        color_rgb = parse_color(st.get("fill", "#000000")) or (0, 0, 0)
+        op = parse_float(st.get("opacity"), 1.0) * parse_float(st.get("fill-opacity"), 1.0)
+
+        # Measure full rendered width and vertical span for accurate anchor alignment
+        total_w_svg = 0.0
+        for (bold, italic, sz_svg, fam, _), chs in runs:
+            fnt = get_font_metrics(fam, bold, italic)
+            total_w_svg += fnt.getlength("".join(chs)) * (sz_svg / float(METRICS_PX))
+
+        # Compute exact SVG visual center from last glyph advance so cross-OS font width
+        # diffs expand symmetrically around the true center (e.g. centered pill labels).
+        last_gx, _, last_ch, last_b, last_i, last_sz, last_fam = glyphs[-1]
+        last_adv = get_font_metrics(last_fam, last_b, last_i).getlength(last_ch) * (last_sz / float(METRICS_PX))
+        svg_x0 = glyphs[0][0]
+        svg_x1 = last_gx + last_adv
+        svg_cx = 0.5 * (svg_x0 + svg_x1)
+        svg_span = max(svg_x1 - svg_x0, sz_main)
+
+        fnt_main = get_font_metrics("DejaVu Serif", False, False)
+        asc_px, desc_px = fnt_main.getmetrics()
+        px_to_svg = sz_main / float(METRICS_PX)
+        asc_svg = asc_px * px_to_svg * 1.15
+        desc_svg = desc_px * px_to_svg * 1.25
+        w_svg = max(total_w_svg * 1.15 + sz_main * 0.6, svg_span * 1.15 + sz_main * 0.6)
+        h_svg = asc_svg + desc_svg
+
+        # Position using Matplotlib transform origin centered horizontally on svg_cx
+        top_local = y_main - asc_svg
+
+        a, b, c, d, e, f = mat
+        rot_deg = math.degrees(math.atan2(b, a))
+        mid_x, mid_y = apply_mat(mat, svg_cx, top_local + h_svg / 2.0)
+        sx = math.hypot(a, b)
+        sy = math.hypot(c, d)
+        w_emu = max(10000, int(round(w_svg * sx * scale_in_per_svg * EMU_PER_IN)))
+        h_emu = max(10000, int(round(h_svg * sy * scale_in_per_svg * EMU_PER_IN)))
+        ex_mid, ey_mid = to_emu(mid_x, mid_y)
+
+        tb = slide.shapes.add_textbox(
+            Emu(ex_mid - w_emu // 2),
+            Emu(ey_mid - h_emu // 2),
+            Emu(w_emu),
+            Emu(h_emu),
+        )
+        plain_preview = "".join("".join(chs) for _, chs in runs).strip()
+        tb.name = f"MathText:{plain_preview[:24]}"
+        if abs(rot_deg) > 0.05:
+            tb.rotation = rot_deg % 360.0
+
+        tf = tb.text_frame
+        tf.word_wrap = False
+        tf.margin_left = tf.margin_right = tf.margin_top = tf.margin_bottom = 0
+        tf.vertical_anchor = MSO_ANCHOR.MIDDLE
+        p = tf.paragraphs[0]
+        p.alignment = PP_ALIGN.CENTER
+        p.space_before = Pt(0)
+        p.space_after = Pt(0)
+
+        for (bold, italic, sz_svg, fam, bl_mode), chs in runs:
+            run = p.add_run()
+            run.text = "".join(chs)
+            run.font.name = fam
+            # OOXML baseline sub/superscript automatically scales glyph height (~66%),
+            # so use sz_main to avoid double-shrinking in PowerPoint / LibreOffice.
+            eff_sz = sz_main if bl_mode in ("sub", "sup") else sz_svg
+            run.font.size = Pt(max(3.0, eff_sz * scale_pt))
+            run.font.bold = bold
+            run.font.italic = italic
+            run.font.color.rgb = RGBColor(*color_rgb)
+            rPr = run._r.get_or_add_rPr()
+            if bl_mode == "sub":
+                rPr.set("baseline", "-25000")
+            elif bl_mode == "sup":
+                rPr.set("baseline", "30000")
+            if op < 0.999:
+                srgb = run._r.find(".//" + qn("a:srgbClr"))
+                if srgb is not None:
+                    _set_alpha(srgb, op)
+        counts["texts"] += 1
+
     def emit_text(el: ET.Element, mat: Mat, st: Dict[str, str]) -> None:
+        tspans = [ch for ch in el if local_tag(ch) == "tspan"]
+        if tspans:
+            _emit_tspan_mathtext(el, mat, st, tspans)
+            return
         raw_txt = "".join(el.itertext())
         if not raw_txt or not raw_txt.strip():
             return
@@ -903,7 +1087,13 @@ def convert_svg_to_slide(slide, svg_text: str, label: str, title: str, svg_path_
                 ):
                     counts["skipped_bg"] += 1
                     return
-            if cur_clip is not None:
+            pill_clip = _direct_clip_pill(el)
+            if pill_clip is not None and bb is not None and _is_plain_rect(cmds):
+                clipped_pill = _clip_rect_to_pill(bb, pill_clip[0], pill_clip[1])
+                if not clipped_pill:
+                    return
+                cmds = clipped_pill
+            elif cur_clip is not None:
                 # Only apply clipping when the clip is smaller than full canvas
                 if (cur_clip[2] - cur_clip[0]) < vw * 0.95 or (cur_clip[3] - cur_clip[1]) < vh * 0.95:
                     cmds = _clip_cmds_to_rect(cmds, cur_clip)
@@ -983,6 +1173,44 @@ runpy.run_path({script_abs!r}, run_name="__main__")
             os.remove(tmp_svg)
 
 
+def convert_png_to_slide(slide, img_path: Path, label: str, title: str, img_rel: str) -> Tuple[int, int]:
+    """Place a raster PNG figure centered on a slide with matching header & speaker notes."""
+    with Image.open(img_path) as im:
+        iw, ih = im.size
+    avail_w = SLIDE_W_IN - 2 * MARGIN_X_IN
+    avail_h = SLIDE_H_IN - MARGIN_TOP_IN - MARGIN_BOT_IN
+    scale = min(avail_w / iw, avail_h / ih)
+    fig_w_in = iw * scale
+    fig_h_in = ih * scale
+    off_x_in = MARGIN_X_IN + (avail_w - fig_w_in) / 2.0
+    off_y_in = MARGIN_TOP_IN + (avail_h - fig_h_in) / 2.0
+
+    hdr = slide.shapes.add_textbox(Inches(MARGIN_X_IN), Inches(0.16), Inches(avail_w), Inches(0.32))
+    hdr.name = "SlideHeader"
+    hp = hdr.text_frame.paragraphs[0]
+    hdr.text_frame.margin_left = hdr.text_frame.margin_right = hdr.text_frame.margin_top = hdr.text_frame.margin_bottom = 0
+    hr = hp.add_run()
+    hr.text = f"{label}  —  {title}"
+    hr.font.name = "DejaVu Serif"
+    hr.font.size = Pt(11)
+    hr.font.bold = True
+    hr.font.color.rgb = RGBColor(0x33, 0x41, 0x55)
+    hr2 = hp.add_run()
+    hr2.text = f"   ({Path(img_rel).name}  ·  embedded PNG)"
+    hr2.font.name = "DejaVu Serif"
+    hr2.font.size = Pt(8.5)
+    hr2.font.color.rgb = RGBColor(0x64, 0x74, 0x8B)
+
+    pic = slide.shapes.add_picture(str(img_path), Inches(off_x_in), Inches(off_y_in), Inches(fig_w_in), Inches(fig_h_in))
+    pic.name = Path(img_rel).stem
+    slide.notes_slide.notes_text_frame.text = (
+        f"{label}: {title}\n"
+        f"Source PNG: {img_rel}\n"
+        f"Original size: {iw} × {ih} px"
+    )
+    return iw, ih
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Export main-body paper figures into editable PPTX.")
     parser.add_argument(
@@ -1009,20 +1237,24 @@ def main() -> None:
     if args.include_appendix:
         specs.extend(APPENDIX_FIGURES)
 
-    for label, title, svg_rel, uncomp_script in specs:
-        if uncomp_script:
-            print(f"[{label}] Capturing uncomposited SVG via {uncomp_script} ...")
-            svg_text = capture_uncomposited_svg(uncomp_script)
-        else:
-            svg_text = (ROOT / svg_rel).read_text(encoding="utf-8")
+    for label, title, asset_rel, uncomp_script in specs:
         slide = prs.slides.add_slide(blank)
         # Ensure clean pure-white background
         bg = slide.background
         bg.fill.solid()
         bg.fill.fore_color.rgb = RGBColor(0xFF, 0xFF, 0xFF)
-        stats = convert_svg_to_slide(slide, svg_text, label, title, svg_rel)
+        if asset_rel.lower().endswith((".png", ".jpg", ".jpeg")):
+            iw, ih = convert_png_to_slide(slide, ROOT / asset_rel, label, title, asset_rel)
+            print(f"[{label}] {asset_rel} -> embedded PNG ({iw}x{ih})")
+            continue
+        if uncomp_script:
+            print(f"[{label}] Capturing uncomposited SVG via {uncomp_script} ...")
+            svg_text = capture_uncomposited_svg(uncomp_script)
+        else:
+            svg_text = (ROOT / asset_rel).read_text(encoding="utf-8")
+        stats = convert_svg_to_slide(slide, svg_text, label, title, asset_rel)
         print(
-            f"[{label}] {svg_rel} -> "
+            f"[{label}] {asset_rel} -> "
             f"shapes={stats['shapes']}, uses={stats['uses']}, "
             f"images={stats['images']}, texts={stats['texts']} (skipped_bg={stats['skipped_bg']})"
         )

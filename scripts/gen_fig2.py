@@ -53,7 +53,7 @@ from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from palettes import (  # noqa: E402
-    DEFAULT_PALETTE,
+    DEFAULT_PALETTE, PANEL_BLUE, PANEL_GREEN, EDGE_BLUE, EDGE_GREEN, PANEL_LW,
     SZ_BODY,
     SZ_HEAD,
     SZ_SUB,
@@ -84,10 +84,10 @@ C_SLATE_SOFT = TH.hero_soft
 C_INK = TH.ink
 C_MUTED = TH.muted
 
-# Route A: Deep Cerulean gradient (matching TH.hero)
-C_RA_STROKE = TH.hero
-C_RA_TOP = TH.hero_top
-C_RA_BOT = TH.hero_bot
+# Match Figure 1's blue hand route and green gripper route, including outlines.
+C_RA_STROKE = "#315B7A"
+C_RA_TOP = PANEL_BLUE
+C_RA_BOT = PANEL_BLUE
 
 # Hero: Canonical MANO UV Atlas (Deep Slate-Violet, matching TH.frozen)
 C_HERO = TH.frozen
@@ -96,12 +96,10 @@ C_HERO_BOT = TH.frozen_bot
 C_HERO_FILL = TH.frozen_fill
 C_HERO_SOFT = TH.frozen_soft
 
-# Route B: Deep Terracotta-Crimson gradient (matching TH.warm)
-C_EVAL = TH.warm
-C_EVAL_TOP = TH.warm_top
-C_EVAL_BOT = TH.warm_bot
-C_EVAL_FILL = TH.warm_fill
-C_EVAL_SOFT = TH.warm_soft
+# Dark green keeps small labels readable on white.
+C_EVAL = "#276953"
+C_EVAL_TOP = C_EVAL_BOT = PANEL_GREEN
+C_EVAL_SOFT = "#A6CEBA"
 
 C_ACCENT = TH.l1
 C_ACCENT_SOFT = TH.l1_soft
@@ -705,10 +703,10 @@ def draw():
                      color=htxt, lw=0.55, head=0.9)
 
     # -----------------------------------------------------------------------
-    # Top Lane: Route A - Articulated Dexterous Hands (Soft Sky Blue gradient)
+    # Top Lane: Route A - Articulated Dexterous Hands (Soft Sky Blue)
     # -----------------------------------------------------------------------
-    draw_grad_card(cv, 2.0, T(40.6), 110.0, 32.6, C_RA_TOP, C_RA_BOT, C_RA_STROKE, lw=LW_BASE, radius=2.0, z=2)
-    cv.text(57.0, T(10.8), "Route A: Articulated Dexterous Hands", size=SZ_HEAD, weight="bold", color=C_INK)
+    draw_grad_card(cv, 2.0, T(40.6), 110.0, 32.6, C_RA_TOP, C_RA_BOT, EDGE_BLUE, lw=PANEL_LW, radius=2.0, z=2)
+    cv.text(57.0, T(10.8), "Route A: Articulated Dexterous Hands", size=SZ_HEAD, weight="bold", color=C_RA_STROKE)
     # Shared skeleton legend in Route A header (above Col 1 & Col 2) to unify URDF FK and Pose Alignment encodings.
     ly_leg = T(10.8)
     cv.line([(4.6, ly_leg), (7.6, ly_leg)], color=C_SLATE, lw=0.75)
@@ -730,16 +728,16 @@ def draw():
 
     for i, (sx, title, (cap, cap_col), fn) in enumerate(zip(stage_xs, a_titles, a_captions, a_drawers)):
         cv.box(sx, T(38.8), stage_w, 25.0, fill="white", stroke=C_SLATE_SOFT, lw=0.5, radius=1.4, z=4)
-        cv.text(sx + stage_w / 2.0, T(16.2), title, size=SZ_BODY, weight="bold", color=C_INK)
+        cv.text(sx + stage_w / 2.0, T(16.2), title, size=SZ_BODY, weight="bold", color=C_RA_STROKE)
         fn(cv, sx + stage_w / 2.0, T(26.3))
         cv.text(sx + stage_w / 2.0, T(36.4), cap, size=SZ_SUB, color=cap_col)
         if i < 3:
             cv.arrow([(sx + stage_w, T(26.3)), (stage_xs[i + 1], T(26.3))], color=C_RA_STROKE, lw=LW_BASE, head=1.1)
 
     # -----------------------------------------------------------------------
-    # Bottom Lane: Route B - Two-Finger Parallel Grippers (Soft Coral-Rose)
+    # Bottom Lane: Route B - Two-Finger Parallel Grippers (Soft Green)
     # -----------------------------------------------------------------------
-    draw_grad_card(cv, 2.0, T(75.8), 110.0, 32.8, C_EVAL_TOP, C_EVAL_BOT, C_EVAL, lw=LW_BASE, radius=2.0, z=2)
+    draw_grad_card(cv, 2.0, T(75.8), 110.0, 32.8, C_EVAL_TOP, C_EVAL_BOT, EDGE_GREEN, lw=PANEL_LW, radius=2.0, z=2)
     cv.text(57.0, T(45.8), "Route B: Two-Finger Parallel Grippers", size=SZ_HEAD, weight="bold", color=C_EVAL)
 
     # Use the same quantization label in both routes.
@@ -817,7 +815,7 @@ def draw():
     if crossings:
         print("  wire_crossings:", crossings)
 
-    assert not overlaps and not text_ov and not crossings
+    assert not cv.overlaps() and not cv.text_overlaps() and not cv.wire_crossings()
 
     os.makedirs("img", exist_ok=True)
     os.makedirs("assets/fig2", exist_ok=True)

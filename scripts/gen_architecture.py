@@ -20,7 +20,7 @@ User Design Notes (Dec 2026):
   - No PDF export per repository rules (PNG + SVG only).
 
 Visual System (cs-paper-figure):
-  - Placement: ACL single-column 77 mm x 74 mm (exact 1:1 typography at \\columnwidth).
+  - Placement: ACL single-column 77 mm x 65 mm (exact 1:1 typography at \\columnwidth).
   - Palette (2 hues + neutral slate):
       * Hero Navy-Blue (#1F4E79, tint #E4EFF7): Latent Tokens hero card.
       * Neutral Slate (#44586A / #8395A9, tint #EDF2F7): cards, container, solid arrows.
@@ -53,8 +53,9 @@ from paperkit import Canvas  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 
-# ACL single-column canvas (77 mm wide x 74 mm tall, exact 1:1 at \columnwidth)
-W, H = 77.0, 74.0
+# ACL single-column canvas (77 mm wide x 65 mm tall, exact 1:1 at \columnwidth)
+# Compact Figure 4 vertically at the original column width and type sizes.
+W, H = 77.0, 65.0
 CX = W / 2.0  # 38.5 mm exact center axis
 cv = Canvas(W, H, family="serif", size=SZ_BODY)
 setup_unified_font()
@@ -162,19 +163,19 @@ def draw_token_grid_icon(x, y, size=4.6):
 # ---------------------------------------------------------------------------
 # 1. Top Node (outside dashed frame): compact horizontal MANO UV Input card
 # ---------------------------------------------------------------------------
-IN_W, IN_H = 48.0, 12.2
-IN_X, IN_Y = CX - IN_W / 2.0, 61.0   # 14.5 .. 62.5, 61.0 .. 73.2
+IN_W, IN_H = 48.0, 10.2
+IN_X, IN_Y = CX - IN_W / 2.0, 54.0
 card(IN_X, IN_Y, IN_W, IN_H, fc="white", ec=INK, lw=LW_BASE, r=1.4)
-draw_uv_stack(IN_X + 10.0, IN_Y + IN_H / 2.0 + 0.1, tile_w=7.4)
+draw_uv_stack(IN_X + 10.0, IN_Y + IN_H / 2.0, tile_w=6.8)
 TXT_CX = IN_X + 31.8
-txt(TXT_CX, IN_Y + 8.8, "MANO UV Input", sz=SZ_BODY, c=INK, b=True)
-txt(TXT_CX, IN_Y + 5.5, "128 × 128", sz=SZ_SUB, c=INK)
-txt(TXT_CX, IN_Y + 2.4, r"$T \in \{1,\,16\}$ frames", sz=SZ_SUB, c=MUTED)
+txt(TXT_CX, IN_Y + 7.9, "MANO UV Input", sz=SZ_BODY, c=INK, b=True)
+txt(TXT_CX, IN_Y + 5.0, "128 × 128", sz=SZ_SUB, c=INK)
+txt(TXT_CX, IN_Y + 2.1, r"$T \in \{1,\,16\}$ frames", sz=SZ_SUB, c=MUTED)
 
 # ---------------------------------------------------------------------------
 # 2. Outer Dashed Container: "TouchDojo-0" (no "Stage 1", no ViT)
 # ---------------------------------------------------------------------------
-CONT_X, CONT_Y, CONT_W, CONT_H = 0.5, 0.8, W - 1.0, 57.6   # 0.5 .. 76.5, 0.8 .. 58.4
+CONT_X, CONT_Y, CONT_W, CONT_H = 0.5, 0.8, W - 1.0, 51.6
 card(CONT_X, CONT_Y, CONT_W, CONT_H, fc=CONTAINER_BG, ec=CONTAINER_EC,
      lw=LW_BASE, r=2.0, z=1, ls=(0, (3.2, 2.2)))
 
@@ -188,21 +189,20 @@ txt(
 # ---------------------------------------------------------------------------
 # 3. Vertical Backbone Spine: MANO UV Input -> Force Encoder -> Latent Tokens
 # ---------------------------------------------------------------------------
-ENC_W, ENC_H, ENC_Y = 28.0, 5.8, 47.2   # 24.5 .. 52.5, 47.2 .. 53.0
+ENC_W, ENC_H, ENC_Y = 28.0, 5.0, 42.3
 card(CX - ENC_W / 2.0, ENC_Y, ENC_W, ENC_H, fc="white", ec=INK, lw=LW_BASE, r=1.4)
 txt(CX, ENC_Y + ENC_H / 2.0, "Force Encoder", sz=SZ_BODY, c=INK, b=True)
 
 # Clean vertical connector from MANO UV Input (crossing dashed frame) to Force Encoder
 cv.ax.plot([CX, CX], [IN_Y, ENC_Y + ENC_H], color=SLATE, lw=LW_BASE, zorder=2)
 
-LAT_W, LAT_H, LAT_Y = 35.6, 10.0, 34.2   # 20.7 .. 56.3, 34.2 .. 44.2
+LAT_W, LAT_H, LAT_Y = 39.0, 7.4, 32.9
 LAT_X = CX - LAT_W / 2.0
 card(LAT_X, LAT_Y, LAT_W, LAT_H, fc=NAVY_BG, ec=NAVY, lw=LW_HERO, r=1.4)
 draw_token_grid_icon(LAT_X + 3.2, LAT_Y + (LAT_H - 4.4) / 2.0, size=4.4)
-LAT_TXT_X = LAT_X + 21.8
-txt(LAT_TXT_X, LAT_Y + 7.6, "Latent Tokens", sz=SZ_BODY, c=INK, b=True)
-txt(LAT_TXT_X, LAT_Y + 4.7, r"$[B,\,256,\,C]$", sz=SZ_SUB, c=INK)
-txt(LAT_TXT_X, LAT_Y + 2.1, r"$(16^2 \times C)$", sz=SZ_SUB, c=NAVY)
+LAT_TXT_X = LAT_X + 23.5
+txt(LAT_TXT_X, LAT_Y + 5.2, "Latent Tokens", sz=SZ_BODY, c=INK, b=True)
+txt(LAT_TXT_X, LAT_Y + 2.1, r"$[B,\,256,\,C]$  $(16^2 \times C)$", sz=SZ_SUB, c=NAVY)
 
 arrow([(CX, ENC_Y), (CX, LAT_Y + LAT_H)], c=SLATE, lw=LW_BASE)
 
@@ -216,8 +216,8 @@ X1 = X2 - COL_GAP - W1          # 1.6  .. 26.0 (center 13.8)
 X3 = X2 + W2 + COL_GAP          # 51.0 .. 75.4 (center 63.2)
 CX1, CX2, CX3 = X1 + W1 / 2.0, CX, X3 + W3 / 2.0
 
-Y_FORK = 31.1                   # horizontal 3-way split bar
-Y_B1, H_B1 = 22.6, 5.8          # Row 1: Projection Head / Rec. Decoder / Delta-Frame Decoder
+Y_FORK = 31.0
+Y_B1, H_B1 = 22.6, 5.2
 
 # Solid trunk -> center & left branch; dashed orange elbow -> right branch
 cv.ax.plot([CX, CX], [LAT_Y, Y_FORK], color=SLATE, lw=LW_BASE, zorder=2)
@@ -286,7 +286,7 @@ if text_ov:
     print("  text_overlaps:", text_ov)
 if crossings:
     print("  wire_crossings:", crossings)
-assert not overlaps and not text_ov and not crossings
+assert not cv.overlaps() and not cv.text_overlaps() and not cv.wire_crossings()
 
 out_stem = ROOT / "img" / "fig_architecture"
 cv.save(str(out_stem), formats=("png", "svg"))

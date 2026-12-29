@@ -82,9 +82,11 @@ To address these barriers, we introduce \bench{}, pairing a cross-embodiment ret
 MorphRetarget unifies articulated dexterous hands and parallel grippers onto a canonical MANO UV atlas via dual routes---dynamic kinematic fitting and static morphology-aware geometric mapping, respectively. Using this pipeline, we standardize six cross-embodiment manipulation datasets with fixed global scaling and explicit validity masks.
 % [Narrative Chain] 2b. Evaluation design rationale: three-stage suite decoupling
 % latent reconstruction, standardized frozen probing, and downstream policy control.
-On this unified space, we establish a three-stage evaluation suite connecting training-time latent-only spatial reconstruction, standardized frozen benchmark probing across contact proxies, verified physical forces, and temporal dynamics, and downstream embodied policy validation in simulation and real-world manipulation.
+% [Wording] Removed real-world manipulation claim per updated simulation-only closed-loop evaluation.
+On this unified space, we establish a three-stage evaluation suite connecting training-time latent-only spatial reconstruction, standardized frozen benchmark probing across contact proxies, verified physical forces, and temporal dynamics, and downstream closed-loop simulation policy validation.
 % [Narrative Chain] 3. Baseline encoder family (TouchDojo-0) & headline experimental findings.
-We further train \texttt{TouchDojo-0}, a family of 2D spatial-latent tactile encoders, and benchmark it alongside controlled and external baselines.
+% Define both variants before using the family name in the overview.
+We benchmark two spatial tactile encoders, single-frame \texttt{TouchDojo-0} and 16-frame \texttt{TouchDojo-0-Temp}, against controlled and external baselines.
 Experiments demonstrate consistent scaling in spatial reconstruction and strong frozen readout across contact proxies and physical forces, while revealing discrepancies between pre-training loss and frozen probe performance that highlight the need for standardized representation and embodied evaluation.
 \end{abstract}
 

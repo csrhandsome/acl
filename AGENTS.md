@@ -26,6 +26,10 @@
    - **Unified Typography**: All figure scripts must use the unified **`DejaVu Serif`** font stored in `assets/shared/fonts/` (`DejaVuSerif.ttf`, `DejaVuSerif-Bold.ttf`, `DejaVuSerif-Italic.ttf`, loaded via `palettes.setup_unified_font()`), with a strict **3-tier font size hierarchy**: `SZ_HEAD = 7.2` pt (section/column headers), `SZ_BODY = 6.3` pt (card titles & primary labels), and `SZ_SUB = 5.8` pt (subtitles, metrics & keys).
    - **Record User Guidance in Comments**: Whenever modifying a figure-generation Python script, briefly document the user's visual/design instructions as concise inline comments in the script so subsequent edits preserve those decisions.
 
+4. **Editable PPTX (`ppt/`)**:
+   - Keep **only one** latest PPTX file in `ppt/` (`ppt/main_figures_editable.pptx`).
+   - When regenerating via `scripts/export_figures_pptx.py`, overwrite `ppt/main_figures_editable.pptx` directly; do **not** create versioned copies such as `*_v2.pptx`.
+
 ## LaTeX Editing & Commenting Rules
 
 - **Document Reasons for `.tex` Edits**: Whenever modifying any `.tex` file (`main.tex` or `sections/*.tex`), add concise inline LaTeX comments (`% ...`) near the change explaining **why** the adjustment was made, covering:

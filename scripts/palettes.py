@@ -526,6 +526,13 @@ def get_theme(palette: str | Sequence[str] = DEFAULT_PALETTE) -> PaperTheme:
 # Unified Typography (DejaVu Serif in assets/shared/fonts/ + 3-tier size scale)
 # ---------------------------------------------------------------------------
 FONT_FAMILY = "DejaVu Serif"
+# Figures 1 and 2 share light route fills and darker rounded outlines.
+PANEL_BLUE = "#E7F2FD"
+PANEL_GREEN = "#E7F4EC"
+EDGE_BLUE = "#5286B4"
+EDGE_GREEN = "#438C70"
+PANEL_LW = 0.60
+
 SZ_HEAD = 7.2
 SZ_BODY = 6.3
 SZ_SUB = 5.8
