@@ -116,8 +116,9 @@ def _draw_scale_bar(cv, x0, y0, bar_mm, label="25 mm"):
 
 
 def draw():
-    setup_unified_font()
     cv = Canvas(W, H, family="serif", size=SZ_BODY)
+    # Apply Comic Sans MS after Canvas resets the font defaults.
+    setup_unified_font()
 
     x_left = 4.0
     col_w = 35.8

@@ -523,9 +523,9 @@ def get_theme(palette: str | Sequence[str] = DEFAULT_PALETTE) -> PaperTheme:
 
 
 # ---------------------------------------------------------------------------
-# Unified Typography (DejaVu Serif in assets/shared/fonts/ + 3-tier size scale)
+# Unified Typography (Comic Sans MS in assets/shared/fonts/ + 3-tier size scale)
 # ---------------------------------------------------------------------------
-FONT_FAMILY = "DejaVu Serif"
+FONT_FAMILY = "Comic Sans MS"
 # Figures 1 and 2 share light route fills and darker rounded outlines.
 PANEL_BLUE = "#E7F2FD"
 PANEL_GREEN = "#E7F4EC"
@@ -539,7 +539,7 @@ SZ_SUB = 5.8
 
 
 def setup_unified_font(font_dir: str | None = None) -> str:
-    """Register unified DejaVu Serif fonts from assets/shared/fonts/ in Matplotlib."""
+    """Register unified Comic Sans MS fonts from assets/shared/fonts/ in Matplotlib."""
     import glob
     import os
     import matplotlib.pyplot as plt
@@ -548,10 +548,15 @@ def setup_unified_font(font_dir: str | None = None) -> str:
     if font_dir is None:
         repo_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         font_dir = os.path.join(repo_root, "assets", "shared", "fonts")
-    for p in sorted(glob.glob(os.path.join(font_dir, "DejaVuSerif*.ttf"))):
+    for p in sorted(glob.glob(os.path.join(font_dir, "Comic*.TTF"))):
         fm.fontManager.addfont(p)
-    plt.rcParams["font.family"] = "serif"
+    # Use Comic Sans MS across figures, reserving fallback for missing symbols.
+    fm.findfont(FONT_FAMILY, fallback_to_default=False)
     plt.rcParams["font.serif"] = [FONT_FAMILY]
+    plt.rcParams["font.family"] = [FONT_FAMILY, "DejaVu Sans"]
+    plt.rcParams.update({"mathtext.fontset": "custom", "mathtext.rm": FONT_FAMILY,
+                         "mathtext.it": FONT_FAMILY, "mathtext.bf": FONT_FAMILY + ":bold",
+                         "mathtext.cal": FONT_FAMILY, "mathtext.fallback": "stix"})
     return FONT_FAMILY
 
 

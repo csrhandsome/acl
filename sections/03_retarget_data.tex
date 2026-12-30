@@ -26,10 +26,10 @@ Third, \textbf{fixed global scaling}, or training-frozen scaling, is enforced in
 % while clarifying in the opening sentence how Route A and Route B differ in morphology adaptation.
 \subsection{MorphRetarget: Dual-Route Retargeting}
 \label{sec:retarget_pipelines}
-% [Wording] Updated gallery pointer to Figure~\ref{fig:hand_layouts} (moved from Appendix A)
-% while keeping implementation constants in Appendix~\ref{app:retarget}.
-\textbf{MorphRetarget} maps heterogeneous hands and grippers onto the canonical MANO surface via a unified geometric pipeline of canonical alignment, 3D surface projection, and protocol-compliant UV export (Figure~\ref{fig:retarget_pipeline}), diverging only where hardware morphology requires dynamic kinematic fitting (Route~A) versus static morphology-aware surface fitting (Route~B).
-Figure~\ref{fig:hand_layouts} shows the resulting sensor coverage and CAD-to-MANO alignment across eight embodiments; implementation constants appear in Appendix~\ref{app:retarget}.
+% Refer to the overview's left panel now that it includes both fitting routes.
+\textbf{MorphRetarget} projects tactile signals onto a shared MANO surface and exports them to a UV atlas (Figure~\ref{fig:overview}, left).
+Route~A fits articulated hands frame by frame, while Route~B uses a fixed alignment for each parallel gripper.
+Figure~\ref{fig:hand_layouts} shows sensor coverage and CAD-to-MANO alignment across eight embodiments. Appendix~\ref{app:retarget} lists the implementation constants.
 
 % [Formatting] Uses img/fig7_gripper_retarget_generalization.png (duplicate float removed
 % from Appendix A); caption describes all 8 embodiments and points to tab:dataset_stats.

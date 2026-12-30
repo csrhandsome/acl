@@ -1,4 +1,4 @@
-"""Export all 7 main-body paper figures into an editable PPTX (one slide per figure, Fig. 1 v5 only).
+"""Export 7 main-body figures into an editable PPTX (one slide per figure, Fig. 2 v7 only).
 
 Design rationale:
   - Leaves img/*.png, img/*.svg, and all scripts/gen_*.py untouched.
@@ -6,7 +6,7 @@ Design rationale:
     elements: real textboxes (not outlined glyphs), independent PNG pictures,
     native rectangles/rounded rectangles/connectors, and exact OOXML custGeom
     paths (including expanded <use> scatter markers).
-  - For Figure 7 (fig_sim_real_rollout), re-renders the SVG in-memory with
+  - For Figure 7 (fig_sim_rollout), re-renders the SVG in-memory with
     matplotlib rcParams['image.composite_image'] = False so all 20 simulation,
     UV, and real-world tiles remain separate draggable images instead of 1 merged
     composite raster.
@@ -46,21 +46,23 @@ from pptx.util import Emu, Inches, Pt
 ROOT = Path(__file__).resolve().parent.parent
 FONT_DIR = ROOT / "assets" / "shared" / "fonts"
 FONT_FILES = {
-    ("DejaVu Serif", False, False): FONT_DIR / "DejaVuSerif.ttf",
-    ("DejaVu Serif", True, False): FONT_DIR / "DejaVuSerif-Bold.ttf",
-    ("DejaVu Serif", False, True): FONT_DIR / "DejaVuSerif-Italic.ttf",
-    ("DejaVu Serif", True, True): FONT_DIR / "DejaVuSerif-Bold.ttf",
+    ("Comic Sans MS", False, False): FONT_DIR / "Comic.TTF",
+    ("Comic Sans MS", True, False): FONT_DIR / "Comicbd.TTF",
+    ("Comic Sans MS", False, True): FONT_DIR / "Comic.TTF",
+    ("Comic Sans MS", True, True): FONT_DIR / "Comicbd.TTF",
     ("STIXGeneral", False, False): Path("/usr/share/fonts/opentype/stix/STIXGeneral-Regular.otf"),
     ("STIXGeneral", True, False): Path("/usr/share/fonts/opentype/stix/STIXGeneral-Bold.otf"),
     ("STIXGeneral", False, True): Path("/usr/share/fonts/opentype/stix/STIXGeneral-Italic.otf"),
     ("STIXGeneral", True, True): Path("/usr/share/fonts/opentype/stix/STIXGeneral-BoldItalic.otf"),
 }
 
-# Strict paper appearance order (main.tex -> sections/*.tex); keep only current Fig. 1 (v5).
+# Strict paper appearance order (main.tex -> sections/*.tex); use the horizontal MorphRetarget overview for Fig. 2 (v7).
 # Fig. 7 captures uncomposited SVG via gen_fig_sim_rollout.py so all 20 tiles stay editable.
 MAIN_FIGURES: List[Tuple[str, str, str, Optional[str]]] = [
-    ("Figure 1", "TouchDojo Overview", "img/fig1_overview_v5.svg", None),
-    ("Figure 2", "Dual-Route Retargeting Pipeline", "img/fig2_retarget_pipeline_v2.svg", None),
+    # Number the split-turntable teaser first, matching the paper.
+    ("Figure 1", "MorphRetarget", "img/teaser_morphretarget.svg", None),
+    ("Figure 2", "TouchDojo Overview", "img/fig1_overview_v7.svg", None),
+    # The overview includes both routes, so omit the duplicate pipeline slide.
     ("Figure 3", "Gripper Retargeting Generalization", "img/fig7_gripper_retarget_generalization.svg", None),
     ("Figure 4", "Encoder Architectures", "img/fig_architecture.svg", None),
     ("Figure 5", "Qualitative Reconstruction (L0)", "img/fig4_l0_qualitative_v2.svg", None),
@@ -69,7 +71,7 @@ MAIN_FIGURES: List[Tuple[str, str, str, Optional[str]]] = [
 ]
 
 APPENDIX_FIGURES: List[Tuple[str, str, str, Optional[str]]] = [
-    ("Appendix Fig.", "Scale and Probe Diagnostics", "img/fig6_scale_and_probe_diag.svg", None),
+    ("Figure 8", "Scale and Probe Diagnostics", "img/fig6_scale_and_probe_diag.svg", None),
 ]
 
 SLIDE_W_IN = 13.333
@@ -450,7 +452,7 @@ def _clip_cmds_to_rect(cmds: List[PathCmd], rect: Tuple[float, float, float, flo
 
 
 # ---------------------------------------------------------------------------
-# Font Metrics Helper (exact baseline positioning using DejaVu Serif TTF)
+# Font Metrics Helper (exact baseline positioning using Comic Sans MS TTF)
 # ---------------------------------------------------------------------------
 _FONT_CACHE: Dict[Tuple[str, bool, bool], ImageFont.FreeTypeFont] = {}
 METRICS_PX = 200  # High resolution for accurate metric ratios
@@ -459,9 +461,9 @@ METRICS_PX = 200  # High resolution for accurate metric ratios
 def get_font_metrics(family: str, bold: bool, italic: bool) -> ImageFont.FreeTypeFont:
     key = (family, bold, italic)
     if key not in _FONT_CACHE:
-        path = FONT_FILES.get(key) or FONT_FILES.get(("DejaVu Serif", bold, italic)) or FONT_FILES[("DejaVu Serif", False, False)]
+        path = FONT_FILES.get(key) or FONT_FILES.get(("Comic Sans MS", bold, italic)) or FONT_FILES[("Comic Sans MS", False, False)]
         if not path.exists():
-            path = FONT_FILES[("DejaVu Serif", False, False)]
+            path = FONT_FILES[("Comic Sans MS", False, False)]
         _FONT_CACHE[key] = ImageFont.truetype(str(path), METRICS_PX)
     return _FONT_CACHE[key]
 
@@ -475,13 +477,13 @@ def parse_css_font(font_str: str) -> Tuple[bool, bool, float, str]:
     # Skip numeric weights like '700 ' before the size!
     sizes = re.findall(r"([\d.]+)\s*(px|pt)\b", s)
     sz = float(sizes[0][0]) if sizes else (float(m_sz.group(1)) if m_sz else 6.0)
-    # Preserve the actual SVG font family (STIXGeneral vs DejaVu Serif) so widths match original PNG
+    # Preserve the actual SVG font family (STIXGeneral vs Comic Sans MS) so widths match original PNG
     fam_match = re.search(r"'([^']+)'", s)
-    raw_fam = fam_match.group(1).strip() if fam_match else "DejaVu Serif"
+    raw_fam = fam_match.group(1).strip() if fam_match else "Comic Sans MS"
     if "stix" in raw_fam.lower():
         family = "STIXGeneral"
     elif "dejavu" in raw_fam.lower():
-        family = "DejaVu Serif"
+        family = "Comic Sans MS"
     else:
         family = raw_fam
     return bold, italic, sz, family
@@ -731,13 +733,13 @@ def convert_svg_to_slide(slide, svg_text: str, label: str, title: str, svg_path_
     hdr.text_frame.margin_left = hdr.text_frame.margin_right = hdr.text_frame.margin_top = hdr.text_frame.margin_bottom = 0
     hr = hp.add_run()
     hr.text = f"{label}  —  {title}"
-    hr.font.name = "DejaVu Serif"
+    hr.font.name = "Comic Sans MS"
     hr.font.size = Pt(11)
     hr.font.bold = True
     hr.font.color.rgb = RGBColor(0x33, 0x41, 0x55)
     hr2 = hp.add_run()
     hr2.text = f"   ({Path(svg_path_label).name}  ·  editable vector & text)"
-    hr2.font.name = "DejaVu Serif"
+    hr2.font.name = "Comic Sans MS"
     hr2.font.size = Pt(8.5)
     hr2.font.color.rgb = RGBColor(0x64, 0x74, 0x8B)
 
@@ -747,7 +749,7 @@ def convert_svg_to_slide(slide, svg_text: str, label: str, title: str, svg_path_
         f"{label}: {title}\n"
         f"Source SVG: {svg_path_label}\n"
         f"Original size: {vw:.1f} × {vh:.1f} pt | PPTX scale: {scale_pt:.2f}×\n"
-        f"Font: DejaVu Serif (files in assets/shared/fonts/)"
+        f"Font: Comic Sans MS (files in assets/shared/fonts/)"
     )
 
     # Collect <defs> elements and <clipPath> rectangles / rounded pills
@@ -862,7 +864,7 @@ def convert_svg_to_slide(slide, svg_text: str, label: str, title: str, svg_path_
             if not txt:
                 continue
             tst = parse_style(ts, st)
-            bold, italic, sz_svg, family = parse_css_font(tst.get("font", "6px 'DejaVu Serif'"))
+            bold, italic, sz_svg, family = parse_css_font(tst.get("font", "6px 'Comic Sans MS'"))
             xs_raw = [float(v) for v in re.findall(r"[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?", ts.attrib.get("x", ""))]
             y_pos = parse_float(ts.attrib.get("y"), 0.0)
             for idx, ch in enumerate(txt):
@@ -912,7 +914,7 @@ def convert_svg_to_slide(slide, svg_text: str, label: str, title: str, svg_path_
         svg_cx = 0.5 * (svg_x0 + svg_x1)
         svg_span = max(svg_x1 - svg_x0, sz_main)
 
-        fnt_main = get_font_metrics("DejaVu Serif", False, False)
+        fnt_main = get_font_metrics("Comic Sans MS", False, False)
         asc_px, desc_px = fnt_main.getmetrics()
         px_to_svg = sz_main / float(METRICS_PX)
         asc_svg = asc_px * px_to_svg * 1.15
@@ -984,7 +986,7 @@ def convert_svg_to_slide(slide, svg_text: str, label: str, title: str, svg_path_
             return
         tx = parse_float(el.attrib.get("x"), 0.0)
         ty = parse_float(el.attrib.get("y"), 0.0)
-        bold, italic, sz_svg, family = parse_css_font(st.get("font", "6px 'DejaVu Serif'"))
+        bold, italic, sz_svg, family = parse_css_font(st.get("font", "6px 'Comic Sans MS'"))
         sz_pt = sz_svg * scale_pt
         anchor = st.get("text-anchor", "start").lower()
         color_rgb = parse_color(st.get("fill", "#000000")) or (0, 0, 0)
@@ -1157,7 +1159,13 @@ import matplotlib.figure
 orig_savefig = matplotlib.figure.Figure.savefig
 def hook(self, fname, *args, **kwargs):
     if str(fname).endswith(".svg") or kwargs.get("format") == "svg":
-        orig_savefig(self, {tmp_svg!r}, format="svg", bbox_inches=kwargs.get("bbox_inches"), pad_inches=kwargs.get("pad_inches"))
+        # Preserve native tile resolution when capturing uncomposited imshow rasters (e.g., Fig. 7).
+        orig_savefig(
+            self, {tmp_svg!r}, format="svg",
+            dpi=max(600, kwargs.get("dpi") or 0),
+            bbox_inches=kwargs.get("bbox_inches"),
+            pad_inches=kwargs.get("pad_inches"),
+        )
     # Do not overwrite img/
 matplotlib.figure.Figure.savefig = hook
 runpy.run_path({script_abs!r}, run_name="__main__")
@@ -1191,13 +1199,13 @@ def convert_png_to_slide(slide, img_path: Path, label: str, title: str, img_rel:
     hdr.text_frame.margin_left = hdr.text_frame.margin_right = hdr.text_frame.margin_top = hdr.text_frame.margin_bottom = 0
     hr = hp.add_run()
     hr.text = f"{label}  —  {title}"
-    hr.font.name = "DejaVu Serif"
+    hr.font.name = "Comic Sans MS"
     hr.font.size = Pt(11)
     hr.font.bold = True
     hr.font.color.rgb = RGBColor(0x33, 0x41, 0x55)
     hr2 = hp.add_run()
     hr2.text = f"   ({Path(img_rel).name}  ·  embedded PNG)"
-    hr2.font.name = "DejaVu Serif"
+    hr2.font.name = "Comic Sans MS"
     hr2.font.size = Pt(8.5)
     hr2.font.color.rgb = RGBColor(0x64, 0x74, 0x8B)
 

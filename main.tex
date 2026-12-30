@@ -63,15 +63,11 @@
 \begin{abstract}
 % [Narrative Chain] 1. Motivation: general-purpose tactile representations are essential,
 % yet fair evaluation is blocked by cross-hardware fragmentation and confounded protocols.
-% [Wording] Replaced AI-heavy "tactile corpora are fragmented" with plain phrasing
-% covering sensor design, measurement modality, and robot embodiment.
-General-purpose tactile representations are essential for contact-rich manipulation, yet fair evaluation remains blocked by two barriers: existing tactile datasets vary in sensor design, measurement modality, and robot embodiment, and encoders are routinely judged by incomparable pre-training losses, native decoders, or task-specific fine-tuning that obscure frozen representation quality.
+% [Wording] Applied the user-provided commented draft verbatim for the first two abstract sentences.
+General-purpose tactile representations are essential for contact-rich manipulation, yet fair evaluation remains blocked by two barriers: existing tactile datasets differ in sensor design and robot embodiment, and encoders are routinely compared on incommensurable criteria that reflect fit to a particular pre-training objective rather than the downstream utility of the frozen representations.
 % [Narrative Chain] 2a. Unification for fair evaluation: dual-route retargeting onto
 % canonical MANO UV atlas under a fixed-scale, validity-aware standardization protocol.
-% [Wording] Reframed the thesis sentence to mirror the two barriers in order
-% (1. retargeting method + standardized dataset, 2. unified frozen-representation benchmark)
-% and dropped the redundant mention of the encoder family (introduced two sentences later).
-To address these barriers, we introduce \bench{}, pairing a cross-embodiment retargeting method and standardized dataset with a unified benchmark for evaluating frozen tactile representations.
+To address these problems, we introduce TouchDojo, pairing a cross-embodiment retargeting method named MorphRetarget and standardized dataset with a unified benchmark for evaluating frozen tactile representations.
 % [Wording] Split into two sentences to highlight the dual-route retargeting method
 % (dynamic kinematic fitting vs. static geometric mapping, using "respectively" to avoid
 % repeating nouns), keep "unifies" for thematic tie-in, and spell out fixed global scaling

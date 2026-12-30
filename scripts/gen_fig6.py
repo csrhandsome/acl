@@ -63,6 +63,9 @@ def draw():
         summary = json.load(f)
 
     cv = Canvas(W, H, family="serif", size=SZ_BODY)
+    # Match the main figures in Comic Sans MS.
+    from palettes import setup_unified_font
+    setup_unified_font()
 
     # -----------------------------------------------------------------------
     # Panel (a): Ground Truth (spanning full height) + 5-scale Pred/Error grid

@@ -226,14 +226,16 @@ def draw_route_a_col1_prep(cv, cx, cy):
     _draw_mini_skeleton(cv, cx + 6.0, cy - 0.4, scale=0.96, color=C_SLATE)
 
 
-def draw_route_a_col2_align(cv, cx, cy):
+def draw_route_a_col2_align(cv, cx, cy, *, show_parameters=True):
     """Col 2: Inverse bone-vector fit + 11-pt Umeyama: Misaligned skeletons -> 3D Sharpa+MANO."""
     # Left: Misaligned robot (slate) + tilted MANO (dashed blue)
     _draw_mini_skeleton(cv, cx - 8.1, cy - 0.5, scale=0.80, color=C_SLATE)
     _draw_mini_skeleton(cv, cx - 7.0, cy - 0.3, scale=0.72, color=C_HERO, dashed=True, rot=-0.26)
     # Middle arrow: optimization + similarity transform
     cv.arrow([(cx - 3.7, cy - 0.2), (cx - 0.9, cy - 0.2)], color=C_INK, lw=0.6, head=0.75)
-    cv.text(cx - 2.1, cy + 3.5, "z, s, R, t", size=SZ_SUB, color=C_HERO)
+    # The compact v7 card puts the parameters in a separate row above both hands.
+    if show_parameters:
+        cv.text(cx - 2.1, cy + 3.5, "z, s, R, t", size=SZ_SUB, color=C_HERO)
     # Right: Real 3D Sharpa Wave CAD + aligned MANO + fingertip heatmap render
     sharpa_raw = np.asarray(Image.open("assets/fig7/dex_01_sharpa.png"))[295:1465, 220:1280]
     sharpa_rgba = _white_bg_to_alpha_tight(sharpa_raw)
@@ -669,11 +671,12 @@ def draw_route_b_col4_export(cv, cx, cy):
 
 
 def draw():
-    setup_unified_font()
     uv_path = "assets/fig1/_mano_uv_atlas.png"
     mask_path = "assets/fig1/_mano_mask_sample.png"
 
     cv = Canvas(W, H, family="serif", size=SZ_BODY)
+    # Apply Comic Sans MS after Canvas resets the font defaults.
+    setup_unified_font()
 
     stage_xs = [4.0, 30.8, 57.6, 84.4]
     stage_w = 24.4

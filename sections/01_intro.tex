@@ -1,3 +1,12 @@
+% Number the single-column teaser first and keep it on the opening page.
+\begin{figure}[!t]
+    \centering
+    \includegraphics[width=\columnwidth]{img/teaser_morphretarget.png}
+    % Explain the right-to-left device pairs and their shared target.
+    \caption{\textbf{MorphRetarget} aligns each device (right) with MANO (left).}
+    \label{fig:teaser}
+\end{figure}
+
 \section{Introduction}
 \label{sec:intro}
 
@@ -22,11 +31,8 @@ Even where frozen probes are adopted \citep{chen2026uniforce,jiang2026taffoundat
 
 \begin{figure*}[t]
     \centering
-    % [Structural & Formatting] Switched Fig. 1 from v4 (180x56 mm, scaled down to
-    % 160x49.8 mm with shrunk 5.15 pt sub-labels) to v5 (exact 160x74 mm, 1:1 at \textwidth,
-    % ~1.49x taller) so the main overview figure has commanding visual presence and crisp
-    % typography; colored middle panel blue and right column soft light green per user feedback.
-    \includegraphics[width=\textwidth]{img/fig1_overview_v5.png}
+    % Use v7 to restore horizontal steps and fitting details while keeping the full-width layout.
+    \includegraphics[width=\textwidth]{img/fig1_overview_v7.png}
     % Follow the three panels from retargeting through the dataset to frozen evaluation.
     % The overview covers both variants.
     \caption{Overview of \bench{}. \textbf{MorphRetarget} maps tactile signals from hands and grippers to a shared MANO UV atlas. The \textbf{unified dataset} brings together 108.2M frames from six sources. The \textbf{benchmark} probes the frozen encoders in the \texttt{TouchDojo-0} family on spatial, physical, and predictive tasks.}
@@ -41,7 +47,8 @@ To bridge both gaps, we introduce \bench{} (Figure~\ref{fig:overview}), a unifie
     % morphology-aware retargeting framing in Morphometric Imitation) to present
     % it as a distinct proposed method, while retaining "dual-route" in the
     % description to stay consistent with Sec. 3.2 and Figs. 1--2.
-    \item \textbf{MorphRetarget:} A dual-route morphology-aware retargeting pipeline mapping articulated hands and parallel grippers onto a canonical MANO UV atlas with fixed scaling and explicit validity masks.
+    % Cite the opening figure and keep the contribution concise to preserve pagination.
+    \item \textbf{MorphRetarget} (Figure~\ref{fig:teaser}): Two routes map hands and grippers to a shared MANO UV atlas with fixed scaling and validity masks.
     % [Wording] Replaced "corpora" with "datasets" for consistency with Abstract.
     % [Wording] Replaced "Corpus" with "Dataset" for consistency across the paper.
     \item \textbf{Unified Multi-Source Dataset:} Six dexterous-hand and parallel-gripper manipulation datasets standardized into a bimanual $128\times 256$ MANO UV format.
