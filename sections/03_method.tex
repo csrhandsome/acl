@@ -17,9 +17,10 @@ Let $d_t(p)$ denote the reading at sensor pixel $p$ in frame $t$.
 To preserve spatial contact topology in a shared anatomical frame, we register $p$ to a triangle of the canonical MANO mesh \citep{romero2017embodied}, whose material coordinates persist across changes in shape and pose.
 Barycentric interpolation assigns each sample an atlas address $u(p)$ on a $128\times 128$ MANO UV tile per hand; valid readings are averaged within each texel, and bimanual recordings are horizontally concatenated into standardized $128\times 256$ streams.
 
-To prevent silent evaluation artifacts when pooling heterogeneous hardware, every unified stream adheres to a three-part \textbf{standardization protocol}.
+% Distinguish the protocol from the incomplete mask coverage in the initial export.
+The standardization protocol specifies how to interpret readings, distinguish missing observations from zero contact, and scale signals across frames.
 First, \textbf{contact proxies are separated from physical forces}: uncalibrated UV intensities represent sensor-specific deformation or depth proxies, whereas physical units (N or N$\cdot$m) are reported only for externally verified wrench labels.
-Second, \textbf{observed-zero contact is decoupled from uninstrumented regions}: each stream pairs contact values with a separate binary observation mask $m_t$, distinct from the MANO foreground mask, so that unobserved surfaces are excluded from statistics rather than conflated with zero contact.
+Second, \textbf{observed-zero contact is decoupled from uninstrumented regions}: the protocol pairs contact values with a separate binary observation mask $m_t$, distinct from the MANO foreground mask, so that unobserved surfaces are excluded from statistics rather than conflated with zero contact.
 Third, \textbf{fixed global scaling}, or training-frozen scaling, is enforced in place of per-frame auto-normalization, ensuring that temporal load variations remain comparable across episodes.
 
 % [Wording] Unified subsection title with MorphRetarget naming from Abstract and Sec. 1,
@@ -64,8 +65,10 @@ We initialize from the preceding frame, align 11 anchor landmarks by a similarit
 % detailed residual groups, trust-region bounds, and ARAP solver settings already appear
 % in Appendix~\ref{app:retarget}.
 \paragraph{Parallel grippers (Route~B).}
-For two-finger parallel grippers, dynamic fitting degenerates into a \emph{static canonical container}: each opposing jaw $k$ fixes a CAD sensor plane and pixel domain $\Omega_k$ at the given opening, and we adapt the MANO thumb and index offline in three stages before attaching tactile measurements (full residual definitions and solver settings appear in Appendix~\ref{app:retarget}).
-First, \emph{morphology fitting} applies per-digit tri-axial scaling $A_k=F_k\operatorname{diag}(s_k)F_k^\top$ (along longitudinal, transverse, and normal axes around the MCP joint), global scale, MANO shape, and rigid pose parameters $\Phi$, solved via bounded trust-region least squares under CAD cross-section, orientation, envelope, and pad-coverage residuals.
+% Separate the fixed geometry from the solver reference.
+For two-finger parallel grippers, we use a \emph{static canonical container}. At a given opening, each opposing jaw $k$ defines a fixed CAD sensor plane and pixel domain $\Omega_k$. We adapt the MANO thumb and index finger offline in three stages before attaching tactile measurements. Appendix~\ref{app:retarget} gives the residual definitions and solver settings.
+% Define the three axes before describing the joint fit.
+First, \emph{morphology fitting} scales each digit along the longitudinal, transverse, and normal axes at the MCP joint using $A_k=F_k\operatorname{diag}(s_k)F_k^\top$. We jointly fit these scales, global scale, MANO shape, and rigid pose parameters $\Phi$ by bounded trust-region least squares with CAD cross-section, orientation, envelope, and pad-coverage residuals.
 Second, \emph{local surface correction} freezes $\Phi^\star$, projects palmar triangles over $\Omega_k$ onto the sensor plane, and refines neighboring transition vertices $y_i$ via as-rigid-as-possible (ARAP) smoothing with projected and surrounding skin pinned, clipping the transition to the CAD envelope independently of measured depth.
 Third, \emph{dense material correspondence} casts each valid pixel along the sensor normal onto the corrected mesh, selects the outermost palmar face $f(p)$, and stores barycentric weights $b_j(p)$ defining both the surface point and atlas address,
 \begin{equation}
@@ -79,7 +82,8 @@ This map is fixed across frames at that jaw opening, preserving each native read
 \paragraph{Fallback and UV Export.}
 % [Wording] Replaced "corpora" with "datasets" for consistency across the paper.
 For uncalibrated gripper datasets lacking pixel-to-mesh geometry, a \texttt{StandardPad} fallback places rectangular arrays onto canonical thumb and index footprints under training-frozen baselines and scales.
-Both routes then aggregate per-texel readings and quantize them under fixed global ranges with binary validity masks, yielding standardized $128\times 256$ bimanual UV streams.
+% Describe mask storage separately because the hand exports omit explicit masks.
+Both routes aggregate readings within each texel and quantize them over fixed ranges to produce $128\times 256$ bimanual UV streams.
 
 % [Wording] Replaced "Corpus" with "Dataset" for consistency across the paper.
 \subsection{Unified Six-Source Dataset and Verification}
@@ -105,7 +109,8 @@ Both routes then aggregate per-texel readings and quantize them under fixed glob
         \bottomrule
     \end{tabular}
     % [Wording] Replaced "corpora" with "datasets" for consistency across the paper.
-    \caption{Scope of the six tactile datasets unified into $128\times 256$ MANO UV streams (1,001.7~h total; initial export). \emph{Dex./Grip.}: dexterous hand / parallel gripper; \emph{Int./Dep.}: intensity / depth proxy; \emph{F/P}: fingers / pads. FTP-1 contributes its Sharpa subset.}
+    % Tie the reported duration directly to the initial export.
+    \caption{The initial export contains 1,001.7~h of tactile data from six datasets mapped to $128\times 256$ MANO UV streams. \emph{Dex./Grip.}: dexterous hand / parallel gripper; \emph{Int./Dep.}: intensity / depth proxy; \emph{F/P}: fingers / pads. FTP-1 contributes its Sharpa subset.}
     \label{tab:dataset_stats}
 \end{table}
 
@@ -115,4 +120,6 @@ Both routes then aggregate per-texel readings and quantize them under fixed glob
 Table~\ref{tab:dataset_stats} reports available episodes and frames across the six manipulation datasets in the initial export, including \texttt{FTP-1} \citep{yuan2026ftp1} and \texttt{TacVerse/opendata} \citep{xense2026tacverse}.
 Hand streams encode deformation intensity and gripper streams encode depth, each on a fixed source-specific scale.
 In this initial export, the TacVerse stream reused left-side calibration on the right jaw, the five hand exports lack explicit validity masks, and historical training logs omit the number of distinct sampled episodes.
-All streams pass automated checks for schema compliance, frame synchronization, and validity-mask integrity; the broader audited archive, filtering criteria, and diagnostic status appear in Appendix~\ref{app:audit}.
+% Limit the mask verification claim to the declarations audited in the appendix.
+All streams passed schema and frame synchronization checks. The validity-mask checks covered the available TacVerse masks.
+Appendix~\ref{app:audit} details the audit and known limitations.

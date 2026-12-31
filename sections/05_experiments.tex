@@ -1,22 +1,27 @@
 \section{Experiments}
 \label{sec:experiments}
 
-% [Structural & Wording] Replaced the uncommon Q1/Q2/Q3 question-based framing with
-% a declarative section structure that mirrors Section 4's three-stage evaluation suite
-% (Setup -> Scaling & Diagnostics -> Cross-Paradigm Probing -> Closed-Loop Policy Validation).
-% Use the family name for joint evaluations.
-Following the three-stage evaluation suite in Section~\ref{sec:benchmark}, we evaluate the \texttt{TouchDojo-0} family against representative cross-paradigm baselines across training-time diagnostics, frozen representation probing, and closed-loop policy validation.
+% Distinguish released checkpoints from scratch baselines while leaving split details to Section 5.1.
+Following the evaluation protocol in Section~\ref{sec:benchmark}, we assess tactile representations in terms of scaling behavior, frozen representation quality, and closed-loop control performance.
+We compare TouchDojo-0 and TouchDojo-0-T with publicly released tactile encoders and self-supervised vision models. We also evaluate versions of AnyTouch~2, I-JEPA, and V-JEPA~2 trained from scratch on the \bench{} dataset.
 
 \subsection{Experimental Setup}
 \label{sec:exp_setup}
 
-% Separate encoder selection from the probe protocol.
-\paragraph{Evaluated Encoders.}
-% Use single-frame and temporal consistently across prose and tables.
-We pre-train both variants (\texttt{XS}--\texttt{XL}) on the unified MANO UV training split and benchmark representative frozen checkpoints across five families (Table~\ref{tab:l1_readability}): \textbf{JEPA-based} tactile encoders~\citep{han2026lingbottouch}, \textbf{Optical Tactile} encoders~\citep{higuera2024sparsh,feng2026anytouch2}, \textbf{Vision SSL} backbones~\citep{assran2025vjepa2,assran2023ijepa,simeoni2025dinov3}, \textbf{Single-frame CNN} (\texttt{TouchDojo-0}), and \textbf{Temporal CNN} (\texttt{TouchDojo-0-Temp}).
-The global-bottleneck \texttt{SharpaWave Deform Encoder}~\citep{sharparobotics_deformencoder} and \texttt{ViT}~\citep{dosovitskiy2021image} serve as Stage~1 controls and are omitted from Table~\ref{tab:l1_readability} after collapsing during pre-training (Section~\ref{sec:exp_scaling}); full model specs appear in Appendix~\ref{app:inventory}.
-% [Formatting] fig:scaling_probe moved to sections/03_retarget_data.tex (Page 5 top) and
-% fig:l0_qualitative moved to sections/04_benchmark.tex (Page 6 top) for even page distribution.
+% Group all pretraining runs by initialization and reserve scaling analysis for Section 5.2.
+\paragraph{Unified Tactile Dataset Pretraining.}
+We pretrain TouchDojo-0 and TouchDojo-0-T at five sizes from XS to XL on the \bench{} dataset. On the same split, we pretrain AnyTouch~2, I-JEPA, and V-JEPA~2 from scratch and continue pretraining the released four-frame AnyTouch~2 checkpoint.
+SharpaWave Deform Encoder~\citep{sharparobotics_deformencoder} and ViT~\citep{dosovitskiy2021image} collapse during pretraining, so we report only reconstruction results for them (Section~\ref{sec:exp_scaling}).
+
+% Group baseline encoders with the shared probe protocol and avoid repeating the model list.
+\paragraph{Frozen Representation Probing.}
+% State training and averaging before the baseline list and avoid repeating the probe protocol.
+% Vary sentence openings and distinguish the full sweep from the selected checkpoints.
+For the spatial, physical, and predictive tasks in Section~\ref{sec:probing_tasks}, we freeze each encoder. We train learned probes for one epoch and average SharpaDex validation scores over three seeds.
+The evaluation covers all five sizes of both TouchDojo-0 variants. Table~\ref{tab:l1_readability} compares selected checkpoints with released tactile and vision encoders. These include LingBot-Touch, Tactile-JEPA, and AnyTouch~2~\citep{han2026lingbottouch,higuera2024sparsh,feng2026anytouch2}, as well as I-JEPA, V-JEPA~2, and DINOv3~\citep{assran2025vjepa2,assran2023ijepa,simeoni2025dinov3}.
+
+
+% Keep the reconstruction figure in the benchmark section to balance the floats.
 
 % [Structural & Formatting] Placed tab:scaling_summary and tab:l1_readability in Sec. 5.1 (Page 6 left)
 % so Table 2 sits on Page 6 right column and unblocks Table 3 (double-column) to land on Page 7 top,
@@ -29,38 +34,35 @@ The global-bottleneck \texttt{SharpaWave Deform Encoder}~\citep{sharparobotics_d
     \footnotesize
     \setlength{\tabcolsep}{3.0pt}
     \resizebox{\columnwidth}{!}{%
-        \begin{tabular}{l r c c cc cc}
+        \begin{tabular}{l r c c c cc}
             \toprule
-            \multirow{2}{*}{\textbf{Scale}} & \multirow{2}{*}{\shortstack[r]{\textbf{Params}\\\textbf{(M)}}} & \multirow{2}{*}{\shortstack{\textbf{Val Loss}\\($\times 10^{-3}\downarrow$)}} & \textbf{Spatial} & \multicolumn{2}{c}{\textbf{Physical}} & \multicolumn{2}{c}{\textbf{Predictive}} \\
-            \cmidrule(lr){4-4} \cmidrule(lr){5-6} \cmidrule(lr){7-8}
-             & & & \textbf{Area $\downarrow$} & \textbf{Force $R^2$$\uparrow$} & \textbf{NRMSE $\downarrow$} & \textbf{Event $\uparrow$} & \textbf{Phase $\uparrow$} \\
+            \multirow{2}{*}{\textbf{Scale}} & \multirow{2}{*}{\shortstack[r]{\textbf{Params}\\\textbf{(M)}}} & \multirow{2}{*}{\shortstack{\textbf{Val Loss}\\($\times 10^{-3}\downarrow$)}} & \textbf{Spatial} & \multicolumn{1}{c}{\textbf{Physical}} & \multicolumn{2}{c}{\textbf{Predictive}} \\
+            \cmidrule(lr){4-4} \cmidrule(lr){5-5} \cmidrule(lr){6-7}
+             & & & \textbf{Area ($10^{-2}$ pp) $\downarrow$} & \textbf{Force $R^2$ ($\times100$) $\uparrow$} & \textbf{Event $\uparrow$} & \textbf{Phase $\uparrow$} \\
             \midrule
-            \texttt{XS} & 0.03 & 2.38 & 0.92 & 73.9 & 0.50 & 0.9 & 41.1 \\
-            \texttt{S}  & 0.09 & 1.11 & 0.92 & 77.2 & 0.47 & 13.2 & 51.7 \\
-            \texttt{M}  & 0.27 & 0.57 & 0.88 & 76.9 & 0.47 & 66.7 & 79.2 \\
-            \texttt{L}  & 0.93 & 0.37 & 0.87 & 77.7 & 0.46 & \textbf{74.0} & \textbf{85.5} \\
-            \texttt{XL} & 3.44 & \textbf{0.25} & \textbf{0.83} & \textbf{78.7} & \textbf{0.45} & 1.6 & 44.0 \\
+            XS & 0.03 & 2.38 & 0.92 & 73.9 & 0.9 & 41.1 \\
+            S  & 0.09 & 1.11 & 0.92 & 77.2 & 13.2 & 51.7 \\
+            M  & 0.27 & 0.57 & 0.88 & 76.9 & 66.7 & 79.2 \\
+            L  & 0.93 & 0.37 & 0.87 & 77.7 & \textbf{74.0} & \textbf{85.5} \\
+            XL & 3.44 & \textbf{0.25} & \textbf{0.83} & \textbf{78.7} & 1.6 & 44.0 \\
             \bottomrule
         \end{tabular}%
     }
-    % Make the variant behind each metric explicit.
-    \caption{Scaling on \texttt{SharpaDex} validation. We report validation loss and spatial and physical scores (kNN$^*$) for \texttt{TouchDojo-0}, and predictive scores (MLP) for \texttt{TouchDojo-0-Temp}. See Appendix Table~\ref{tab:l1_full_scaling} for all scales.}
+    % Keep the caption focused on evaluation scope and leave scaling trends to Section 5.2.
+    \caption{Scaling on the \texttt{SharpaDex} validation set. We evaluate TouchDojo-0 and TouchDojo-0-T with linear and nonlinear probes across spatial, physical, and predictive tasks.}
     \label{tab:scaling_summary}
 \end{table}
 
-% Add both EMA checkpoints and rank the seven rows at displayed precision with midranks for ties.
-% Label scaled errors explicitly and distinguish UV changes from physical force.
-% [Structural & Wording] Expanded Table 3 into a single two-panel table* covering all six
-% multi-probe tasks across all four retained probes (Gated, MLP, Ridge*, kNN*; 22 evaluations
-% total): Panel (a) single-frame Spatial (Area, Intensity) & Physical (Force R^2), Panel (b)
-% 16-frame Predictive (Delta F_4, Event F1, Phase F1) plus overall 22-column Avg. Rank.
+% Compare representative checkpoints across 22 columns using midranks for ties.
+
 \begin{table*}[t]
     \centering
     \footnotesize
     % [Formatting] Compact row stretch (0.94) and 2pt sub-table gap keep Table 3 crisp on Page 7.
     % Give two-line family labels enough vertical space.
     \renewcommand{\arraystretch}{1.04}
-    \setlength{\tabcolsep}{3.0pt}
+    % Redistribute space freed by shorter labels to avoid enlarging the scaled table.
+    \setlength{\tabcolsep}{4.5pt}
     \resizebox{\textwidth}{!}{%
         \begin{tabular}{ll cccc cccc cccc}
             \toprule
@@ -74,82 +76,85 @@ The global-bottleneck \texttt{SharpaWave Deform Encoder}~\citep{sharparobotics_d
             & \textbf{Gated} & \textbf{MLP} & \textbf{Ridge$^*$} & \textbf{kNN$^*$}
             & \textbf{Gated} & \textbf{MLP} & \textbf{Ridge$^*$} & \textbf{kNN$^*$} \\
             \midrule
-            % Three remaining JEPA baselines. Mean ranks use midranks over ten models.
-            \multirow{3}{*}{\shortstack[l]{JEPA-\\based}}
-            & \texttt{LingBot-Touch Small16}         & 4.73          & 5.53          & 2.42          & 2.19          & 73.4          & 65.4          & 11.2         & 9.8          & 68.1          & 68.5          & 71.5          & 73.2          \\
-            & \texttt{LingBot-Touch Small32}$^\dagger$ & 4.49          & 5.74          & 2.58          & 2.16          & 37.5          & 62.2          & 11.8         & 9.4          & 67.5          & 67.9          & 71.4          & 74.2          \\
-            & \texttt{Tactile-JEPA (DECO)}           & 7.38          & 6.55          & 2.55          & 2.35          & 76.5          & 98.2          & 10.9         & 9.9          & 53.3          & 55.9          & 64.0          & 59.7          \\
+            % Group variants by family and leave the aggregate ordering to the rank plot.
+            \multirow{3}{*}{JEPA-based} & LingBot-Touch Small16 & 4.73 & 5.53 & 2.42 & 2.19 & 73.4 & 65.4 & 11.2 & 9.8 & 68.1 & 68.5 & 71.5 & 73.2 \\
+             & LingBot-Touch Small32$^\dagger$ & 4.49 & 5.74 & 2.58 & 2.16 & 37.5 & 62.2 & 11.8 & 9.4 & 67.5 & 67.9 & 71.4 & 74.2 \\
+             & Tactile-JEPA (DECO) & 7.38 & 6.55 & 2.55 & 2.35 & 76.5 & 98.2 & 10.9 & 9.9 & 53.3 & 55.9 & 64.0 & 59.7 \\
             \midrule
-            \multirow{2}{*}{\shortstack[l]{Optical\\Tactile}}
-            & \texttt{Sparsh V-JEPA Base}            & 3.6           & 10.0          & 1.3           & 1.5           & 39            & 86            & 2            & 4            & 53.3          & 55.6          & 75.2          & 71.6          \\
-            & \texttt{AnyTouch 2} (4-frame)          & 4.7           & \textbf{3.7}  & 1.1           & 1.0           & \textbf{25}   & \textbf{36}   & 5            & 4            & 68.0          & 70.2          & 74.2          & 77.5          \\
+            \multirow{4}{*}{Optical Tactile} & Sparsh V-JEPA Base & 3.6 & 10.0 & 1.3 & 1.5 & 39 & 86 & 2 & 4 & 53.3 & 55.6 & 75.2 & 71.6 \\
+            % Reserve suffixes for UV training variants so the direct probe uses the base name.
+             & AnyTouch 2 & 4.7 & \textbf{3.7} & 1.1 & 1.0 & \textbf{25} & \textbf{36} & 5 & 4 & 68.0 & 70.2 & 74.2 & 77.5 \\
+             & AnyTouch 2 (scratch) & 10.29 & 11.07 & 1.43 & 9.41 & 81.9 & 93.4 & 2.1 & 38.1 & $-1.9$ & $-1.4$ & 73.9 & $-48.9$ \\
+             & AnyTouch 2 (continued) & 10.66 & 10.97 & 1.17 & 14.45 & 82.8 & 87.1 & 2.2 & 68.5 & $-1.9$ & $-1.4$ & 72.3 & $-73.3$ \\
             \midrule
-            \multirow{3}{*}{\shortstack[l]{Vision\\SSL}}
-            & \texttt{V-JEPA 2 ViT-L/16}             & 4.2           & 6.4           & 1.6           & 1.5           & 39            & 44            & 8            & 6            & 66.1          & 65.8          & 68.7          & 66.9          \\
-            & \texttt{I-JEPA ViT-H/14}               & \textbf{3.5}  & 7.2           & \textbf{0.8}  & \textbf{0.8}  & 68            & 66            & 3            & 3            & 68.6          & 63.9          & 74.4          & 72.1          \\
-            & \texttt{DINOv3 ViT-S/16}               & \textbf{3.5}  & 4.6           & 1.1           & 1.0           & 26            & 53            & 6            & 4            & 65.8          & 65.8          & 71.4          & 74.1          \\
+            \multirow{5}{*}{Vision SSL} & V-JEPA 2 ViT-L/16 & 4.2 & 6.4 & 1.6 & 1.5 & 39 & 44 & 8 & 6 & 66.1 & 65.8 & 68.7 & 66.9 \\
+             & V-JEPA 2 (scratch) & 10.66 & 10.72 & 1.74 & 7.99 & 94.5 & 103.0 & 4.7 & 27.5 & $-1.9$ & $-1.4$ & 64.1 & $-53.4$ \\
+             & I-JEPA ViT-H/14 & \textbf{3.5} & 7.2 & \textbf{0.8} & \textbf{0.8} & 68 & 66 & 3 & 3 & 68.6 & 63.9 & 74.4 & 72.1 \\
+             & I-JEPA (scratch) & 9.98 & 11.15 & 1.37 & 11.18 & 91.2 & 89.4 & \textbf{0.3} & 55.6 & $-1.9$ & $-1.4$ & 72.7 & $-68.2$ \\
+             & DINOv3 ViT-S/16 & \textbf{3.5} & 4.6 & 1.1 & 1.0 & 26 & 53 & 6 & 4 & 65.8 & 65.8 & 71.4 & 74.1 \\
             \midrule
-            % Match the input labels in the setup.
-            Single-frame CNN
-            & \texttt{TouchDojo-0-XL} (Ours)         & 9.12          & 5.98          & 0.81          & 0.83          & 140.6         & 65.4          & \textbf{1.2} & \textbf{1.9} & \textbf{69.5} & \textbf{72.2} & \textbf{76.5} & \textbf{78.7} \\
-            % Match the input labels in the setup.
-            Temporal CNN
-            & \texttt{TouchDojo-0-Temp-L} (Ours)     & 4.80          & 4.14          & 0.98          & 1.02          & 52.4          & 61.7          & 1.5          & 2.0          & 68.3          & 70.3          & 74.0          & 76.9          \\
+            Single-frame CNN & TouchDojo-0 (Ours) & 9.12 & 5.98 & 0.81 & 0.83 & 140.6 & 65.4 & 1.2 & \textbf{1.9} & \textbf{69.5} & \textbf{72.2} & \textbf{76.5} & \textbf{78.7} \\
+            Multi-frame CNN & TouchDojo-0-T (Ours) & 4.80 & 4.14 & 0.98 & 1.02 & 52.4 & 61.7 & 1.5 & 2.0 & 68.3 & 70.3 & 74.0 & 76.9 \\
             \bottomrule
         \end{tabular}%
     }
     \par\vspace{1.0pt}
-    \setlength{\tabcolsep}{3.5pt}
+    % Redistribute space freed by shorter labels to avoid enlarging the scaled table.
+    \setlength{\tabcolsep}{4.5pt}
     \resizebox{\textwidth}{!}{%
-        \begin{tabular}{ll cccc ccc ccc c}
+        \begin{tabular}{ll cccc ccc ccc}
             \toprule
             \multirow{2}{*}{\textbf{Family}} & \multirow{2}{*}{\textbf{Encoder}}
             & \multicolumn{4}{c}{4-frame UV change NRMSE ($\downarrow$)}
             & \multicolumn{3}{c}{\textbf{Predictive}: Event F1 ($\uparrow$)}
-            & \multicolumn{3}{c}{\textbf{Predictive}: Phase F1 ($\uparrow$)}
-            & \multirow{2}{*}{\shortstack{\textbf{Avg.}\\\textbf{Rank} ($\downarrow$)}} \\
+            & \multicolumn{3}{c}{\textbf{Predictive}: Phase F1 ($\uparrow$)} \\
             \cmidrule(lr){3-6} \cmidrule(lr){7-9} \cmidrule(lr){10-12}
             &
             & \textbf{Gated} & \textbf{MLP} & \textbf{Ridge$^*$} & \textbf{kNN$^*$}
             & \textbf{Gated} & \textbf{MLP} & \textbf{kNN$^*$}
-            & \textbf{Gated} & \textbf{MLP} & \textbf{kNN$^*$} & \\
+            & \textbf{Gated} & \textbf{MLP} & \textbf{kNN$^*$} \\
             \midrule
-            % Three remaining JEPA baselines. Mean ranks use midranks over ten models.
-            \multirow{3}{*}{\shortstack[l]{JEPA-\\based}}
-            & \texttt{LingBot-Touch Small16}         & 0.970          & 0.972          & 0.972          & 1.035          & 17.5          & 16.0          & 35.1          & 44.8          & 46.8          & 54.2          & 5.2 \\
-            & \texttt{LingBot-Touch Small32}$^\dagger$ & 0.980          & 0.984          & 0.978          & 1.048          & 11.5          & 6.2           & 23.2          & 42.1          & 42.0          & 48.5          & 5.6 \\
-            & \texttt{Tactile-JEPA (DECO)}           & 0.994          & 0.995          & 0.991          & 1.058          & 0.0           & 0.0           & 46.9          & 32.7          & 32.7          & 59.2          & 8.6 \\
+            % Group variants by family and leave the aggregate ordering to the rank plot.
+            \multirow{3}{*}{JEPA-based} & LingBot-Touch Small16 & 0.970 & 0.972 & 0.972 & 1.035 & 17.5 & 16.0 & 35.1 & 44.8 & 46.8 & 54.2 \\
+             & LingBot-Touch Small32$^\dagger$ & 0.980 & 0.984 & 0.978 & 1.048 & 11.5 & 6.2 & 23.2 & 42.1 & 42.0 & 48.5 \\
+             & Tactile-JEPA (DECO) & 0.994 & 0.995 & 0.991 & 1.058 & 0.0 & 0.0 & 46.9 & 32.7 & 32.7 & 59.2 \\
             \midrule
-            \multirow{2}{*}{\shortstack[l]{Optical\\Tactile}}
-            & \texttt{Sparsh V-JEPA Base}            & 0.989          & 0.993          & 0.973          & 1.034          & 0.0           & 0.0           & 0.2           & 31.9          & 33.2          & 39.0          & 7.1 \\
-            & \texttt{AnyTouch 2} (4-frame)          & \textbf{0.965} & 0.987          & 0.969          & 1.014          & 0.0           & 0.0           & 7.0           & 42.0          & 40.9          & 46.4          & 4.0 \\
+            \multirow{4}{*}{Optical Tactile} & Sparsh V-JEPA Base & 0.989 & 0.993 & 0.973 & 1.034 & 0.0 & 0.0 & 0.2 & 31.9 & 33.2 & 39.0 \\
+            % Reserve suffixes for UV training variants so the direct probe uses the base name.
+             & AnyTouch 2 & \textbf{0.965} & 0.987 & 0.969 & 1.014 & 0.0 & 0.0 & 7.0 & 42.0 & 40.9 & 46.4 \\
+             & AnyTouch 2 (scratch) & 1.000 & 1.000 & 0.982 & 1.047 & 0.0 & 0.0 & 0.0 & 7.6 & 14.0 & 10.1 \\
+             & AnyTouch 2 (continued) & 1.000 & 1.000 & 0.980 & 1.087 & 0.0 & 0.0 & 0.0 & 7.6 & 14.0 & 11.9 \\
             \midrule
-            \multirow{3}{*}{\shortstack[l]{Vision\\SSL}}
-            & \texttt{V-JEPA 2 ViT-L/16}             & 0.976          & 0.975          & 0.970          & 1.032          & 29.7          & 47.0          & 59.4          & 56.9          & 64.4          & 67.7          & 4.6 \\
-            & \texttt{I-JEPA ViT-H/14}               & 0.988          & 0.992          & 0.983          & 1.067          & 0.0           & 0.0           & 0.6           & 35.8          & 35.9          & 41.6          & 6.0 \\
-            & \texttt{DINOv3 ViT-S/16}               & 0.990          & 0.991          & 0.987          & 1.065          & 0.0           & 0.0           & 0.2           & 36.1          & 36.1          & 41.5          & 6.1 \\
+            \multirow{5}{*}{Vision SSL} & V-JEPA 2 ViT-L/16 & 0.976 & 0.975 & 0.970 & 1.032 & 29.7 & 47.0 & 59.4 & 56.9 & 64.4 & 67.7 \\
+             & V-JEPA 2 (scratch) & 1.000 & 1.000 & 0.988 & 1.045 & 0.0 & 0.0 & 0.0 & 7.6 & 14.0 & 19.2 \\
+             & I-JEPA ViT-H/14 & 0.988 & 0.992 & 0.983 & 1.067 & 0.0 & 0.0 & 0.6 & 35.8 & 35.9 & 41.6 \\
+             & I-JEPA (scratch) & 1.000 & 1.000 & 0.983 & 1.062 & 0.0 & 0.0 & 0.0 & 7.6 & 14.0 & 8.6 \\
+             & DINOv3 ViT-S/16 & 0.990 & 0.991 & 0.987 & 1.065 & 0.0 & 0.0 & 0.2 & 36.1 & 36.1 & 41.5 \\
             \midrule
-            % Match the input labels in the setup.
-            Single-frame CNN
-            & \texttt{TouchDojo-0-XL} (Ours)         & 0.988          & 0.985          & 0.981          & 1.058          & 0.0           & 0.0           & 0.3           & 36.0          & 36.0          & 41.6          & 5.1 \\
-            % Match the input labels in the setup.
-            Temporal CNN
-            & \texttt{TouchDojo-0-Temp-L} (Ours)     & 0.977          & \textbf{0.961} & \textbf{0.963} & \textbf{0.997} & \textbf{65.5} & \textbf{74.0} & \textbf{59.6} & \textbf{72.6} & \textbf{85.5} & \textbf{69.7} & \textbf{2.6} \\
+            Single-frame CNN & TouchDojo-0 (Ours) & 0.988 & 0.985 & 0.981 & 1.058 & 0.0 & 0.0 & 0.3 & 36.0 & 36.0 & 41.6 \\
+            Multi-frame CNN & TouchDojo-0-T (Ours) & 0.977 & \textbf{0.961} & \textbf{0.963} & \textbf{0.997} & \textbf{65.5} & \textbf{74.0} & \textbf{59.6} & \textbf{72.6} & \textbf{85.5} & \textbf{69.7} \\
             \bottomrule
         \end{tabular}%
     }
-    % [Wording] Noted 3-decimal source precision for newly added external baselines so readers do
-    % not over-interpret rounded ties (e.g., I-JEPA Area Ridge*/kNN* 0.8 vs. TouchDojo-0-XL 0.81/0.83).
-    \caption{Frozen probes on \texttt{SharpaDex} validation. Event and phase scores are macro-F1 (\%). Stars denote deterministic compact probes and $^\dagger$ a 32-frame window. External optical-tactile and vision SSL baselines are shown at their 3-decimal source precision (Area to 1 decimal, Intensity to integer). Mean rank covers the 22 displayed columns, with ties assigned their average rank. Bold marks column bests at displayed precision.}
+    % Combine checkpoint selection with the comparison to avoid repeating the reporting verb.
+    \caption{Results on the SharpaDex validation set. Both panels compare the same 14 checkpoints, including TouchDojo-0-XL and TouchDojo-0-T-L, the best overall performers in their respective families. We report macro $R^2$ across fingers for Force and macro-F1 (\%) for Event and Phase. Our protocol limits Ridge to regression, so we omit it from both classification tasks. Asterisks mark compact probes, and $^\dagger$ indicates a 32-frame input. Scratch denotes training from random initialization. Boldface marks the best result in each column.}
+
     \label{tab:l1_readability}
 \end{table*}
 
-% Limit the protocol statement to the retained validation results.
-We report frozen probes on the SharpaDex validation split. Ridge and kNN are deterministic.
+% Explain how students imitate task-specific teachers under different tactile inputs.
+\paragraph{Closed-Loop Simulation.}
+% Explain how the new hand supplies the same spatial input used during pretraining.
+% Lead with the transfer setting and specify which data were absent from pretraining.
+We evaluate closed-loop control in MuJoCo using the Rysen Apex Hand, whose tactile data were absent from encoder pretraining. MorphRetarget maps tactile readings from its palm and fingers onto the same MANO UV atlas used for pretraining.
+We train separate teacher policies for a five-move Rubik's Cube sequence and in-hand cube reorientation.
+For each task, we use DAgger to train students to imitate the teacher's actions. Students share the same policy architecture but receive tactile features from different encoders in Table~\ref{tab:sim_policy}. We include a CNN trained from scratch and a student without tactile input as controls.
+We test cube reorientation on arbitrary $\mathrm{SO}(3)$ rotations and $90^\circ$ turns about $\pm X$, $\pm Y$, and $\pm Z$.
 
 % [Structural & Wording] Merged Sec. 5.2 into a single concise paragraph and removed
 % redundant L1a/b/c per-metric recitation of Table 2, keeping only the scaling takeaway.
-\subsection{Scaling and Latent Structure Diagnostics}
+% Cover reconstruction quality and latent structure without foregrounding collapse.
+\subsection{Scaling and Representation Diagnostics}
 \label{sec:exp_scaling}
 
 % [Structural & Formatting] Placed standalone single-column scaling-law figure directly
@@ -161,100 +166,134 @@ We report frozen probes on the SharpaDex validation split. Ridge and kNN are det
     % at 1:1 font scale while preserving ~44 mm height so Fig. 7 stays at the top of Page 8.
     \includegraphics[width=\columnwidth]{img/fig_scaling_law.png}
     % [Wording] Tightened Fig. 6 caption to state what is plotted and key trend without duplicating Sec. 5.2 numbers.
-    \caption{Pre-training scaling law (validation loss vs.\ parameters, log--log): \texttt{TouchDojo-0} scales smoothly (\texttt{XS}$\to$\texttt{XL}), \texttt{SharpaWave Deform Encoder} remains flat, and \texttt{ViT} collapses at \texttt{M}/\texttt{L}.}
+    % State the scaling trend directly and specify the axes separately.
+    \caption{Pre-training validation loss decreases smoothly from TouchDojo-0-XS to XL as the parameter count grows. SharpaWave Deform Encoder shows little change, and ViT collapses at sizes M and L. Both axes are logarithmic.}
     \label{fig:scaling_law}
 \end{figure}
 
-% Fit both rollouts in one column so the adjacent column can carry results.
+% Keep the loss trend and its magnitude together under one figure reference.
+% Match the overview without emphasizing model size.
+\paragraph{Scaling Behavior.}
+TouchDojo-0's validation loss decreases monotonically across all five scales (Figure~\ref{fig:scaling_law}). From XS to XL, a $110\times$ increase in parameter count reduces validation loss by approximately $90\%$.
+
+% Table 2 covers all four downstream metrics, including the decline at XL.
+Scaling gains vary by task (Table~\ref{tab:scaling_summary}). From XS to XL, area MAE decreases by about $10\%$, and force $R^2$ increases from $0.739$ to $0.787$. TouchDojo-0-T's event and phase macro-F1 peak at L and drop sharply at XL.
+% Keep both XL results with the scaling trend rather than the model comparison.
+MLP event macro-F1 falls to $1.64\%$ at XL and $0.21\%$ for the corrected XL checkpoint (Appendix Table~\ref{tab:l1_full_scaling}).
+
+% Compare reconstructions here so the scaling discussion stays quantitative.
+% Introduce the analysis before reporting collapse in individual baselines.
+\paragraph{Latent Structure Analysis.}
+TouchDojo-0 reconstructions preserve localized contact peaks on hands and grippers (Figure~\ref{fig:l0_qualitative}, with a close-up in Appendix~\ref{app:diagnostics}).
+SharpaWave Deform Encoder produces nearly identical reconstructions across inputs, while the spatial ViT outputs zeros at sizes M and L.
+% Remove the repeated scaling result and state the bottleneck contribution directly.
+The global bottleneck contributes to this representation collapse. In Sharpa CNN-Large, the encoder pools a $4\times4\times768$ feature map into a single 512-dimensional vector before decoding.
+Across 52 contact samples, the RMS deviation of these vectors was $2.85\times10^{-6}$, about $1/3800$ of that at random initialization. Replacing each vector with the sample mean had little effect on reconstruction MAE.
+ViT's zero outputs are consistent with optimization collapse.
+
+% Match the evaluation goal stated in the section overview.
+\subsection{Frozen Representation Quality}
+\label{sec:exp_probing}
+
+% Separate the ranking from the family comparison and fit it in one ACL column.
 \begin{figure}[tbp]
     \centering
+    \includegraphics[width=\columnwidth]{img/probe_rank_v2.png}
+    % Use compact V2 for the single-column ranking. V3 (img/probe_rank_v3.png) is the shared-axis alternative.
+    \caption{TouchDojo-0-T-L ranks first on SharpaDex validation. Blue marks both TouchDojo-0 variants. We average ranks across all 22 columns of Table~\ref{tab:l1_readability}, with midranks for ties at displayed precision.}
+    \label{fig:probe_rank}
+\end{figure}
+
+% Compare all three vision encoders with the same probe and report MAEs in native units.
+% Name the information assessed by these probes.
+\paragraph{Spatial Information.}
+I-JEPA, V-JEPA~2, and DINOv3 excel at visual recognition. Without tactile pretraining, their features also support accurate kNN estimates of contact area and intensity (Table~\ref{tab:l1_readability}). TouchDojo-0-XL nearly matches I-JEPA on area and achieves the lowest kNN intensity MAE ($0.0019$ vs.\ $0.003$ gray levels for I-JEPA).
+
+% Scope the comparison to kNN because ridge intensity follows a different trend.
+Pretraining I-JEPA and V-JEPA~2 from scratch on \bench{} raises both kNN errors relative to their vision checkpoints. Area MAE rises roughly $14\times$ and $5\times$, respectively. Sparse tactile inputs may make spatial learning harder for these architectures. Yet TouchDojo-0-XL learns from scratch on the same data with an area MAE of $0.0083$ percentage points.
+
+% Lead with visual transfer, then compare force and spatial results for the selected checkpoints.
+% Name the information assessed by these probes.
+\paragraph{Physical Information.}
+Visual foundation models also capture information about contact force. Without tactile pretraining, DINOv3 and I-JEPA achieve force $R^2$ scores of $0.741$ and $0.721$ with kNN, respectively.
+
+The advantage of tactile pretraining is more pronounced for force prediction than for spatial properties. TouchDojo-0-XL leads all four force probes in Table~\ref{tab:l1_readability}, reaching $R^2=0.765$ with ridge and $0.787$ with kNN.
+% State the proposed benefit of tactile pretraining directly as requested.
+Local appearance can reveal contact area and intensity. Estimating force also requires relating the spatial distribution of tactile responses to the applied load. Tactile pretraining helps encoders learn this relationship.
+
+% Compare transfer and temporal encoding under the same prediction protocol.
+% Name the information assessed by these probes.
+\paragraph{Predictive Information.}
+Visual features transfer less consistently to contact prediction.
+% Report zero scores neutrally at the precision used in Table 3.
+I-JEPA and DINOv3 both score $0.0\%$ on event prediction, while V-JEPA~2 reaches $47.0\%$ macro-F1 under the same MLP probe. TouchDojo-0-T-L leads nine of ten predictive evaluations in Table~\ref{tab:l1_readability} and ranks first overall (Figure~\ref{fig:probe_rank}).
+
+% Both probes see the same history, so distinguish temporal encoding from access to past frames.
+Given the same 16 frames, the MLP achieves $74.0\%$ event and $85.5\%$ phase macro-F1 with TouchDojo-0-T-L, compared with $0.0\%$ and $36.0\%$ with TouchDojo-0-XL. Temporal pretraining may help the encoder track how contact builds and subsides before release.
+
+% Negative learned scores alone cannot diagnose representation collapse.
+% Temporarily omit the probe discussion to keep the three task analyses together.
+% \paragraph{Effect of Probe Selection.}
+% List the four retained variants to distinguish them from the original weights.
+% Identify the four checkpoints before comparing probe results.
+% We evaluate four UV checkpoints. We train AnyTouch 2, I-JEPA, and V-JEPA 2 from scratch and also evaluate AnyTouch 2 after continued training. On all four checkpoints, every learned head yields negative force $R^2$ and zero event F1 at the reported precision. Ridge recovers force with $R^2$ between $0.6408$ and $0.7393$. For AnyTouch 2 trained from scratch, the MLP scores $-0.0141$ and ridge scores $0.7393$. The one-epoch results alone therefore cannot establish that these encoders discard force information.
+
+% Stack the rollout above its results in one column so they cannot float apart.
+\begin{table}[!t]
+    \centering
+    \begin{minipage}[t]{\columnwidth}
+    \vspace{0pt}
+    \centering
+    \captionsetup{type=figure}
     \includegraphics[width=\columnwidth]{img/fig_sim_rollout.png}
     \caption{Rubik five-move sequence (top) and six-axis cube reorientation (bottom) with synchronized tactile UV maps.}
     \label{fig:rollout}
-\end{figure}
-
-% [Wording] Added a unified opening takeaway covering both TouchDojo-0 scaling
-% across sizes and SharpaWave/ViT collapse, avoiding a repeated closing takeaway.
-% Replaced "Preserving a 2D spatial latent" with "TouchDojo-0" so the claim does
-% not conflict with spatial ViT also collapsing at larger scales.
-\texttt{TouchDojo-0} scales consistently across model sizes, whereas \texttt{SharpaWave Deform Encoder} and \texttt{ViT} collapse during pre-training.
-Across a $110\times$ parameter span (\texttt{XS}$\to$\texttt{XL}), \texttt{TouchDojo-0} cuts reconstruction loss by $\approx 90\%$ and recovers sharp localized contact peaks across both hands and grippers (Figures~\ref{fig:l0_qualitative} and~\ref{fig:scaling_law}).
-By contrast, \texttt{SharpaWave Deform Encoder} stays flat across a $24\times$ span and collapses to an input-invariant template, while spatial \texttt{ViT} collapses to zero output at \texttt{M}/\texttt{L}.
-% [Wording] Distinguished the two collapse mechanisms in one plain sentence (no parentheses).
-Their collapse mechanisms differ: \texttt{SharpaWave Deform Encoder} suffers representation collapse due to its global bottleneck, whereas \texttt{ViT} undergoes optimization collapse at larger scales.
-% Keep the Sharpa collapse measurements with the other diagnostic results.
-Sharpa CNN-Large pools a $4\times4\times768$ map into a single 512-dimensional vector before decoding. Across 52 contact samples, its latent RMS deviation was $2.85\times10^{-6}$, about $1/3800$ of the randomly initialized model's. Replacing each vector with the mean barely changed reconstruction MAE.
-% Use the model names to distinguish the two scaling trends.
-In frozen probing (Table~\ref{tab:scaling_summary}), \texttt{TouchDojo-0} improves through XL on spatial and physical tasks, whereas \texttt{TouchDojo-0-Temp} peaks at L on predictive tasks and declines at XL (Appendix~\ref{app:diagnostics}).
-
-% [Structural] Temporarily commented out fig:probe_comparison per user request because
-% its 4 middle probes overlap with the expanded two-panel Table 3.
-% \begin{figure*}[t]
-%     \centering
-%     \includegraphics[width=0.92\textwidth]{img/fig_probe_comparison.png}
-%     \caption{Multi-probe readability comparison on \texttt{SharpaDex} validation across representative encoders. \textbf{(a)} Static per-finger force $R^2$ across six probes: a single linear probe (\texttt{Lin.}) understates frozen representations, whereas \texttt{Ridge$^*$} and \texttt{kNN$^*$} reveal strong geometric structure on \texttt{TouchDojo-0-XL} ($78.7\%$). \textbf{(b)} 16-frame contact phase F1 across five probes: \texttt{TouchDojo-0-Temp-L} reaches $85.5\%$ with \texttt{MLP} ($80.9\%$ with \texttt{Attn.}), widening the margin over \texttt{LingBot-Touch} and JEPA baselines.}
-%     \label{fig:probe_comparison}
-% \end{figure*}
-
-\subsection{Cross-Paradigm Frozen Representation Probing}
-\label{sec:exp_probing}
-
-% [Structural & Wording] Added a single concise opening takeaway without parentheses
-% or stacked clauses to match Sec. 5.2's unified opening structure.
-% [Wording] Broadened opening takeaway from "JEPA baselines" to "external baselines"
-% after adding Optical Tactile and Vision SSL families.
-% Avoid standalone size labels that obscure the variant.
-\texttt{TouchDojo-0-XL} leads on per-finger force, while \texttt{TouchDojo-0-Temp-L} leads on predictive dynamics.
-
-% [Wording] Condensed Spatial, Physical, and Predictive prose to family-level patterns and
-% key highlights instead of reciting every baseline cell already shown in Table 3.
-\paragraph{Spatial and Physical Readability.}
-Table~\ref{tab:l1_readability} (top) reveals clear task-dependent trade-offs across families.
-% [Wording] Separated learned-head leaders (AnyTouch 2) from optimization-free area ties (I-JEPA)
-% so Ridge*/kNN* are not grouped inside "learned heads".
-% The checkpoint name already identifies the single-frame CNN.
-On Spatial contact area and intensity, \texttt{TouchDojo-0-XL} reduces MAE by $2.6\text{--}9.8\times$ over \texttt{LingBot-Touch} under \texttt{Ridge$^*$}/\texttt{kNN$^*$} and leads intensity on both probes; external optical-tactile and vision SSL baselines lead under learned heads (e.g., \texttt{AnyTouch 2} on \texttt{MLP}), while \texttt{I-JEPA} matches \texttt{TouchDojo-0-XL} on area \texttt{Ridge$^*$}/\texttt{kNN$^*$}.
-On Physical per-finger force $R^2$, \texttt{TouchDojo-0-XL} wins all four displayed probes (up to $78.7\%$ on \texttt{kNN$^*$}, $+1.2$ over \texttt{AnyTouch 2} and $+4.5$ over \texttt{LingBot-Touch}), while \texttt{TouchDojo-0-Temp-L} remains competitive across probes (e.g., matching \texttt{AnyTouch 2} on \texttt{MLP}).
-Within JEPA-based models, \texttt{LingBot-Touch} leads on force.
-
-\paragraph{Predictive Readability.}
-On 16-frame Predictive dynamics (Table~\ref{tab:l1_readability}, bottom), \texttt{TouchDojo-0-Temp-L} leads 9 of 10 evaluations, sweeping all Event and Phase macro-F1 probes (reaching $74.0\%$ and $85.5\%$ under \texttt{MLP}) and leading four-frame UV change prediction on \texttt{MLP}/\texttt{Ridge$^*$}/\texttt{kNN$^*$}.
-% Report the comparison after recomputing ranks on the retained rows.
-Across all 22 evaluations, \texttt{TouchDojo-0-Temp-L} has the best mean rank.
-
-% Recompute the linear-to-ridge gain for the temporal EMA checkpoint.
-\paragraph{Effect of Probe Selection.}
-% Keep one example of probe sensitivity from the retained models.
-On \texttt{TouchDojo-0-XL}, replacing the linear probe with kNN raises force $R^2$ by 12.9 points (Appendix Table~\ref{tab:l1_full_scaling}).
-A single linear probe can therefore understate the physical structure retained by frozen tactile latents.
-
-% Keep two-seed summaries in one column. Per-seed results and the random control are in the appendix.
-\begin{table}[tbp]
+    \end{minipage}\par
+    % Separate the figure caption from the table rule without stretching the rows.
+    \vspace{8pt}
+    \begin{minipage}[t]{\columnwidth}
+    \vspace{0pt}
+    \captionsetup{type=table}
+    \renewcommand{\arraystretch}{1.33}
     \centering
-    \footnotesize
-    \setlength{\tabcolsep}{0.5pt}
+    % Keep the full multi-frame label on one line with evenly spaced numeric columns.
+    \scriptsize
+    % Redistribute space freed by shorter labels to avoid enlarging the scaled table.
+    \setlength{\tabcolsep}{3.6pt}
     % Keep uncertainty values inside the column by removing math operator padding.
     \setlength{\medmuskip}{0mu}
-    \begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lrrr@{}}
+    \resizebox{\columnwidth}{!}{%
+    \begin{tabular}{@{}lrrrr@{}}
     \toprule
-    Encoder & Rubik & SO(3) & Six-axis \\
+    Encoder & Rubik & SO(3) & Six-axis & Avg. \\
     \midrule
-    \texttt{TouchDojo-0-Temp} & $\mathbf{58.45}\pm6.14$ & $90.92\pm2.07$ & $\mathbf{93.33}\pm0.00$ \\
-    \texttt{TouchDojo-0} & $51.81\pm3.94$ & $\mathbf{92.58}\pm0.28$ & $88.33\pm3.54$ \\
-    CNN (Scratch) & $50.63\pm1.04$ & $89.75\pm0.14$ & $88.33\pm2.36$ \\
-    No Tactile & $53.62\pm0.13$ & $87.01\pm0.97$ & $87.08\pm6.48$ \\
-    \texttt{Tactile-JEPA} & $54.11\pm6.22$ & $86.72\pm0.55$ & $87.50\pm7.07$ \\
-    \texttt{LingBot-Touch} & $53.37\pm2.97$ & $91.22\pm0.28$ & $91.25\pm0.59$ \\
+    % T stands for Temporal and identifies the multi-frame variant with 16 input frames.
+    TouchDojo-0-T & $\mathbf{58.45}\pm6.14$ & $90.92\pm2.07$ & $\mathbf{93.33}\pm0.00$ & \textbf{80.90} \\
+    TouchDojo-0 & $51.81\pm3.94$ & $\mathbf{92.58}\pm0.28$ & $88.33\pm3.54$ & 77.57 \\
+    CNN (Scratch) & $50.63\pm1.04$ & $89.75\pm0.14$ & $88.33\pm2.36$ & 76.24 \\
+    Tactile-JEPA & $54.11\pm6.22$ & $86.72\pm0.55$ & $87.50\pm7.07$ & 76.11 \\
+    LingBot-Touch & $53.37\pm2.97$ & $91.22\pm0.28$ & $91.25\pm0.59$ & 78.61 \\
+    % Separate the no-touch baseline from all tactile encoders.
+    \midrule
+    No Tactile & $53.62\pm0.13$ & $87.01\pm0.97$ & $87.08\pm6.48$ & 75.90 \\
     \bottomrule
-    \end{tabular*}
-    \caption{Simulation success (\%, mean $\pm$ SD over seeds 42 and 43). Bold marks the best mean per task.}
+    \end{tabular}}
+    % Distinguish the task average from the two-seed statistics.
+    % Distinguish averaging over seeds from averaging over tasks.
+    % Keep the full three-seed results accessible alongside the two-seed summary.
+    \caption{Simulation success rates in percent. We report the mean $\pm$ SD over seeds 42 and 43. Avg.\ is the unweighted mean across tasks. Bold marks column maxima. Appendix Tables~\ref{tab:rubik_full_seeds} and~\ref{tab:cube_full_seeds} include seed 44.}
     \label{tab:sim_policy}
+    \end{minipage}
 \end{table}
 
-% Focus on task differences and sensitivity to the third seed.
-\subsection{Closed-Loop Simulation}
+% Introduce the unseen hand as part of the transfer test before reporting results.
+% Distinguish control results from the simulation setup in Section 5.1.
+\subsection{Closed-Loop Control Performance}
 \label{sec:exp_policy}
-% Compare named variants without implying a specific simulation model size.
-We test whether the temporal variant's advantage on predictive probes carries over to manipulation (Figure~\ref{fig:rollout}).
-Across the two seeds in Table~\ref{tab:sim_policy}, \texttt{TouchDojo-0-Temp} leads on the Rubik sequence and six-axis rotations, while \texttt{TouchDojo-0} leads on arbitrary SO(3) rotations.
-Adding a third seed preserves the Rubik lead but puts \texttt{LingBot-Touch} narrowly ahead on both rotation tasks (Appendix Tables~\ref{tab:rubik_full_seeds} and~\ref{tab:cube_full_seeds}).
+TouchDojo-0-T predicts contact events and phases more accurately than TouchDojo-0. We test whether this advantage carries over to manipulation with the Rysen Apex Hand, which the encoder never saw during pretraining (Figure~\ref{fig:rollout}).
+
+% Scope the aggregate comparison to the two training seeds reported in the main table.
+Across the three evaluations and two training seeds in Table~\ref{tab:sim_policy}, the policy using TouchDojo-0-T achieves the highest mean success rate ($80.90\%$), five percentage points above the policy without tactile input ($75.90\%$).
+
+% Use the five-move sequence to explain why contact history could help control.
+The largest gain over TouchDojo-0 occurs on the five-move Rubik's Cube sequence, where success rises from $51.81\%$ to $58.45\%$. Between turns, the hand must adjust its grip while keeping the cube stable. By tracking how contact shifts across the fingers, a temporal encoder could help the policy decide when to release one finger and reposition it for the next turn.

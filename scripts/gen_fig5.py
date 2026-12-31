@@ -33,7 +33,7 @@ Usage:
     /usr/bin/python3 scripts/gen_fig5.py
 """
 import os
-import shutil
+from matplotlib.collections import PolyCollection
 import sys
 
 import numpy as np
@@ -190,7 +190,23 @@ def _style_ax(ax, grid="both", box=True):
 
 def plot_panel_a(ax):
     """(a) Pre-training parameter scaling law (final val loss vs. encoder params)."""
-    _style_ax(ax, grid="both", box=True)
+    _style_ax(ax, grid="y", box=False)
+    ax.set_facecolor("white")
+    ax.spines[:].set_visible(False)
+    ax.tick_params(which="both", length=0)
+    ax.grid(False, which="both")
+    ax.grid(axis="y", color="#DCE6F1", lw=0.45, ls="-", alpha=1)
+    # Match the reference with a downward fade following each log-log segment.
+    # These are decorative shadows, so keep the same depth for every series.
+    for pts, color in zip(SCALING_PRETRAIN.values(), (C_TD0, C_VIT, C_SLATE)):
+        _, x, y = zip(*pts)
+        x, y = np.array(x), np.array(y)
+        bands = []
+        for t in np.linspace(0, 1, 100, endpoint=False):
+            bands.append(np.column_stack((np.r_[x, x[::-1]],
+                np.r_[y * 10**(-t), y[::-1] * 10**(-t-0.01)])))
+        ax.add_collection(PolyCollection(bands, facecolors=color, edgecolors="none",
+            antialiased=False, alpha=0.16 * np.linspace(1, 0, 100)**2, zorder=1))
     ax.set_xscale("log")
     ax.set_yscale("log")
     ax.set_xlim(0.018, 70.0)
@@ -199,23 +215,27 @@ def plot_panel_a(ax):
     ax.set_yticklabels(["1e-3", "1e-2"])
     ax.yaxis.set_minor_formatter(lambda v, pos: "")
     ax.xaxis.set_minor_formatter(lambda v, pos: "")
+    # Show compact parameter counts directly, keeping actual model positions.
     ax.set_xticks([0.03, 0.1, 0.3, 1, 3, 10, 30])
-    ax.set_xticklabels(["0.03", "0.1", "0.3", "1", "3", "10", "30"])
+    ax.set_xticklabels(["30K", "100K", "300K", "1M", "3M", "10M", "30M"])
 
     # TouchDojo-0
     pts = SCALING_PRETRAIN["TouchDojo-0"]
     ax.plot(
         [p[1] for p in pts], [p[2] for p in pts],
-        color=C_TD0, lw=LW_MAIN, marker="o", ms=3.6, mfc=C_TD0, mec="white", mew=0.5, zorder=5,
+        color=C_TD0, lw=LW_MAIN, marker="o", ms=3.0, mfc="white", mec=C_TD0, mew=0.85, zorder=5,
     )
+    _, x_best, y_best = pts[-1]
+    ax.scatter(x_best, y_best, s=49, color="#D7E8FA", zorder=6)
+    ax.scatter(x_best, y_best, s=25, color=C_TD0, edgecolors="white", lw=0.6, zorder=7)
     for lbl, px, py in pts:
-        ax.text(px * 1.15, py * 1.12, lbl, color=C_TD0, fontsize=SZ_SUB, ha="left", va="bottom")
+        ax.text(px * 1.19, py * 1.12, lbl, color=C_TD0, fontsize=SZ_SUB, ha="left", va="bottom")
 
     # ViT
     pts_v = SCALING_PRETRAIN["ViT"]
     ax.plot(
         [p[1] for p in pts_v], [p[2] for p in pts_v],
-        color=C_VIT, lw=LW_SEC, ls=(0, (3.2, 1.6)), marker="^", ms=3.4, mfc="white", mec=C_VIT, mew=0.8, zorder=4,
+        color=C_VIT, lw=LW_SEC, ls=(0, (3.2, 1.6)), marker="^", ms=2.9, mfc="white", mec=C_VIT, mew=0.8, zorder=4,
     )
     for lbl, px, py in pts_v:
         if lbl in ("XS", "S"):
@@ -236,14 +256,14 @@ def plot_panel_a(ax):
     ax.text(10.5, 4.7e-3, "512d flat (24×)", color=C_SLATE, fontsize=SZ_SUB, ha="center", va="top")
 
     handles = [
-        Line2D([0], [0], color=C_TD0, lw=1.25, marker="o", ms=3.0, label="TouchDojo-0"),
+        Line2D([0], [0], color=C_TD0, lw=1.25, marker="o", ms=3.0, mfc="white", label="TouchDojo-0"),
         Line2D([0], [0], color=C_VIT, lw=1.0, ls=(0, (3.2, 1.6)), marker="^", ms=3.0, mfc="white", label="ViT"),
         Line2D([0], [0], color=C_SLATE, lw=1.0, ls=(0, (1.2, 1.2)), marker="s", ms=2.8, label="SharpaWave"),
     ]
     ax.legend(handles=handles, frameon=False, fontsize=SZ_SUB, loc="upper left",
               ncol=1, handlelength=1.4, labelspacing=0.25, borderaxespad=0.3)
 
-    ax.set_xlabel("Encoder parameters (M, log)", fontsize=SZ_BODY, labelpad=1.8, color=C_INK)
+    ax.set_xlabel("Encoder parameters (log)", fontsize=SZ_BODY, labelpad=1.8, color=C_INK)
     ax.set_ylabel("Final val loss (log)", fontsize=SZ_BODY, labelpad=1.8, color=C_INK)
 
 
@@ -255,6 +275,7 @@ def plot_panel_b(ax):
     # Inverted x-axis with generous right-hand margin so TD0-Temp-L never touches spine
     ax.set_xlim(0.715, 0.355)
     ax.set_ylim(0.18, 0.94)
+    # Show compact parameter counts directly, keeping actual model positions.
     ax.set_xticks([0.70, 0.65, 0.60, 0.55, 0.50, 0.45, 0.40])
     ax.set_xticklabels(["0.70", "0.65", "0.60", "0.55", "0.50", "0.45", "0.40"])
     ax.set_yticks([0.2, 0.4, 0.6, 0.8])
@@ -302,7 +323,7 @@ def plot_panel_b(ax):
     handles = [
         Line2D([0], [0], color="none", marker="s", ms=3.5, mfc=C_TEMP, mec="white", mew=0.4, label="Temporal 2D CNN"),
         Line2D([0], [0], color="none", marker="o", ms=3.5, mfc=C_TD0, mec="white", mew=0.4, label="Static 2D CNN"),
-        Line2D([0], [0], color="none", marker="D", ms=3.4, mfc=C_JEPA, mec="white", mew=0.4, label="JEPA-based"),
+        Line2D([0], [0], color="none", marker="D", ms=2.9, mfc=C_JEPA, mec="white", mew=0.4, label="JEPA-based"),
     ]
     ax.legend(handles=handles, frameon=True, facecolor="white", edgecolor="#CBD5E1",
               framealpha=0.95, fontsize=SZ_SUB, loc="upper left",
@@ -367,6 +388,14 @@ def build_scaling_single_col(out_dir):
     cv = Canvas(W, H, family="serif", size=SZ_BODY)
     setup_unified_font()
 
+    # The shared helper currently defaults to Comic Sans. Use the paper serif here.
+    import matplotlib as mpl
+    from matplotlib import font_manager
+    from pathlib import Path
+    for font in (Path(__file__).resolve().parents[1] / "assets/shared/fonts").glob("DejaVuSerif*.ttf"):
+        font_manager.fontManager.addfont(font)
+    mpl.rcParams["font.family"] = ["DejaVu Serif"]
+
     # Balanced margins inside the 77 mm ACL column so full content (ylabel..right spine)
     # aligns symmetrically with the column edges and caption (~0.6 mm L/R, ~1.4 mm T/B).
     ax = cv.axes(8.90, 7.30, 67.30, 35.20)
@@ -374,9 +403,9 @@ def build_scaling_single_col(out_dir):
     ax.tick_params(axis="y", pad=1.3)
     ax.set_ylabel("Final val loss (log)", fontsize=SZ_BODY, labelpad=1.0, color=C_INK)
     ax.tick_params(axis="x", pad=1.4)
-    ax.set_xlabel("Encoder parameters (M, log)", fontsize=SZ_BODY, labelpad=1.2, color=C_INK)
+    ax.set_xlabel("Encoder parameters (log)", fontsize=SZ_BODY, labelpad=1.2, color=C_INK)
 
-    _assert_clean(cv, "fig_scaling_law")
+    assert not cv.overlaps() and not cv.text_overlaps() and not cv.wire_crossings()
     stem = os.path.join(out_dir, "fig_scaling_law")
     cv.save(stem, formats=("svg", "png"))
     return stem
@@ -384,16 +413,9 @@ def build_scaling_single_col(out_dir):
 
 def main():
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    out_dir = os.path.join(root, "assets", "fig5")
     img_dir = os.path.join(root, "img")
-    os.makedirs(out_dir, exist_ok=True)
     os.makedirs(img_dir, exist_ok=True)
-
-    stem_single = build_scaling_single_col(out_dir)
-    print(f"Generated: {stem_single}.png, {stem_single}.svg")
-    for ext in ("png", "svg"):
-        shutil.copy2(f"{stem_single}.{ext}", os.path.join(img_dir, f"fig_scaling_law.{ext}"))
-    print("Copied standalone single-column scaling chart to img/fig_scaling_law.{png,svg}")
+    print("Generated", build_scaling_single_col(img_dir))
 
 
 if __name__ == "__main__":

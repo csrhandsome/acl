@@ -1,75 +1,76 @@
-% [Structural & Wording] Updated Section 4 title to reflect the addition of Sec. 4.3
-% introducing the TouchDojo-0 baseline encoder family.
-\section{The \bench{} Benchmark and Baseline Encoder}
+\section{The \bench{} Benchmark}
 \label{sec:benchmark}
+% Match the two probe families evaluated in Stage 2.
+Two contacts on opposite sides of a fingertip can activate the same number of observed texels. An area probe assigns them the same target, whereas a localization metric distinguishes them. \bench{} evaluates which properties of contact survive encoding, which linear and nonlinear probes can recover, and whether a policy can exploit them during manipulation.
 
-% [Structural & Formatting] Converted Fig. 4 back to single-column figure (\columnwidth = 77 mm)
-% for 1:1 typography matching the redesigned vertical single-column TouchDojo-0 architecture
-% (no ViT, no Stage 1, no implementation sublabels, no Frozen Probing exit).
 \begin{figure}[t]
     \centering
-    \includegraphics[width=\columnwidth]{img/fig_architecture.png}
-    % Explain the variant-specific branch without repeating the diagram labels.
-    \caption{\texttt{TouchDojo-0} encodes one frame and \texttt{TouchDojo-0-Temp} encodes 16. Only the temporal variant predicts frame differences (dashed branch).}
+    \IfFileExists{img/fig_architecture.png}{%
+        \includegraphics[width=\columnwidth]{img/fig_architecture.png}%
+    }{%
+        \includegraphics[width=\columnwidth]{figure/benchmark_architecture.pdf}%
+    }
+    % Use the same temporal model name as the baseline section.
+    \caption{\textbf{Reference encoders.} TouchDojo-0 receives one frame. TouchDojo-0-T receives the last 16 frames and adds a difference decoder (dashed). Both reconstruct the latest frame from the spatial features.}
     \label{fig:architectures}
 \end{figure}
 
-\subsection{Three-Stage Evaluation Suite}
-\label{sec:taxonomy}
-% [Formatting & Wording] Added compact list spacing [leftmargin=*,nosep] and tightened
-% stage descriptions to avoid verbatim repetition with Section 1.
-% [Wording] Replaced "corpus" with "dataset" for consistency across the paper.
-Built upon the unified MANO UV dataset (Section~\ref{sec:retarget_data}), \bench{} decouples representation quality from decoder and policy capacity across three stages:
-\begin{itemize}[leftmargin=*,nosep]
-    \item \textbf{Stage~1: Training-Time Diagnostics.} Latent-only UV reconstruction evaluates spatial contact retention, scaling behavior, and collapse bottlenecks.
-    \item \textbf{Stage~2: Frozen Representation Probing.} Low-capacity probes read out spatial, physical, and temporal targets from frozen encoders under identical splits.
-    % [Wording] Updated Stage 3 scope to simulation-only closed-loop control (no real-robot task in current version).
-    \item \textbf{Stage~3: Closed-Loop Policy Validation.} An identical lightweight policy head tests whether offline probe readability transfers to closed-loop simulation control.
-\end{itemize}
+\subsection{Evaluation protocol}
+\label{sec:taxonomy}\label{sec:hierarchy}
+We use the hand coordinates of Sec.~\ref{sec:data_contract} and split each dataset by episode before extracting temporal windows. All models eligible for a task share the same test frames. We fix sensor calibration and contact thresholds before testing. We average frame errors within each episode, then weight episodes equally.
 
-% Figure 3 (three-stage evaluation suite) commented out per user request.
-% \begin{figure*}[t]
-%     \centering
-%     \includegraphics[width=0.92\textwidth]{img/fig_eval_protocol.png}
-%     \caption{Three-stage evaluation suite in \bench{}. Stage~1 evaluates spatial retention via latent-only UV reconstruction; Stage~2 keeps trained and external encoders frozen under a shared probing protocol; Stage~3 evaluates the same frozen representations via multi-dimensional probes and closed-loop simulation and real-world policy rollouts.}
-%     \label{fig:eval_protocol}
-% \end{figure*}
+\paragraph{Stage 1. Reconstruction.}
+Each model reconstructs the UV field from its latent code alone (Fig.~\ref{fig:l0_qualitative}). Its native decoder tests the full autoencoder. To control for decoder capacity, we also specify a common decoder architecture fitted separately to each frozen encoder. We measure mean absolute error on active and inactive observed texels separately, contact-mask IoU, and relative error in summed response on frames with positive reference sums. An all-zero prediction can achieve low global error on sparse inputs but has zero overlap with every nonempty contact.
 
-\subsection{Multi-Dimensional Probing Tasks}
+\paragraph{Stage 2. Frozen probes.}
+% Restore the sentence break before the single-frame protocol.
+We freeze each encoder and evaluate linear and nonlinear probes on the same data splits. Spatial and physical probes use a single frame. For prediction, all models receive the same history. We concatenate the outputs of frame encoders in temporal order before applying the readout. Cross-source tests exclude the target source from pretraining and probe fitting.
+
+\paragraph{Stage 3. Closed-loop control.}
+In simulation, we train a policy head of identical capacity on each frozen encoder. We match tactile token count, demonstrations, and training budget. We pair rollouts by object and initial state and measure the difference in task success relative to a vision-only policy.
+
+\subsection{Probing tasks and metrics}
 \label{sec:probing_tasks}
-% [Wording] Standardized the three probing task families across the paper into
-% Spatial (single-frame structure), Physical (single-frame force retention), and
-% Predictive (multi-frame dynamics), replacing the internal L1a/L1b/L1c codes.
-% [Wording] Removed em dashes to avoid AI-like punctuation and split into two plain sentences.
-To prevent single-metric overfitting and isolate distinct failure modes, our probing suite spans three task families. \textbf{Spatial} and \textbf{Physical} operate on single frames, while \textbf{Predictive} operates on multiple frames. Full metric definitions are provided in Appendix~\ref{app:probes}.
+\paragraph{Spatial structure.}
+For sensor region $\mathcal R$, let $V_t=\{u\in\mathcal R:m_t(u)=1\}$ denote observed texels and $A_t=\{u\in V_t:X_t(u)>\tau\}$ those exceeding the sensor's contact threshold $\tau$. The regional response and active fraction are
+\begin{equation}
+  s_t=\sum_{u\in V_t}X_t(u),\qquad
+  a_t=\frac{|A_t|}{|V_t|}.
+  \label{eq:bench_area}
+\end{equation}
+We exclude empty support and retain observed frames with zero contact. Spearman correlation tests ranking and $R^2$ tests agreement in magnitude. We also report absolute error in $a_t$ in percentage points. This fraction measures UV occupancy, which depends on chart distortion. On active frames with calibrated geometry, we measure the Euclidean error of the 3D contact centroid in millimeters. We score per-finger contact detection by macro-F1.
 
-\paragraph{Spatial.}
-Within valid sensor regions on a single frame, we evaluate four calibration-free spatial structure proxies: regional UV intensity sums for contact load, the active contact ratio for contact area, calibrated 3D surface localization on active frames for contact center, and multi-finger binary contact patterns. Together, these targets distinguish representations that preserve localized contact peaks from those that average signals globally or confuse uninstrumented regions with zero contact.
+\paragraph{Physical quantities.}
+We require synchronized, independently calibrated force and torque labels. At each fingertip we evaluate normal and tangential force and the full six-dimensional wrench. We rotate forces into a common frame before summing them to obtain the resultant hand force. We report mean Euclidean errors separately for force (N) and torque (N$\cdot$m).
 
-\paragraph{Physical.}
-On single frames with externally verified wrench ground truth (Section~\ref{sec:data_contract}), we evaluate physical force and torque regression in SI units (N and N$\cdot$m) at three levels of granularity: per-finger normal and tangential forces ($F_n, F_t$), 6-DoF fingertip forces and torques, and the whole-hand resultant force in a common coordinate frame.
+\paragraph{Prediction.}
+From the 16 frames ending at $t$, we predict the change $F_{t+k}-F_t$ in normal force at horizon $k>0$. We score the change in $s_t$ separately, using mean absolute error for both tasks. We report macro-F1 for onset and offset in $(t,t+k]$ and phase at $t+k$ (no contact, onset, loading, unloading, release). We score incipient slip by event F1 only where verified events and synchronized shear and wrench labels are available.
 
-\paragraph{Predictive.}
-Over 16-frame sequences, we evaluate four dynamic and forward-looking targets: future $k$-frame force or proxy changes ($\Delta F$), binary contact onset and offset events, five-stage contact phases (none, onset, load, unload, and release), and incipient slip on streams with verified shear and wrench labels.
+\IfFileExists{img/fig4_l0_qualitative_v2.png}{%
+    \begin{figure*}[t]
+        \centering
+        \includegraphics[width=0.81\textwidth]{img/fig4_l0_qualitative_v2.png}
+        \caption{\textbf{Reconstruction from the latent code.} Each row uses one linear color scale from zero to the target peak. TouchDojo-0-XL and TouchDojo-0-M recover localized peaks on SharpaDex, FTP-1, and TacVerse. The SharpaWave Deform Encoder (Large) produces a similar spatial pattern across inputs. ViT-M predicts zero on all three examples.}
+        \label{fig:l0_qualitative}
+    \end{figure*}
+}{%
+    \begin{figure}[t]
+        \centering
+        \includegraphics[width=0.91\columnwidth]{figure/reconstruction.pdf}
+        \caption{\textbf{Reconstruction from the latent code.} Each row spans zero to the target peak. The spatial CNN (TouchDojo-0-XL) tracks the contact locations. The Sharpa encoder (Large) returns a similar pattern across inputs. Row scaling makes that pattern brighter on FTP-1.}
+        \label{fig:l0_qualitative}
+    \end{figure}
+}
 
-% [Structural & Formatting] Placed Fig. 5 before Sec. 4.3 (while still on Page 5 in source)
-% so it lands at the top of Page 6, freeing Page 7 for Table 2 + Fig. 6 and keeping Fig. 7
-% on Page 8 (zero floats spilling into References).
-% [Formatting & Wording] Restored all 3 rows and all 5 columns per user feedback in a
-% compact 3x5 canvas (W=130 mm, H=59.2 mm; included at 0.81\textwidth for 1:1 typography).
-\begin{figure*}[t]
-    \centering
-    \includegraphics[width=0.81\textwidth]{img/fig4_l0_qualitative_v2.png}
-    % [Wording] Updated Fig. 5 caption to match the compact 3x5 layout.
-    % Identify both single-frame checkpoints by their full names.
-    \caption{Training-time latent-only UV reconstruction on \texttt{SharpaDex} (5-finger), \texttt{FTP-1} (3-finger), and \texttt{TacVerse} (2-pad; linear \texttt{inferno}, row-normalized to GT peak). \texttt{TouchDojo-0-XL} and \texttt{TouchDojo-0-M} recover localized peaks, whereas \texttt{SharpaWave Deform Encoder (Large)} collapses to an input-invariant template and ViT~M outputs zero.}
-    \label{fig:l0_qualitative}
-\end{figure*}
-
-% Only the static and temporal CNNs remain in the encoder family.
-% Name the family explicitly when describing both variants.
-\subsection{The \texttt{TouchDojo-0} Family}
+\subsection{Single-frame and temporal baselines}
 \label{sec:touchdojo0}
+TouchDojo-0 and TouchDojo-0-T share a spatial architecture (Fig.~\ref{fig:architectures}). TouchDojo-0 encodes one $128\times128$ hand tile. The temporal variant stacks 16 consecutive tiles along the channel dimension, so the first convolution can combine measurements at the same material location across time. Three residual stages with depthwise separable convolutions and a pointwise projection yield a $16\times16$ feature grid with 32 to 512 channels across sizes.
 
-% Connect the common architecture to the two named inputs.
-Both variants share a 2D CNN backbone (Figure~\ref{fig:architectures}). For each hand, \texttt{TouchDojo-0} takes one $128\times128$ UV frame. \texttt{TouchDojo-0-Temp} stacks 16 ordered frames as channels and mixes them in the first convolution. Three depthwise separable residual stages and a pointwise projection produce a $16\times16$ map with 32--512 channels across XS--XL. A decoder reconstructs the final frame through three pixel shuffle stages. The temporal variant also reconstructs $X_t-X_{t-1}$ with a separate decoder. A pooled backbone branch uses InfoNCE with neighboring frames or windows as positives.
+A decoder with three pixel-shuffle stages reconstructs $X_t$ from the grid. An InfoNCE loss~\cite{oord2018cpc} pairs pooled features from neighboring frames or windows within an episode. The two variants optimize
+\begin{equation}
+ \mathcal L_{\rm base}=\mathcal L_{\rm rec}
+ +\lambda_c\mathcal L_{\rm NCE}
+ +\delta_{\rm temp}\lambda_d\mathcal L_{\rm diff},
+ \label{eq:bench_train}
+\end{equation}
+where $\lambda_c$ and $\lambda_d$ weight the auxiliary losses and $\delta_{\rm temp}$ is one for the temporal model and zero otherwise. The difference decoder reconstructs $X_t-X_{t-1}$ within the input window. The predictive probe in Sec.~\ref{sec:probing_tasks} tests changes beyond that window.
