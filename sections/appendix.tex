@@ -1,4 +1,4 @@
-% [Formatting] Unified body font size (\normalsize) across all appendix sections; removed the
+% [Formatting] Unified body font size (\normalsize) across all appendix sections. Removed the
 % abrupt \small switch formerly around Appendices B--F.
 
 \section{Retargeting Implementation Details}
@@ -7,7 +7,8 @@
 \paragraph{Route A (Dexterous Hands).}
 Forward kinematics uses Pinocchio \citep{carpentier2019pinocchio} with the official 22-DoF Sharpa URDF per hand, mapping joint states into 21 MediaPipe-ordered keypoints and 16 origin-to-task bone vectors (wrist-to-fingertips, wrist-to-thumb-MC, and intra-finger phalanx links).
 % [Wording] Converted long explanatory parentheticals in Appendix A into flat declarative prose.
-Inverse pose fitting optimizes 3-DoF global rotation and 15-DoF MANO PCA pose using \texttt{flat\_hand\_mean=True} with $X$-axis mirroring for left hands. Optimization uses trust-region reflective least squares on the 48-dim unit-vector residual concatenated with $0.08z \in \mathbb{R}^{15}$, with $\lambda = 0.08^2 = 0.0064$, \texttt{max\_nfev=40}, tolerance $10^{-5}$, and warm-starting from the previous frame, followed by an 11-anchor Umeyama similarity transform.
+% Match the pose prior in the main text and distinguish its weight from the residual scale.
+Inverse pose fitting optimizes 3-DoF global rotation and 15-DoF MANO PCA pose using \texttt{flat\_hand\_mean=True} with $X$-axis mirroring for left hands. Optimization uses trust-region reflective least squares on the 48-dim unit-vector residual concatenated with $0.08\mathbf z \in \mathbb{R}^{15}$, with $\lambda_z = 0.08^2 = 0.0064$, \texttt{max\_nfev=40}, tolerance $10^{-5}$, and warm-starting from the previous frame, followed by an 11-anchor Umeyama similarity transform.
 A GPU-batched finite-difference Jacobian variant skins only the 5 fingertip vertices during optimization and reproduces CPU outputs identically.
 Note that for downstream kinematic or VLA use, direction-only alignment does not explicitly constrain inter-finger contact distance such as pinch, per-frame Umeyama scaling can introduce hand-size variation across frames unless fixed per embodiment, and projecting 22-DoF Sharpa kinematics into 15-DoF MANO PCA incurs approximation residuals (Appendix~\ref{app:audit}).
 For tactile projection, raw $2\times 5$ bimanual mosaics are converted to luminance and downsampled via \texttt{INTER\_AREA} to $240\times 240$ per observed finger, synchronized via millisecond seeking while omitting unobserved fingers.
@@ -16,24 +17,120 @@ Vertex intensities are baked onto the official MANO UV layout at $1024\times 102
 % Clarify which quantities use millimeters.
 We export the PCA pose, global orientation, translation, scale, skeletal keypoints, and per-vector angular errors. We use the Sharpa hand-root frame and express distances in millimeters.
 
+% Keep the sensor-frame transform with the implementation and search parameters.
+\paragraph{Fingertip correspondence.}
+We use the sensor layout to restrict the search to instrumented regions (Fig.~\ref{fig:hand_layouts}). For each fingertip sensor $k$, we construct an orthonormal basis $B_{t,k}$ at the fitted tip $\mathbf o_{t,k}$ along the transverse, proximal, and palmar directions. Let $\mathbf c_k(p)$ be the calibrated position of an elastomer sample relative to the tip in sensor coordinates. With $\alpha_{t,k}$ the ratio of distal segment length to reference sensor extent, its position on the fitted hand is
+\begin{equation}
+ \mathbf x_{t,k}(p)=\mathbf o_{t,k}
+     +\alpha_{t,k} B_{t,k}\mathbf c_k(p).
+ \label{eq:sample}
+\end{equation}
+For vertex $i$, the skinning weights identify candidate distal segments $\mathcal K_i$. We select the pair $(k,p)$ minimizing $\|\mathbf v_{t,i}-\mathbf x_{t,k}(p)\|_2$ over $k\in\mathcal K_i$ and $p\in\Omega_k$. We accept $d_{t,k}(p)$ only within radius $\epsilon_{\rm hit}$ and mark vertices without an admissible match as unobserved. Restricting the search by segment prevents assignments across adjacent fingers. We implement the search by transforming each vertex into the sensor frame and querying a precomputed spatial index of $\mathbf c_k(p)$.
+
+
 \paragraph{Route B (Parallel Grippers and \texttt{StandardPad}).}
 % Describe each filter alongside its threshold.
 TacVerse provides four-channel $400\times700$ BGR frames. We slide a 15-frame window over the sequence and retain windows at maximum aperture with an aperture range of at most $0.02$. To check RGB stability, we require a mean frame difference of at most $1.0$ and a 95th percentile of at most $4.0$. We hash the resulting 70,760 reference candidates with SHA-256.
-Frames are transposed to $700\times 400$ for Xense SDK (v2.1.2) depth inference without cropping or color distortion, then transposed back; channels are verified against \texttt{left\_tactile\_left} and \texttt{left\_tactile\_right}, with optional flip-only transforms \texttt{flip\_x}, \texttt{flip\_y}, or \texttt{rotate180} for right-hand reuse.
+% Separate conversion and validation steps for readability.
+Frames are transposed to $700\times 400$ for Xense SDK (v2.1.2) depth inference without cropping or color distortion, then transposed back. Channels are verified against \texttt{left\_tactile\_left} and \texttt{left\_tactile\_right}, with optional flip-only transforms \texttt{flip\_x}, \texttt{flip\_y}, or \texttt{rotate180} for right-hand reuse.
 Depth maps are stored as \texttt{float32}. Valid pixels are projected through a verified 778-vertex / 1,538-face barycentric table, \texttt{fixed\_mapping.h5}, achieving $<1$~mm offline surface fit and $<10^{-8}$ runtime vertex-reconstruction tolerance. The table stores each pixel's MANO face ID and barycentric weights $(b_0,b_1,b_2)$, mapping directly to $P_{\mathrm{UV}} = \sum_{i=0}^2 b_i \mathrm{UV}_i$ with per-finger scatter-averaging and equal-weight two-finger merging that keeps unobserved texels as \texttt{NaN}.
-Finite texels are encoded as \texttt{uint8} contact proxies over $[0.001, 0.4]$ alongside \texttt{valid.png}; optional \texttt{uint16} depth encoding maps $[-0.001, 0.4]$ to $[1, 65535]$ with 0 reserved for unknown, raising an error on out-of-range values rather than silent clipping.
+Finite texels are encoded as \texttt{uint8} contact proxies over $[0.001, 0.4]$ alongside \texttt{valid.png}. Optional \texttt{uint16} depth encoding maps $[-0.001, 0.4]$ to $[1, 65535]$ with 0 reserved for unknown, raising an error on out-of-range values rather than silent clipping.
 % [Wording] Replaced "corpora" with "datasets" for consistency across the paper.
-For additional two-finger gripper datasets lacking geometric calibration (e.g., HapticWAM, DataClaw, TacRich, TaF, VitaSet), the fallback \texttt{StandardPad} trend mode computes training-subset-frozen per-texel median baselines $b$ and 99th-percentile $|\Delta|$ scales $s$, encoding unsigned signals as $\mathrm{round}(255\cdot \mathrm{clip}(|v-b|/s, 0, 1))$ and signed shear around 128.
+% Use quantile notation consistently without changing the calibration threshold.
+For additional two-finger gripper datasets lacking geometric calibration (e.g., HapticWAM, DataClaw, TacRich, TaF, VitaSet), the fallback \texttt{StandardPad} trend mode computes training-subset-frozen per-texel median baselines $b$ and scales $s$ given by the $0.99$ quantile of $|\Delta|$, encoding unsigned signals as $\mathrm{round}(255\cdot \mathrm{clip}(|v-b|/s, 0, 1))$ and signed shear around 128.
 
 \paragraph{Offline Adaptive MANO Morphology for \texttt{fixed\_mapping.h5}.}
 To construct \texttt{fixed\_mapping.h5} without distorting sensor measurements, we hold the gripper CAD and sensor ROI fixed ($23.97\times 13.49$~model~mm, 251,168 ROI samples per side in TacVerse) and adapt MANO in two offline stages:
-(1)~\emph{Tri-axial morphology fitting} optimizes global scale $g$ (1.061 on TacVerse), per-finger length/width/thickness scales around the MCP joints, 10-D shape $\beta$, and static alignment via bounded trust-region reflective least squares under CAD cross-section envelope, pad-orientation, and ROI-coverage residuals;
+% Give each fitting stage and baseline its own sentence.
+(1)~\emph{Tri-axial morphology fitting} optimizes global scale $g$ (1.061 on TacVerse), per-finger length/width/thickness scales around the MCP joints, 10-D shape $\beta$, and static alignment via bounded trust-region reflective least squares under CAD cross-section envelope, pad-orientation, and ROI-coverage residuals.
 (2)~\emph{ARAP local pad refinement} freezes all morphology and pose parameters and projects active ROI-covering vertices onto the sensor plane with local ARAP smoothing (30 iterations, 2-ring neighborhood, dorsal vertices fixed), without using tactile depth as geometric displacement.
-Compared against deforming the gripper to a fixed MANO target or applying isotropic MANO scaling, adaptive morphology with ARAP refinement preserves full $323.29$ model~mm$^2$ area while increasing thumb/index pad thickness to $16.77/\allowbreak 16.49$ model~mm and maintaining bit-exact \texttt{float32} depth values. Specifically, under gripper deformation (Method~A), thumb/index ROI coverage drops to $88.56\%/\allowbreak 100.00\%$ and mapped area shrinks to $136.74/\allowbreak 86.04$ model~mm$^2$; under isotropic scaling (Method~B), ROI coverage remains $100\%$ and mapped area $323.29$ model~mm$^2$, but pad thickness collapses to $6.92/\allowbreak 6.06$ model~mm.
+Compared against deforming the gripper to a fixed MANO target or applying isotropic MANO scaling, adaptive morphology with ARAP refinement preserves full $323.29$ model~mm$^2$ area while increasing thumb/index pad thickness to $16.77/\allowbreak 16.49$ model~mm and maintaining bit-exact \texttt{float32} depth values. Specifically, under gripper deformation (Method~A), thumb/index ROI coverage drops to $88.56\%/\allowbreak 100.00\%$ and mapped area shrinks to $136.74/\allowbreak 86.04$ model~mm$^2$. Under isotropic scaling (Method~B), ROI coverage remains $100\%$ and mapped area $323.29$ model~mm$^2$, but pad thickness collapses to $6.92/\allowbreak 6.06$ model~mm.
 % Reuse the main-text figure for both routes to avoid duplicating the alignment panels in Appendix A.
 % Keep all eight hardware names searchable without duplicating the panel labels in the caption.
 Figure~\ref{fig:hand_layouts}a shows Route~A alignment for Sharpa~Wave, Rysen~Apex~Hand, Wuji~Hand~2.2, and LinkerHand~L25.
 Figure~\ref{fig:hand_layouts}b shows Route~B alignment for TacCap, RDT/CTAG2F120, the Panda~gripper, and Robotiq~2F-85.
+
+% Preserve the full fit, local deformation and area proof for reproducibility.
+\subsection{Gripper fitting and surface correspondence}
+\label{app:gripper_fit}
+% Keep the scale definitions and vertex update together with the fitting procedure.
+To vary fingertip thickness independently of finger length, we assign each digit $k\in\{\text{thumb},\text{index}\}$ positive scales $\mathbf s_k$ along the length, width, and thickness axes of its rest frame $F_k\in\mathrm{SO}(3)$. This gives the scaling matrix \mbox{$A_k=F_k\operatorname{diag}(\mathbf s_k)F_k^\top$}. Let $\mathbf T_i$ and $\mathbf J_k$ denote the rest vertex and digit base joint for MANO shape $\boldsymbol\beta$. With global scale $g>0$ and aggregate skinning weight $w_{ki}$ of digit $k$ at vertex $i$, the displacement and scaled vertex are
+\begin{equation}
+\begin{aligned}
+ \Delta\mathbf T_{ki} &= (A_k-I_3)(\mathbf T_i-\mathbf J_k),\\
+ % Side limits keep the sum inside the brackets.
+ \widetilde{\mathbf T}_i &= g\Bigl[\mathbf T_i+
+ \sum\nolimits_k w_{ki}\,\Delta\mathbf T_{ki}\Bigr].
+\end{aligned}
+\label{eq:morph}
+\end{equation}
+Each scale acts about the digit base. Blending the displacements gives a continuous transition to the palm. We regress joints from the modified mesh, transform the pose correctives with the same blended linear maps, and apply linear blend skinning.
+
+\paragraph{Joint fitting to the pads.}
+Let $\Phi$ collect the log scales, shape, rigid placement, and thumb and index joint angles. The row and column axes of each sensor and their cross product define a local pad frame. We extract the available width and thickness from CAD cross sections after accounting for clearance. We track a fixed band of distal vertices and measure its dimensions and position in this frame.
+
+To cover the pad interior and edges, we project the palmar triangles of digit $k$ onto its sensor plane. Let $\mathcal P_k(\Phi)$ be their union and $\Pi_{\mathcal P_k(\Phi)}$ its closest-point operator. For each query $\mathbf a$ on a grid extending slightly beyond the pad, we compute
+\begin{equation}
+ \mathbf r_{\rm cov}(\mathbf a,\Phi)
+ =\Pi_{\mathcal P_k(\Phi)}(\mathbf a)-\mathbf a .
+ \label{eq:coverage}
+\end{equation}
+This residual vanishes for covered queries. Elsewhere it measures the displacement to the nearest projected triangle. We stack these residuals with errors in band dimensions and position, finger-axis and normal alignment, and one-sided violations of the band and CAD bounds. With $\mathbf r_k$ denoting this stack, we solve
+\begin{equation}
+ \begin{aligned}
+ \Phi^\star=\arg\min_{\Phi\in\mathcal C} &
+ \Bigl[\sum_k\|W_k\mathbf r_k(\Phi)\|_2^2+
+ \\[-2pt]
+ &\quad \|W_0\mathbf r_0(\Phi)\|_2^2\Bigr].\end{aligned}
+ \label{eq:morphology}
+\end{equation}
+The diagonal matrices $W_k$ and $W_0$ weight the residuals. The prior $\mathbf r_0$ penalizes departures from unit scales, mean hand shape, and the initial articulation. We solve the bounded least-squares problem with a trust-region reflective method. The feasible set $\mathcal C$ bounds log scales, shape, and joint angles.
+
+\paragraph{Local surface correction.}
+We fix $\Phi^\star$ and denote the resulting vertices by $\mathbf v_i^\star$. For each pad pixel we cast a ray along the pad normal and retain the outermost palmar intersection. The vertices of all intersected triangles form the set $\mathcal A_k$. We project these vertices onto the plane with origin $\mathbf a_k$ and unit normal $\mathbf n_k$,
+\begin{equation}
+ \mathbf y_i=\mathbf v_i^\star-
+ \mathbf n_k\mathbf n_k^\top(\mathbf v_i^\star-\mathbf a_k),
+ \quad i\in\mathcal A_k .
+ \label{eq:plane}
+\end{equation}
+% Align the edge residual and energy to keep the double sum inside one column.
+We pin the projected vertices and fix dorsal and distant vertices at their fitted positions. We minimize the as-rigid-as-possible energy~\cite{sorkine2007arap} over the free vertices in a narrow band around the patch and local rotations $\mathbf Q_i\in\mathrm{SO}(3)$,
+\begin{equation}
+\begin{aligned}
+ \mathbf e_{ij} &= (\mathbf y_i-\mathbf y_j)
+ -\mathbf Q_i(\mathbf v_i^\star-\mathbf v_j^\star),\\
+ E_{\mathrm{loc}} &= \sum_i\sum_{j\in\mathcal N(i)}
+ \omega_{ij}\|\mathbf e_{ij}\|_2^2 .
+\end{aligned}
+ \label{eq:surface}
+\end{equation}
+Here $\mathcal N(i)$ denotes mesh neighbors and $\omega_{ij}$ is a regularized inverse edge length. We alternate between estimating $\mathbf Q_i$ and solving a sparse linear system for the free vertices. Finally, we clip these vertices to the CAD envelope.
+
+\paragraph{Dense correspondence.}
+We repeat the ray queries on the corrected mesh. For every hit, we store the pixel index $p$, face $f_{k,p}$, and barycentric weights $\mathbf b_{k,p}$. This defines a surface map $\phi_k$ and attaches the original depth to each mapped point,
+\begin{equation}
+\begin{aligned}
+ \phi_k(p)&=\sum_{i\in f_{k,p}}b_{k,p,i}\mathbf y_i,\\
+ D_{t,k}\bigl(\phi_k(p)\bigr)&=d_{t,k}(p).
+\end{aligned}
+\label{eq:depth}
+\end{equation}
+We discard rays that miss the mesh and cache the UV coordinates from Eq.~\eqref{eq:atlas} for each calibrated jaw opening.
+
+\paragraph{Local area preservation.}
+% Differentiate in metric pad coordinates only on fully pinned, nondegenerate faces.
+Equation~\eqref{eq:plane} preserves tangential coordinates. Let the columns of $B_k$ form an orthonormal basis of the pad plane. Write $\boldsymbol\xi_k(p)$ for metric coordinates relative to $\mathbf a_k$. On the interior of a nondegenerate triangle with all three vertices pinned, the normal ray intersects the plane at
+\begin{equation}
+\begin{aligned}
+ \phi_k(p)&=\mathbf a_k+B_k\boldsymbol\xi_k(p),\\
+ J_k&=\frac{\partial\phi_k}{\partial\boldsymbol\xi_k}=B_k,
+ \qquad J_k^\top J_k=I_2 .
+\end{aligned}
+ \label{eq:isometry}
+\end{equation}
+Thus the map preserves distances and areas measured in the pad plane on these triangles. This property holds before UV rasterization, where atlas distortion and finite resolution can change the apparent contact area.
+
 
 \section{Dataset Mapping and Quality Audit}
 \label{app:audit}
@@ -54,26 +151,27 @@ Figure~\ref{fig:hand_layouts}b shows Route~B alignment for TacCap, RDT/CTAG2F120
 \midrule
 Physical Force / Wrench Pool
  & \texttt{digit-force-estimation}, \texttt{gelsight-force-estimation}
- & 91 files (\texttt{gelsight}); full (\texttt{digit})
+% Use commas to separate inventory entries.
+ & 91 files (\texttt{gelsight}), full (\texttt{digit})
  & Single-sensor ATI Nano17 indentation with calibrated 6-DoF force ground truth. \\
 \addlinespace[2pt]
  & \texttt{FEATS}, \texttt{touch-ex}, \texttt{pair\_touch\_13m}, \texttt{sps\_part\_a/\allowbreak b\_force}
- & \texttt{touch-ex}: 1,056 ep / 140,400 fr; \texttt{sps\_force}: 400 ep / 309,088 fr
+ & \texttt{touch-ex}: 1,056 ep / 140,400 fr, \texttt{sps\_force}: 400 ep / 309,088 fr
  & FEA force fields (\texttt{FEATS}), FSR voltage/N (\texttt{touch-ex}), multi-sensor force (\texttt{pair\_touch\_13m}), and bimanual pressure arrays (\texttt{unit\_pa=10}). \\
 \midrule
 L2 Gripper / \texttt{StandardPad}
  & \texttt{RMtac}, \texttt{hapticwam-teleop-raw}, \texttt{DM-DataClaw} (58 leaves), \texttt{TacRich-Manip}, \texttt{taf-dataset}, \texttt{VitaSet}, \texttt{deform360}
- & \texttt{RMtac}: 343 ep / 169k fr; \texttt{DataClaw} clean subset: 32,548 ep / 12.22M fr
- & Validated 7/7 through \texttt{StandardPad} trend UV pipeline; \texttt{DataClaw} restricted to 58 leaves passing strict ID/file-integrity audit. \\
+ & \texttt{RMtac}: 343 ep / 169k fr, \texttt{DataClaw} clean subset: 32,548 ep / 12.22M fr
+ & Validated 7/7 through \texttt{StandardPad} trend UV pipeline, \texttt{DataClaw} restricted to 58 leaves passing strict ID/file-integrity audit. \\
 \addlinespace[2pt]
  & \texttt{OpenNeoData}, \texttt{OmniVitac}, \texttt{FreeTacMan}, \texttt{exUMI}, \texttt{eyeglasses\_grasp\_250episode}, \texttt{FuSe}, \texttt{TacDuo}, \texttt{TacQuad}, \texttt{FoundationTactile}, \texttt{VidTouch}, \texttt{DreamTac}, \texttt{HapTile}, etc.
- & \texttt{OpenNeoData}: 228,315 ep / 540.2M fr; \texttt{eyeglasses}: 250 ep / 112k fr; \texttt{DreamTac}: 703 ep; \texttt{HapTile}: 1,699 ep
+ & \texttt{OpenNeoData}: 228,315 ep / 540.2M fr, \texttt{eyeglasses}: 250 ep / 112k fr, \texttt{DreamTac}: 703 ep, \texttt{HapTile}: 1,699 ep
  % [Wording] Replaced "corpora" with "datasets" for consistency across the paper.
  & Additional parallel-gripper / UMI visuo-tactile datasets staged for cross-source and cross-sensor evaluation. \\
 \midrule
 Dexterous (Other) \& Benchtop
  & \texttt{DexTacWAM} (7 repos), \texttt{sparsh-skin-dataset}, \texttt{wirefishing-m}, \texttt{ego\_2\_tianji}
- & \texttt{DexTacWAM}: 1,083 ep / 655,562 fr (Sharpa); \texttt{wirefishing}: 14 ep
+ & \texttt{DexTacWAM}: 1,083 ep / 655,562 fr (Sharpa), \texttt{wirefishing}: 14 ep
  & Non-primary dexterous hands (Sharpa RHS, Allegro, ZYHand) for cross-embodiment transfer. \\
 \addlinespace[2pt]
  & \texttt{touch-slide}, \texttt{React}, \texttt{GelSLAM\_dataset}, \texttt{MLLM-Fabric}, \texttt{Language\_Tactile}, \texttt{sparsh-x-dataset}, \texttt{Gelsight-Welds}, \texttt{vibrosense}
@@ -83,8 +181,8 @@ Dexterous (Other) \& Benchtop
 \midrule
 Human / Glove (Future Transfer)
  & \texttt{PsiBotAI/\allowbreak SynData} (\texttt{glove-with-tactile}), \texttt{Xspark-HumanTouch}, \texttt{Daimon-Infinity} (\texttt{DataDex}/\allowbreak \texttt{TacExo}), \texttt{PalmDex}, \texttt{LET-Dex-Dataset}, \texttt{EgoTactile}, \texttt{FusionX}, \texttt{ego-tactile-manipulation}
- & \texttt{SynData} tactile: 36,780 clips / 5.24M fr; \texttt{Xspark}: 17,608 ep / 28.67M fr; \texttt{DataDex/\allowbreak TacExo}: 11,315 ep / 5.04M fr; \texttt{PalmDex}: 2,849 ep / 1.80M fr
- & Human hand pose + tactile gloves/exoskeletons; retained for future human-to-robot representation alignment rather than robot-embodiment probing. \\
+ & \texttt{SynData} tactile: 36,780 clips / 5.24M fr, \texttt{Xspark}: 17,608 ep / 28.67M fr, \texttt{DataDex/\allowbreak TacExo}: 11,315 ep / 5.04M fr, \texttt{PalmDex}: 2,849 ep / 1.80M fr
+ & Human hand pose + tactile gloves/exoskeletons, retained for future human-to-robot representation alignment rather than robot-embodiment probing. \\
 \midrule
 Audit Exclusions
  & \texttt{10Kh-RealOmin-OpenData}, \texttt{AgiBotWorld-Beta}, \texttt{LET-Base-Dataset}, \texttt{HRDexDB} (\texttt{human}/\allowbreak \texttt{robotiq}/\allowbreak \texttt{allegro}/\allowbreak \texttt{inspire}), \texttt{TouchScale}, \texttt{CAWM}
@@ -108,11 +206,11 @@ The reconstruction encoder uses \texttt{force\_en\-coder\_zero}.
 \paragraph{L0.0 Contract Audit and Known Diagnostics.}
 % [Wording] Replaced explanatory parentheticals in Appendix B and C with flat declarative prose.
 In our automated L0.0 contract audit, 909 leaf UV contact declarations and 122 TacVerse validity declarations passed schema verification.
-For Route~A, solver convergence flags (\texttt{solver\_success}) and per-frame fingertip RMS residuals are logged explicitly, such as 22.96~mm left and 41.97~mm right on \texttt{SharpaDex} ep20; frames hitting the 40-evaluation cap are retained with \texttt{solver\_success=False} and should be filtered by residual before serving as kinematic ground truth.
+% Distinguish diagnostic reporting from filtering guidance.
+For Route~A, solver convergence flags (\texttt{solver\_success}) and per-frame fingertip RMS residuals are logged explicitly, such as 22.96~mm left and 41.97~mm right on \texttt{SharpaDex} ep20. Frames hitting the 40-evaluation cap are retained with \texttt{solver\_success=False} and should be filtered by residual before serving as kinematic ground truth.
 For Route~B, automated TacVerse reference frames are static maximum-aperture \emph{candidates} rather than guaranteed zero-contact ground truth, right-hand TacVerse UV maps currently reuse the left-hand correspondence as diagnostic \texttt{unvalidated-mapping}, and the offline adaptive-morphology fitting procedure generating \texttt{fixed\_mapping.h5} is slated for standalone release.
 
-% [Formatting] Anchor Fig. 9 [t] and Tables 6--7 [b] on Page 14 alongside Appendices C--E.
-\clearpage
+% Let the appendix flow around the relocated derivations without a forced break.
 
 \begin{figure*}[t]
     \centering
@@ -138,7 +236,8 @@ For Route~B, automated TacVerse reference frames are static maximum-aperture \em
 \textbf{Diagnostic Axis} & \textbf{Controlled Variants} & \textbf{Pre-train Val} & \textbf{Spatial Area (Val)} \\
 \midrule
 % Use the surrounding typeface for all model names and sizes so comparisons read consistently.
-Architecture & TouchDojo-0 vs.\ ViT & TouchDojo-0 scales; ViT~M/L collapse & \tbd \\
+% Separate the two original observations with a period.
+Architecture & TouchDojo-0 vs.\ ViT & TouchDojo-0 scales. ViT~M/L collapse & \tbd \\
 \addlinespace[2pt]
 Latent Form & SharpaWave Deform Encoder (global 512d) vs.\ 2D spatial latent & $0.0130$ flat vs.\ $2.5\times 10^{-4}$ & \tbd \\
 \addlinespace[2pt]
@@ -184,34 +283,52 @@ LingBot-Touch S16 & 0.09 & $-17.7$ & 0.86 & 0.78 \\
 % [Wording] Removed em dashes and rewrote in plain narrative order without parentheses.
 Probe hyperparameters consist of learning rate, epochs, and $k$ for $k$-NN, selected exclusively on the 5\% episode-level validation split (seed 42).
 Formal benchmark runs use at least 3 probe seeds and episode-grouped bootstrap resampling to compute 95\% confidence intervals, alongside paired permutation tests on identical evaluation samples.
-All reports record valid sample counts, bad sample counts, and explicit \texttt{null} entries for undefined metrics; for example, contact MAE on non-contact frames is never zero-filled.
-% [Wording] Updated table reference from tab:l1_readability to tab:l1_full_scaling
+% Separate the missing-value example from the reporting rule.
+All reports record valid sample counts, bad sample counts, and explicit \texttt{null} entries for undefined metrics. For example, contact MAE on non-contact frames is never zero-filled.
+% Cite the gated and MLP table directly
 % because TouchDojo-0-T-XL^\ddagger is now reported in the full appendix table.
 % Avoid an ambiguous shortened checkpoint name.
 % T stands for Temporal and identifies the multi-frame variant with 16 input frames.
-In Appendix Table~\ref{tab:l1_full_scaling}, TouchDojo-0-T-XL$^\ddagger$ denotes a second checkpoint of the same model evaluated under the same protocol.
+In Appendix Table~\ref{tab:l1_per_seed_gated_mlp}, TouchDojo-0-T-XL$^\ddagger$ denotes a second checkpoint of the same model evaluated under the same protocol.
 
-% [Formatting] Put Appendix C in the left column and Appendices D--E in the right column for balanced height on Page 14.
-\newpage
+% Document the transformer separately from the two convolutional reference models.
+\subsection{Vision transformer reconstruction}
+\label{app:vit_reconstruction}
+% Keep the encoder output prominent and describe patch projection and decoding inline.
+% Name the per-hand input without implying sequential execution.
+We encode each hand's tile separately and share the patch projection and transformer across devices. For each nonoverlapping patch $P_j$, we add a two-dimensional position embedding $\mathbf e_j$ to the projected input to form the token \mbox{$\mathbf h_{t,j} = W_{\rm in}\operatorname{vec}(X_t[P_j])+\mathbf e_j$}. The vision transformer $E_\theta$~\citep{dosovitskiy2021image} maps these tokens to a spatial grid
+\begin{equation}
+ Z_t = E_\theta(\{\mathbf h_{t,j}\}_j).
+\label{eq:encoder}
+\end{equation}
+At each location $j$, the head $D_\psi$ reconstructs the patch as $\operatorname{vec}(\widehat X_t[P_j]) = D_\psi(Z_{t,j})$ using layer normalization and a shared linear projection. We reconstruct the input frame with the masked loss in Eq.~\eqref{eq:masked}. For frozen probing, discarding $D_\psi$ leaves the spatial token grid $Z_t$ as the encoder output.
+
+% Let the appendix flow around the relocated derivations without a forced break.
 \section{Extended Tactile Dataset Inventory and Audit}
 \label{app:inventory}
 % [Wording] Replaced L1b code with unified Physical task-family terminology.
 % [Wording] Replaced "corpora" with "datasets" for consistency across the paper.
 Beyond the six primary unified datasets in Table~\ref{tab:dataset_stats}, we audited and staged a broader pool of tactile and manipulation datasets for downstream Physical force verification, cross-embodiment/cross-sensor transfer, and future human-to-robot pre-training (Table~\ref{tab:extended_inventory}).
 
-% [Formatting] Flush earlier floats so Diagnostics (Appendix E) starts cleanly with Fig. 9 and Tables 6--7 on one page.
+% Let the appendix flow around the relocated derivations without a forced break.
 
-\FloatBarrier
 
 \section{Additional Diagnostic Analyses}
 \label{app:diagnostics}
+% Preserve the five-column comparison here for optional use without adding a float.
+% \begin{figure*}[t]
+% \centering
+% \includegraphics[width=0.81\textwidth]{img/fig4_l0_qualitative_v2.png}
+% \caption{\textbf{Reconstruction from the latent code.} Each row uses one linear color scale from zero to the target peak. TouchDojo-0-XL and TouchDojo-0-M recover localized peaks on SharpaDex, FTP-1, and TacVerse. The SharpaWave Deform Encoder (Large) produces a similar spatial pattern across inputs. ViT-M predicts zero on all three examples.}
+% \label{fig:l0_qualitative_full}
+% \end{figure*}
+
 % [Structural] Updated cross-reference after splitting former Sec. 5.2 (sec:exp_results)
 % into Sec. 5.2 (sec:exp_scaling) and Sec. 5.3 (sec:exp_probing).
 Table~\ref{tab:ablations} summarizes the six controlled diagnostic axes in \bench{}, Table~\ref{tab:pilot_area} gives the per-hand pilot contact-area linear probe breakdown, and Figure~\ref{fig:scale_probe_diag} provides the $20\times 20$ peak-contact scaling zoom and per-seed frozen probe stability diagnostics referenced in Sections~\ref{sec:exp_scaling}--\ref{sec:exp_probing}.
 
-% [Formatting] Start Extended Closed-Loop Simulation (Appendix F) cleanly so Tables 8--9 share a page with their prose.
+% Let the appendix flow around the relocated derivations without a forced break.
 
-\clearpage
 
 % [Formatting] Replace side-caption minipage and mismatched \resizebox scaling with matched
 % readable typography, standard bottom captions, and compact caption skips so Tables 8--10
@@ -316,7 +433,8 @@ I-JEPA (scratch) & 0.0137 & 0.1118 & 0.0003 & 0.0556 & 0.7265 & $-0.6815$ & 0.98
 DINOv3 ViT-S/16 & 0.011 & 0.010 & 0.006 & 0.004 & 0.714 & 0.741 & 0.987 & 1.065 & 0.002 & 0.415 \\
 \bottomrule
 \end{tabular}
-\caption{Deterministic compact-probe results on \texttt{SharpaDex} validation (split \texttt{f34c05f5a494\ldots}). Ridge$^*$ and kNN$^*$ have unique solutions and therefore no seed rows; learned probes are reported per seed in Tables~\ref{tab:l1_per_seed_linear_att} and~\ref{tab:l1_per_seed_gated_mlp}. Force is macro $R^2$, dF4 is four-frame UV change NRMSE, and Event/Phase are macro-F1. $^\dagger$ denotes 32 frames and $^\ddagger$ the corrected TouchDojo-0-T-XL checkpoint. Scratch denotes training from random initialization.}
+% Separate deterministic and learned probe reporting.
+\caption{Deterministic compact-probe results on \texttt{SharpaDex} validation (split \texttt{f34c05f5a494\ldots}). Ridge$^*$ and kNN$^*$ have unique solutions and therefore no seed rows. Learned probes are reported per seed in Tables~\ref{tab:l1_per_seed_linear_att} and~\ref{tab:l1_per_seed_gated_mlp}. Force is macro $R^2$, dF4 is four-frame UV change NRMSE, and Event/Phase are macro-F1. $^\dagger$ denotes 32 frames and $^\ddagger$ the corrected TouchDojo-0-T-XL checkpoint. Scratch denotes training from random initialization.}
 \label{tab:l1_deterministic}
 \end{table*}
 
@@ -451,7 +569,8 @@ Encoder names and footnote conventions follow Table~\ref{tab:l1_deterministic}.
  & 2 & 0.0227 & 0.0185 & 0.6350 & 0.9906 & 0.0000 & 0.3594 & 0.4613 & 1.2861 & 0.6495 & 0.9926 & 0.0000 & 0.3846 \\
 \bottomrule
 \end{tabular}
-\caption{Per-seed frozen-probe scores on \texttt{SharpaDex} validation (split \texttt{f34c05f5a494\ldots}) for the linear (left) and attentive (right) probes. Values are individual seed scores rather than three-seed means. Area and Int.\ are MAE (pp and gray levels), Force is macro $R^2$, dF4 is four-frame UV change NRMSE, and Event/Phase are macro-F1. Encoder names, $^\dagger$ (32 frames), $^\ddagger$ (corrected checkpoint), and scratch/continued suffixes follow Table~\ref{tab:l1_deterministic}; deterministic Ridge$^*$ and kNN$^*$ scores appear there.}
+% Give the deterministic table reference its own sentence.
+\caption{Per-seed frozen-probe scores on \texttt{SharpaDex} validation (split \texttt{f34c05f5a494\ldots}) for the linear (left) and attentive (right) probes. Values are individual seed scores rather than three-seed means. Area and Int.\ are MAE (pp and gray levels), Force is macro $R^2$, dF4 is four-frame UV change NRMSE, and Event/Phase are macro-F1. Encoder names, $^\dagger$ (32 frames), $^\ddagger$ (corrected checkpoint), and scratch/continued suffixes follow Table~\ref{tab:l1_deterministic}. Deterministic Ridge$^*$ and kNN$^*$ scores appear there.}
 \label{tab:l1_per_seed_linear_att}
 \end{table*}
 
@@ -565,5 +684,91 @@ Encoder names and footnote conventions follow Table~\ref{tab:l1_deterministic}.
 \end{tabular}
 \caption{Per-seed frozen-probe scores on \texttt{SharpaDex} validation (split \texttt{f34c05f5a494\ldots}) for the gated (left) and MLP (right) probes. Values are individual seed scores rather than three-seed means. Metric definitions, encoder names, $^\dagger$ (32 frames), $^\ddagger$ (corrected checkpoint), and scratch/continued suffixes follow Table~\ref{tab:l1_deterministic}. The three-seed mean of the corrected TouchDojo-0-T-XL MLP Event F1 is $0.21\%$.}
 \label{tab:l1_per_seed_gated_mlp}
-\label{tab:l1_full_scaling}
+\end{table*}
+
+% Preserve all 22 comparisons underlying the ranking alongside the per-seed results.
+\begin{table*}[p]
+    \centering
+    \footnotesize
+    % Give two-line family labels enough vertical space.
+    \renewcommand{\arraystretch}{1.04}
+    % Redistribute space freed by shorter labels to avoid enlarging the scaled table.
+    \setlength{\tabcolsep}{4.5pt}
+    \resizebox{\textwidth}{!}{%
+        \begin{tabular}{ll cccc cccc cccc}
+            \toprule
+            \multirow{2}{*}{\textbf{Family}} & \multirow{2}{*}{\textbf{Encoder}}
+            & \multicolumn{4}{c}{Area MAE ($10^{-2}$ pp) ($\downarrow$)}
+            & \multicolumn{4}{c}{Intensity MAE ($10^{-3}$ gray) ($\downarrow$)}
+            & \multicolumn{4}{c}{Force $R^2$ ($\times100$) ($\uparrow$)} \\
+            \cmidrule(lr){3-6} \cmidrule(lr){7-10} \cmidrule(lr){11-14}
+            &
+            & \textbf{Gated} & \textbf{MLP} & \textbf{Ridge$^*$} & \textbf{kNN$^*$}
+            & \textbf{Gated} & \textbf{MLP} & \textbf{Ridge$^*$} & \textbf{kNN$^*$}
+            & \textbf{Gated} & \textbf{MLP} & \textbf{Ridge$^*$} & \textbf{kNN$^*$} \\
+            \midrule
+            % Group variants by family and leave the aggregate ordering to the rank plot.
+            \multirow{3}{*}{JEPA-based} & LingBot-Touch Small16 & 4.73 & 5.53 & 2.42 & 2.19 & 73.4 & 65.4 & 11.2 & 9.8 & 68.1 & 68.5 & 71.5 & 73.2 \\
+             & LingBot-Touch Small32$^\dagger$ & 4.49 & 5.74 & 2.58 & 2.16 & 37.5 & 62.2 & 11.8 & 9.4 & 67.5 & 67.9 & 71.4 & 74.2 \\
+             & Tactile-JEPA (DECO) & 7.38 & 6.55 & 2.55 & 2.35 & 76.5 & 98.2 & 10.9 & 9.9 & 53.3 & 55.9 & 64.0 & 59.7 \\
+            \midrule
+            \multirow{4}{*}{Optical Tactile} & Sparsh V-JEPA Base & 3.6 & 10.0 & 1.3 & 1.5 & 39 & 86 & 2 & 4 & 53.3 & 55.6 & 75.2 & 71.6 \\
+            % Reserve suffixes for UV training variants so the direct probe uses the base name.
+             & AnyTouch 2 & 4.7 & \textbf{3.7} & 1.1 & 1.0 & \textbf{25} & \textbf{36} & 5 & 4 & 68.0 & 70.2 & 74.2 & 77.5 \\
+             & AnyTouch 2 (scratch) & 10.29 & 11.07 & 1.43 & 9.41 & 81.9 & 93.4 & 2.1 & 38.1 & $-1.9$ & $-1.4$ & 73.9 & $-48.9$ \\
+             & AnyTouch 2 (continued) & 10.66 & 10.97 & 1.17 & 14.45 & 82.8 & 87.1 & 2.2 & 68.5 & $-1.9$ & $-1.4$ & 72.3 & $-73.3$ \\
+            \midrule
+            \multirow{5}{*}{Vision SSL} & V-JEPA 2 ViT-L/16 & 4.2 & 6.4 & 1.6 & 1.5 & 39 & 44 & 8 & 6 & 66.1 & 65.8 & 68.7 & 66.9 \\
+             & V-JEPA 2 (scratch) & 10.66 & 10.72 & 1.74 & 7.99 & 94.5 & 103.0 & 4.7 & 27.5 & $-1.9$ & $-1.4$ & 64.1 & $-53.4$ \\
+             & I-JEPA ViT-H/14 & \textbf{3.5} & 7.2 & \textbf{0.8} & \textbf{0.8} & 68 & 66 & 3 & 3 & 68.6 & 63.9 & 74.4 & 72.1 \\
+             & I-JEPA (scratch) & 9.98 & 11.15 & 1.37 & 11.18 & 91.2 & 89.4 & \textbf{0.3} & 55.6 & $-1.9$ & $-1.4$ & 72.7 & $-68.2$ \\
+             & DINOv3 ViT-S/16 & \textbf{3.5} & 4.6 & 1.1 & 1.0 & 26 & 53 & 6 & 4 & 65.8 & 65.8 & 71.4 & 74.1 \\
+            \midrule
+            Single-frame CNN & TouchDojo-0 (Ours) & 9.12 & 5.98 & 0.81 & 0.83 & 140.6 & 65.4 & 1.2 & \textbf{1.9} & \textbf{69.5} & \textbf{72.2} & \textbf{76.5} & \textbf{78.7} \\
+            Multi-frame CNN & TouchDojo-0-T (Ours) & 4.80 & 4.14 & 0.98 & 1.02 & 52.4 & 61.7 & 1.5 & 2.0 & 68.3 & 70.3 & 74.0 & 76.9 \\
+            \bottomrule
+        \end{tabular}%
+    }
+    \par\vspace{1.0pt}
+    % Redistribute space freed by shorter labels to avoid enlarging the scaled table.
+    \setlength{\tabcolsep}{4.5pt}
+    \resizebox{\textwidth}{!}{%
+        \begin{tabular}{ll cccc ccc ccc}
+            \toprule
+            \multirow{2}{*}{\textbf{Family}} & \multirow{2}{*}{\textbf{Encoder}}
+            & \multicolumn{4}{c}{4-frame UV change NRMSE ($\downarrow$)}
+            & \multicolumn{3}{c}{\textbf{Predictive}: Event F1 ($\uparrow$)}
+            & \multicolumn{3}{c}{\textbf{Predictive}: Phase F1 ($\uparrow$)} \\
+            \cmidrule(lr){3-6} \cmidrule(lr){7-9} \cmidrule(lr){10-12}
+            &
+            & \textbf{Gated} & \textbf{MLP} & \textbf{Ridge$^*$} & \textbf{kNN$^*$}
+            & \textbf{Gated} & \textbf{MLP} & \textbf{kNN$^*$}
+            & \textbf{Gated} & \textbf{MLP} & \textbf{kNN$^*$} \\
+            \midrule
+            % Group variants by family and leave the aggregate ordering to the rank plot.
+            \multirow{3}{*}{JEPA-based} & LingBot-Touch Small16 & 0.970 & 0.972 & 0.972 & 1.035 & 17.5 & 16.0 & 35.1 & 44.8 & 46.8 & 54.2 \\
+             & LingBot-Touch Small32$^\dagger$ & 0.980 & 0.984 & 0.978 & 1.048 & 11.5 & 6.2 & 23.2 & 42.1 & 42.0 & 48.5 \\
+             & Tactile-JEPA (DECO) & 0.994 & 0.995 & 0.991 & 1.058 & 0.0 & 0.0 & 46.9 & 32.7 & 32.7 & 59.2 \\
+            \midrule
+            \multirow{4}{*}{Optical Tactile} & Sparsh V-JEPA Base & 0.989 & 0.993 & 0.973 & 1.034 & 0.0 & 0.0 & 0.2 & 31.9 & 33.2 & 39.0 \\
+            % Reserve suffixes for UV training variants so the direct probe uses the base name.
+             & AnyTouch 2 & \textbf{0.965} & 0.987 & 0.969 & 1.014 & 0.0 & 0.0 & 7.0 & 42.0 & 40.9 & 46.4 \\
+             & AnyTouch 2 (scratch) & 1.000 & 1.000 & 0.982 & 1.047 & 0.0 & 0.0 & 0.0 & 7.6 & 14.0 & 10.1 \\
+             & AnyTouch 2 (continued) & 1.000 & 1.000 & 0.980 & 1.087 & 0.0 & 0.0 & 0.0 & 7.6 & 14.0 & 11.9 \\
+            \midrule
+            \multirow{5}{*}{Vision SSL} & V-JEPA 2 ViT-L/16 & 0.976 & 0.975 & 0.970 & 1.032 & 29.7 & 47.0 & 59.4 & 56.9 & 64.4 & 67.7 \\
+             & V-JEPA 2 (scratch) & 1.000 & 1.000 & 0.988 & 1.045 & 0.0 & 0.0 & 0.0 & 7.6 & 14.0 & 19.2 \\
+             & I-JEPA ViT-H/14 & 0.988 & 0.992 & 0.983 & 1.067 & 0.0 & 0.0 & 0.6 & 35.8 & 35.9 & 41.6 \\
+             & I-JEPA (scratch) & 1.000 & 1.000 & 0.983 & 1.062 & 0.0 & 0.0 & 0.0 & 7.6 & 14.0 & 8.6 \\
+             & DINOv3 ViT-S/16 & 0.990 & 0.991 & 0.987 & 1.065 & 0.0 & 0.0 & 0.2 & 36.1 & 36.1 & 41.5 \\
+            \midrule
+            Single-frame CNN & TouchDojo-0 (Ours) & 0.988 & 0.985 & 0.981 & 1.058 & 0.0 & 0.0 & 0.3 & 36.0 & 36.0 & 41.6 \\
+            Multi-frame CNN & TouchDojo-0-T (Ours) & 0.977 & \textbf{0.961} & \textbf{0.963} & \textbf{0.997} & \textbf{65.5} & \textbf{74.0} & \textbf{59.6} & \textbf{72.6} & \textbf{85.5} & \textbf{69.7} \\
+            \bottomrule
+        \end{tabular}%
+    }
+    % Combine checkpoint selection with the comparison to avoid repeating the reporting verb.
+    \caption{Results on the SharpaDex validation set. Both panels compare the same 14 checkpoints, including TouchDojo-0-XL and TouchDojo-0-T-L, the best overall performers in their respective families. We report macro $R^2$ across fingers for Force and macro-F1 (\%) for Event and Phase. Our protocol limits Ridge to regression, so we omit it from both classification tasks. Asterisks mark compact probes, and $^\dagger$ indicates a 32-frame input. Scratch denotes training from random initialization. Boldface marks the best result in each column.}
+
+    \label{tab:probe_all}
 \end{table*}

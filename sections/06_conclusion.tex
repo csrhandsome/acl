@@ -1,14 +1,12 @@
 \section{Conclusion}
 \label{sec:conclusion}
 
-% Link the shared atlas to cross-embodiment pretraining and evaluation.
-We introduce \bench{}, a unified dataset and benchmark for general-purpose tactile representation learning. Through MorphRetarget, we map tactile signals from heterogeneous sensors and robotic hands onto a shared MANO UV atlas for cross-embodiment pretraining and evaluation.
-
-% Summarize the progression from spatial to physical and predictive tasks.
-Our experiments show that visual foundation models can recover spatial contact properties even without tactile pretraining. The benefits of tactile pretraining become more pronounced in force estimation, while temporal modeling yields the largest gains in predicting future contact states.
-
-% Close on transfer to a hand unseen during encoder pretraining and identify the simulation baseline.
-In simulation on the Rysen Apex Hand, an embodiment unseen during encoder pretraining, TouchDojo-0-T improves closed-loop manipulation performance over the policy without tactile input, particularly on the sequential Rubik's Cube task. These results suggest that a unified spatial representation can help tactile encoders generalize across robotic hands with different morphologies and sensor layouts.
+% Keep the findings and simulation control in one paragraph without repeating the mapping procedure.
+% Name the embodiment scope explicitly and name the vision encoders without assuming a model category.
+We introduce \bench{}, a cross-embodiment dataset and benchmark for general-purpose tactile representation learning on robotic hands and grippers.
+Even without tactile pretraining, pretrained vision encoders capture spatial contact properties such as contact area and intensity.
+The benefits of tactile pretraining become more pronounced in force estimation, while temporal modeling yields the largest gains in predicting future contact states.
+In simulation, TouchDojo-0-T improves mean success over the policy without tactile input on the Rysen Apex Hand, which was unseen during pretraining.
 
 \section*{Limitations}
 \label{sec:limitations}

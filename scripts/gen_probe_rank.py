@@ -15,9 +15,9 @@ from paperkit import Canvas
 
 
 def column_ranks():
-    # Share the same midranks with the task breakdown preview.
-    source = (ROOT / 'sections/05_experiments.tex').read_text()
-    table = source.split(r'\label{tab:l1_readability}')[0].rsplit(r'\begin{table*}', 1)[1]
+    # Table 3 replaces the plot but still averages all 22 appendix columns.
+    source = (ROOT / 'sections/appendix.tex').read_text()
+    table = source.split(r'\label{tab:probe_all}')[0].rsplit(r'\begin{table*}', 1)[1]
     data = {}
     for line in table.splitlines():
         # Read plain model labels, including TouchDojo-0-T-L, directly from numeric rows.

@@ -1,40 +1,31 @@
 \section{The \bench{} Benchmark}
 \label{sec:benchmark}
-% Match the two probe families evaluated in Stage 2.
 Two contacts on opposite sides of a fingertip can activate the same number of observed texels. An area probe assigns them the same target, whereas a localization metric distinguishes them. \bench{} evaluates which properties of contact survive encoding, which linear and nonlinear probes can recover, and whether a policy can exploit them during manipulation.
 
-\begin{figure}[t]
-    \centering
-    \IfFileExists{img/fig_architecture.png}{%
-        \includegraphics[width=\columnwidth]{img/fig_architecture.png}%
-    }{%
-        \includegraphics[width=\columnwidth]{figure/benchmark_architecture.pdf}%
-    }
-    % Use the same temporal model name as the baseline section.
-    \caption{\textbf{Reference encoders.} TouchDojo-0 receives one frame. TouchDojo-0-T receives the last 16 frames and adds a difference decoder (dashed). Both reconstruct the latest frame from the spatial features.}
-    \label{fig:architectures}
-\end{figure}
-
+% Keep the benchmark focused on evaluation, with encoder design in Section 3.
 \subsection{Evaluation protocol}
 \label{sec:taxonomy}\label{sec:hierarchy}
 We use the hand coordinates of Sec.~\ref{sec:data_contract} and split each dataset by episode before extracting temporal windows. All models eligible for a task share the same test frames. We fix sensor calibration and contact thresholds before testing. We average frame errors within each episode, then weight episodes equally.
 
 \paragraph{Stage 1. Reconstruction.}
-Each model reconstructs the UV field from its latent code alone (Fig.~\ref{fig:l0_qualitative}). Its native decoder tests the full autoencoder. To control for decoder capacity, we also specify a common decoder architecture fitted separately to each frozen encoder. We measure mean absolute error on active and inactive observed texels separately, contact-mask IoU, and relative error in summed response on frames with positive reference sums. An all-zero prediction can achieve low global error on sparse inputs but has zero overlap with every nonempty contact.
+% Name all four reconstruction models and limit the protocol to the evaluations performed.
+We train TouchDojo-0, TouchDojo-0-T, SharpaWave Deform Encoder, and ViT to reconstruct the tactile field $X_t$. We measure reconstruction loss on the validation set and compare reconstructed fields with the ground truth to assess how well the models preserve the location and intensity of contact peaks (Fig.~\ref{fig:l0_qualitative}).
 
 \paragraph{Stage 2. Frozen probes.}
-% Restore the sentence break before the single-frame protocol.
-We freeze each encoder and evaluate linear and nonlinear probes on the same data splits. Spatial and physical probes use a single frame. For prediction, all models receive the same history. We concatenate the outputs of frame encoders in temporal order before applying the readout. Cross-source tests exclude the target source from pretraining and probe fitting.
+% Specify the time of the probe target without constraining the encoder input.
+We freeze each encoder and evaluate linear and nonlinear probes on the same data splits. Spatial and physical probes estimate contact properties at each frame. For prediction, all models receive the same history. We concatenate the outputs of frame encoders in temporal order before applying the readout. Cross-source tests exclude the target source from pretraining and probe fitting.
 
 \paragraph{Stage 3. Closed-loop control.}
-In simulation, we train a policy head of identical capacity on each frozen encoder. We match tactile token count, demonstrations, and training budget. We pair rollouts by object and initial state and measure the difference in task success relative to a vision-only policy.
+% Match the student architecture and no-touch control described in the experiments.
+In simulation, we train student policies with the same architecture using features from different frozen tactile encoders. We match tactile token count, demonstrations, and training budget. We pair rollouts by object and initial state and compare task success rates against a student without tactile input.
 
 \subsection{Probing tasks and metrics}
 \label{sec:probing_tasks}
 \paragraph{Spatial structure.}
 For sensor region $\mathcal R$, let $V_t=\{u\in\mathcal R:m_t(u)=1\}$ denote observed texels and $A_t=\{u\in V_t:X_t(u)>\tau\}$ those exceeding the sensor's contact threshold $\tau$. The regional response and active fraction are
 \begin{equation}
-  s_t=\sum_{u\in V_t}X_t(u),\qquad
+  % Keep the two regional metrics together with a single quad.
+  s_t=\sum_{u\in V_t}X_t(u),\quad
   a_t=\frac{|A_t|}{|V_t|}.
   \label{eq:bench_area}
 \end{equation}
@@ -46,31 +37,10 @@ We require synchronized, independently calibrated force and torque labels. At ea
 \paragraph{Prediction.}
 From the 16 frames ending at $t$, we predict the change $F_{t+k}-F_t$ in normal force at horizon $k>0$. We score the change in $s_t$ separately, using mean absolute error for both tasks. We report macro-F1 for onset and offset in $(t,t+k]$ and phase at $t+k$ (no contact, onset, loading, unloading, release). We score incipient slip by event F1 only where verified events and synchronized shear and wrench labels are available.
 
-\IfFileExists{img/fig4_l0_qualitative_v2.png}{%
-    \begin{figure*}[t]
-        \centering
-        \includegraphics[width=0.81\textwidth]{img/fig4_l0_qualitative_v2.png}
-        \caption{\textbf{Reconstruction from the latent code.} Each row uses one linear color scale from zero to the target peak. TouchDojo-0-XL and TouchDojo-0-M recover localized peaks on SharpaDex, FTP-1, and TacVerse. The SharpaWave Deform Encoder (Large) produces a similar spatial pattern across inputs. ViT-M predicts zero on all three examples.}
-        \label{fig:l0_qualitative}
-    \end{figure*}
-}{%
-    \begin{figure}[t]
-        \centering
-        \includegraphics[width=0.91\columnwidth]{figure/reconstruction.pdf}
-        \caption{\textbf{Reconstruction from the latent code.} Each row spans zero to the target peak. The spatial CNN (TouchDojo-0-XL) tracks the contact locations. The Sharpa encoder (Large) returns a similar pattern across inputs. Row scaling makes that pattern brighter on FTP-1.}
-        \label{fig:l0_qualitative}
-    \end{figure}
-}
-
-\subsection{Single-frame and temporal baselines}
-\label{sec:touchdojo0}
-TouchDojo-0 and TouchDojo-0-T share a spatial architecture (Fig.~\ref{fig:architectures}). TouchDojo-0 encodes one $128\times128$ hand tile. The temporal variant stacks 16 consecutive tiles along the channel dimension, so the first convolution can combine measurements at the same material location across time. Three residual stages with depthwise separable convolutions and a pointwise projection yield a $16\times16$ feature grid with 32 to 512 channels across sizes.
-
-A decoder with three pixel-shuffle stages reconstructs $X_t$ from the grid. An InfoNCE loss~\cite{oord2018cpc} pairs pooled features from neighboring frames or windows within an episode. The two variants optimize
-\begin{equation}
- \mathcal L_{\rm base}=\mathcal L_{\rm rec}
- +\lambda_c\mathcal L_{\rm NCE}
- +\delta_{\rm temp}\lambda_d\mathcal L_{\rm diff},
- \label{eq:bench_train}
-\end{equation}
-where $\lambda_c$ and $\lambda_d$ weight the auxiliary losses and $\delta_{\rm temp}$ is one for the temporal model and zero otherwise. The difference decoder reconstructs $X_t-X_{t-1}$ within the input window. The predictive probe in Sec.~\ref{sec:probing_tasks} tests changes beyond that window.
+% Name TouchDojo-0-XL consistently in the caption and header. Show XL beside the target and both baselines in a single column.
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\columnwidth]{img/fig5_reconstruction_v4.png}
+    \caption{TouchDojo-0-XL tracks the contact peaks. SharpaWave (Large) repeats a similar pattern, and ViT-M predicts zero. Each row spans zero to the ground-truth (GT) peak on a linear scale.}
+    \label{fig:l0_qualitative}
+\end{figure}

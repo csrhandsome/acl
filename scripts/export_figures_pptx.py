@@ -65,7 +65,8 @@ MAIN_FIGURES: List[Tuple[str, str, str, Optional[str]]] = [
     # The overview includes both routes, so omit the duplicate pipeline slide.
     ("Figure 3", "Gripper Retargeting Generalization", "img/fig7_gripper_retarget_generalization.svg", None),
     ("Figure 4", "Encoder Architectures", "img/fig_architecture.svg", None),
-    ("Figure 5", "Qualitative Reconstruction (L0)", "img/fig4_l0_qualitative_v2.svg", None),
+    # Match the four-column reconstruction comparison in the paper.
+    ("Figure 5", "Qualitative Reconstruction (L0)", "img/fig5_reconstruction_v4.svg", None),
     ("Figure 6", "Scaling Law", "img/fig_scaling_law.svg", None),
     ("Figure 7", "Simulation Rollouts", "img/fig_sim_rollout.svg", "scripts/gen_fig_sim_rollout.py"),
 ]

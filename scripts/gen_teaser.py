@@ -83,9 +83,13 @@ def draw():
         tile(robot,x+4.8,y)
         cv.arrow([(x+1.15,y),(x-1.15,y)],color=color,lw=.65,head=.95)
         cv.text(x,y-6.0,name,size=SZ_BODY,weight='bold',color=color)
-    # The long arrows point from MANO toward the aligned views, opposite the short arrows.
-    for end_x, end_y, source_y in [(35,39,32),(33,27.1,27),(35,14,22)]:
-        cv.arrow([(20.8,source_y),(end_x,end_y)],color='#496780',lw=.78,head=1.45)
+    # Curve the outer MANO arrows symmetrically, keeping the middle arrow horizontal.
+    style = dict(color='#496780', lw=.78, head=1.45)
+    cv.arrow([(20.8, 27.1), (33, 27.1)], **style)
+    for sign in (1, -1):
+        points = [(20.8 + 14.2*t, 27.1 + sign*(5 + 7*(2*t-t*t)))
+                  for t in np.linspace(0, 1, 49)]
+        cv.arrow(points, radius=0, **style)
     assert not cv.overlaps() and not cv.text_overlaps() and not cv.wire_crossings()
     cv.save('img/teaser_morphretarget',formats=('png','svg'))
 

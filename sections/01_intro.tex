@@ -1,8 +1,9 @@
 % Number the single-column teaser first and keep it on the opening page.
 \begin{figure}[!t]
     \centering
-    \includegraphics[width=\columnwidth]{img/teaser_morphretarget.png}
-    % Explain the right-to-left device pairs and their shared target.
+    % Use the V3 curved grid to illustrate correspondence across sensor geometries.
+    \includegraphics[width=\columnwidth]{img/teaser_mapping_v3.png}
+    % Refer to the two circles here, since each device pair now reads left to right.
     \caption{\textbf{MorphRetarget} aligns each device (right) with MANO (left).}
     \label{fig:teaser}
 \end{figure}
@@ -40,22 +41,16 @@ Even where frozen probes are adopted \citep{chen2026uniforce,jiang2026taffoundat
     \label{fig:overview}
 \end{figure*}
 
-% [Wording] Removed the redundant three-stage summary sentence before the bullet list
-% and tightened each contribution bullet to eliminate repetition with the Abstract.
-To bridge both gaps, we introduce \bench{} (Figure~\ref{fig:overview}), a unified cross-embodiment tactile dataset, frozen representation benchmark, and pretrained encoder family grounded on a canonical MANO UV surface \citep{romero2017embodied}. Our contributions are fourfold:
+% Organize the contributions around the two barriers, our approach, and the findings.
+To bridge both gaps, we introduce \bench{} (Figure~\ref{fig:overview}), a unified cross-embodiment tactile dataset, frozen representation benchmark, and pretrained encoder family grounded on a canonical MANO UV surface \citep{romero2017embodied}. Our contributions are threefold:
 \begin{itemize}[leftmargin=*,nosep]
-    % [Wording] Named the retargeting contribution MorphRetarget (inspired by
-    % morphology-aware retargeting framing in Morphometric Imitation) to present
-    % it as a distinct proposed method, while retaining "dual-route" in the
-    % description to stay consistent with Sec. 3.2 and Figs. 1--2.
-    % Cite the opening figure and keep the contribution concise to preserve pagination.
-    \item \textbf{MorphRetarget} (Figure~\ref{fig:teaser}): Two routes map hands and grippers to a shared MANO UV atlas with fixed scaling and validity masks.
-    % [Wording] Replaced "corpora" with "datasets" for consistency with Abstract.
-    % [Wording] Replaced "Corpus" with "Dataset" for consistency across the paper.
-    \item \textbf{Unified Multi-Source Dataset:} Six dexterous-hand and parallel-gripper manipulation datasets standardized into a bimanual $128\times 256$ MANO UV format.
-    \item \textbf{Three-Stage Evaluation Suite:} A unified protocol linking latent-only UV reconstruction, standardized frozen probing across spatial, physical, and temporal targets, and closed-loop policy validation.
-    % [Wording] Replaced "corpus" with "dataset" for consistency across the paper.
-    % Use the same variant names as the results tables.
-    % T stands for Temporal and identifies the multi-frame variant with 16 input frames.
-    \item \textbf{TouchDojo-0 Family.} We train two 2D CNN baselines on the unified dataset, single-frame TouchDojo-0 and 16-frame TouchDojo-0-T.
+    % Use plain lead-ins and specify the information the evaluation should reveal.
+    \item We identify two key barriers to general-purpose tactile representation learning. Differences in sensor geometry hinder joint pretraining across embodiments, while inconsistent evaluation protocols make it difficult to determine what useful information tactile representations retain.
+    % Keep data unification and encoder pretraining together.
+    \item We introduce MorphRetarget (Figure~\ref{fig:teaser}), which maps tactile observations from dexterous hands and parallel grippers onto a shared MANO UV surface. We unify 108.2M tactile frames from six datasets and pretrain the TouchDojo-0 encoder family on the resulting dataset.
+    % Link the three probes to closed-loop evaluation in one sentence for smoother flow.
+    \item We develop a benchmark that probes tactile representations for spatial contact properties, force estimation, and future contact prediction and evaluates their utility in closed-loop manipulation.
+    % Name the encoders directly to clarify how tactile pretraining helps.
+    % Match the conclusion by describing the visual baselines as pretrained encoders.
+    Experiments show that while pretrained vision encoders can capture spatial contact properties, tactile pretraining helps encoders better represent physical forces, and temporal modeling further improves the prediction of future contact states.
 \end{itemize}

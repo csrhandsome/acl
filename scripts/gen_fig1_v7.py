@@ -25,20 +25,19 @@ from gen_fig7_gripper_retarget import _place_centered
 # Exact 1:1 ACL \textwidth (160 mm) x 74 mm (~2.16:1, ~1.49x taller than v4 on paper)
 W, H = 160.0, 74.0
 cv = Canvas(W, H, family='serif', size=SZ_BODY)
+# Keep the shared Comic Sans MS typeface and existing panel spacing.
 setup_unified_font()
 
 BASE = 5.5
 lw = 0.50
 
-# Palette: middle = blue, right = soft light green; encoder=navy, decoder=orange
-navy = '#315B7A'
-teal = '#327769'
-orange = '#B65A2A'
-# Match Figure 2's stronger blue and green rounded borders.
-MID_BG = PANEL_BLUE
-MID_EDGE = EDGE_BLUE
-RIGHT_TOP_BG = RIGHT_BOT_BG = PANEL_GREEN
-RIGHT_EDGE = EDGE_GREEN
+
+# Repeat the two route colors in the frame shares on a neutral black-framed card.
+navy, teal = '#315B7A', '#276E59'
+MID_BG, MID_EDGE = '#F4F4F4', '#111111'
+# Use two violet tints to distinguish architecture from the three frozen probes.
+RIGHT_TOP_BG, RIGHT_BOT_BG = '#E8DFF6', '#F6F2FC'
+RIGHT_EDGE, violet, orange = '#8969B0', '#593788', '#A04C22'
 
 
 def label(x, y, s, size=SZ_BODY, c=ink, b=True, ha='center'):
@@ -99,24 +98,25 @@ def example(draw, x, y):
         cv.text(x, y + 5.95, "z, s, R, t", size=SZ_SUB, color=pipeline.C_HERO)
 
 centers = [11,31,51,71]
-stages = ['Input Prep', 'MANO Align', 'Surface Project', 'UV Export']
+stages = ['Input Prep', 'MANO Align', 'Projection', 'UV Export']
 for i,(x,title) in enumerate(zip(centers,stages)):
     rbox(x-9.3,58.6,18.6,5,'#E7EFF6',EDGE_BLUE,lw_r=.5,r=1.1)
     label(x,61.1,title,SZ_BODY,navy)
     if i < 3:
         arrow(x+9.4,61.1,x+10.6,navy,head=.65)
 
+# Keep labels clear of the route borders at the shared print size.
 hands = [
-    ('Hand Kinematics','Wrist frame',pipeline.draw_route_a_col1_prep),
-    ('Pose Alignment','Bone directions',pipeline.draw_route_a_col2_align),
+    ('Kinematics','Wrist frame',pipeline.draw_route_a_col1_prep),
+    ('Pose Fitting','Bone directions',pipeline.draw_route_a_col2_align),
     ('Fingertip Map','Sensor frame',pipeline.draw_route_a_col3_proj),
-    ('UV Quantization','128² · 8-bit',pipeline.draw_route_a_col4_export),
+    ('Quantization','128² · 8-bit',pipeline.draw_route_a_col4_export),
 ]
 grippers = [
-    ('Depth Maps','Continuous depth',pipeline.draw_route_b_col1_prep),
-    ('Static MANO','Thumb and index',pipeline.draw_route_b_col2_align),
-    ('Barycentric Map','Valid texels',pipeline.draw_route_b_col3_proj),
-    ('UV Quantization','128² · 8-bit',pipeline.draw_route_b_col4_export),
+    ('Depth Maps','Depth values',pipeline.draw_route_b_col1_prep),
+    ('Static MANO','Thumb & index',pipeline.draw_route_b_col2_align),
+    ('Barycentric','Valid texels',pipeline.draw_route_b_col3_proj),
+    ('Quantization','128² · 8-bit',pipeline.draw_route_b_col4_export),
 ]
 for y, route, color, bg, edge, steps in [
     (29.2,'A · Articulated hands',navy,PANEL_BLUE,EDGE_BLUE,hands),
@@ -134,7 +134,7 @@ for y, route, color, bg, edge, steps in [
             arrow(x+9.2,y+11.55,x+10.8,color,head=.78)
 
     # Each route gets a matching straight arrow aligned with its UV export.
-    arrow(81.9, y + 11.55, 84.3, head=1.15)
+    arrow(81.9, y + 11.55, 84.3, color, head=1.15)
 
 MID_X, MID_W, MID_CX = 84.5, 23, 96
 rbox(MID_X,.5,MID_W,63,MID_BG,MID_EDGE)
@@ -151,7 +151,7 @@ label(MID_CX, 54.4, '6 sources', SZ_SUB, slate, False)
 # User feedback (Dec 2026): rounded stacked bar with inline white percentages and
 # matching duotone robot hardware icons (Sharpa dexterous hand + Robotiq gripper).
 bar_x, bar_w, bar_y, bar_h = MID_CX - 10, 20, 46.8, 4.2
-bar_edge = '#2E4F61'
+bar_edge = MID_EDGE
 pill = FancyBboxPatch(
     (bar_x, bar_y + BASE), bar_w, bar_h,
     boxstyle='round,pad=0.0,rounding_size=1.40',
@@ -168,8 +168,8 @@ pct_grip = round(100 * grip_count / total)
 assert pct_hand + pct_grip == 100
 assert abs((w_hand + w_grip) - bar_w) < 1e-6
 
-seg_hand = Rectangle((bar_x, bar_y + BASE), w_hand, bar_h, fc='#5E90BA', ec='none', zorder=3)
-seg_grip = Rectangle((bar_x + w_hand, bar_y + BASE), w_grip, bar_h, fc='#6CB499', ec='none', zorder=3)
+seg_hand = Rectangle((bar_x, bar_y + BASE), w_hand, bar_h, fc=navy, ec='none', zorder=3)
+seg_grip = Rectangle((bar_x + w_hand, bar_y + BASE), w_grip, bar_h, fc=teal, ec='none', zorder=3)
 seg_hand.set_clip_path(pill)
 seg_grip.set_clip_path(pill)
 cv.ax.add_patch(seg_hand)
@@ -191,13 +191,13 @@ label(bar_x + w_hand + w_grip / 2.0, bar_y + bar_h / 2.0, f'{pct_grip}%', SZ_SUB
 for y,icon,name,count in [(40.4,'dex_hand','Hands',hand_count),(31.6,'gripper','Grippers',grip_count)]:
     im = np.asarray(Image.open(f'assets/fig1/v5_icons/icon_{icon}.png').convert('RGBA'))
     _place_centered(cv,im,89.8,y+BASE,5.5,7,6)
-    label(99.1,y+1.6,name,SZ_BODY)
+    label(99.1,y+1.6,name,SZ_BODY,navy if icon == "dex_hand" else teal)
     label(99.1,y-1.6,f'{count/1e6:.1f}M',SZ_SUB,slate,False)
 wire([(96,27.2),(96,24.3)])
 label(96,21.8,'MANO UV',SZ_BODY)
 label(96,18.6,'128 × 256',SZ_SUB,slate,False)
 label(90.9,15.4,'Heatmap',SZ_SUB,ink,False)
-label(101.1,15.4,'Actual UV',SZ_SUB,navy,False)
+label(101.1,15.4,'Raw UV',SZ_SUB,ink,False)
 # Same actual input twice: frame-relative inferno heatmap (left) vs unmodified RGB (right).
 with Image.open('assets/fig1/_mano_uv_atlas.png') as atlas:
     raw = np.asarray(atlas.convert('RGB'))[:, atlas.width // 2:]
@@ -210,29 +210,40 @@ uv_w, uv_h, uv_y0 = 20.4, 10.2, 3.1
 cv.ax.imshow(pair, extent=(MID_CX - uv_w / 2, MID_CX + uv_w / 2, BASE + uv_y0, BASE + uv_y0 + uv_h),
              origin='upper', interpolation='lanczos', zorder=8)
 cv.ax.add_patch(Rectangle((MID_CX - uv_w / 2, BASE + uv_y0), uv_w, uv_h,
-                          fc='none', ec='#427599', lw=0.45, zorder=9))
+                          fc='none', ec=MID_EDGE, lw=0.45, zorder=9))
 cv.ax.plot([MID_CX, MID_CX], [BASE + uv_y0, BASE + uv_y0 + uv_h],
            color='white', lw=lw, ls='--', zorder=10)
 
 arrow(107.8, 45.2, 110.2, head=1.15)
 
 # ---------------------------------------------------------------------------
-# Right Column: Encoder & frozen benchmark (LIGHT GREEN per user feedback)
+# Right Column: Encoder & frozen benchmark (violet family)
 # ---------------------------------------------------------------------------
 R_X, R_W = 110.5, 49.0  # 110.5 .. 159.5
 R_CX = R_X + R_W / 2.0  # 135.0
 rbox(R_X, 29.0, R_W, 34.5, RIGHT_TOP_BG, ec=RIGHT_EDGE, lw_r=PANEL_LW, r=2.0, z=1)
 rbox(R_X, 0.5, R_W, 24.5, RIGHT_BOT_BG, ec=RIGHT_EDGE, lw_r=PANEL_LW, r=2.0, z=1)
 
+# Add about 1 mm of side padding inside each violet frame only.
+# Scale illustrations uniformly around each panel center, preserving text point sizes.
+def inset_content(before, center_y):
+    transform = (Affine2D().translate(-R_CX, -center_y).scale(.955)
+                 .translate(R_CX, center_y))
+    for artist in cv.ax.get_children():
+        if artist not in before:
+            base = getattr(artist, "get_data_transform", artist.get_transform)()
+            artist.set_transform(base - cv.ax.transData + transform + cv.ax.transData)
+
+architecture_start = set(cv.ax.get_children())
 # User feedback (Dec 2026): left-align "TouchDojo-0" at top-left inside box.
-label(R_X + 1.6, 60.8, 'TouchDojo-0', SZ_BODY, navy, ha='left')
+label(R_X + 1.6, 60.8, 'TouchDojo-0', SZ_BODY, violet, ha='left')
 
 
 def stack(x, y, h, dec=False):
     face, side, top, edge = (
         ('#F6BB90', '#DE8957', '#FFE5C8', '#AA5C34')
         if dec
-        else ('#9AC8ED', '#6598C2', '#DEEFFB', navy)
+        else ('#BFA4E3', '#926DC0', '#EDE4FA', violet)
     )
     for i in range(3):
         size = h * (0.56 + 0.22 * i if dec else 1.0 - 0.22 * i)
@@ -275,24 +286,24 @@ label(116.2, YM - 9.2, 'frames', SZ_SUB, slate, False)
 
 arrow(119.3, YM, 121.3, head=0.95)
 stack(121.7, YM, 7.6, dec=False)
-label(125.4, YM + 6.9, 'Encoder', SZ_SUB, navy)
+label(124.9, YM + 6.9, 'Encoder', SZ_SUB, violet)
 
 # Training-only InfoNCE projection branch above Encoder
-wire([(124.8, YM + 9.0), (124.8, 56.6), (128.0, 56.6)], navy)
+wire([(124.8, YM + 9.0), (124.8, 56.6), (128.0, 56.6)], violet)
 for j, n in enumerate([3, 2, 1]):
     for k in range(n):
-        dot(128.8 + 1.3 * j, 56.6 + (k - (n - 1) / 2) * 0.98, 0.40, navy)
+        dot(128.8 + 1.3 * j, 56.6 + (k - (n - 1) / 2) * 0.98, 0.40, violet)
 arrow(132.5, 56.6, 134.8, head=0.90)
-label(140.8, 56.6, 'InfoNCE', SZ_SUB, navy)
+label(140.8, 56.6, 'InfoNCE', SZ_SUB, violet)
 
 arrow(128.7, YM, 131.1, head=0.95)
 # Projected feature cube (16^2 x C, 256 tokens) with visible right + top isometric faces
 CX0, CY0, CSIZE = 131.6, YM - 3.3, 6.0
 DX, DY = 1.9, 1.6
 poly([(CX0 + CSIZE, CY0), (CX0 + CSIZE + DX, CY0 + DY),
-      (CX0 + CSIZE + DX, CY0 + DY + CSIZE), (CX0 + CSIZE, CY0 + CSIZE)], '#658FA7', navy)
+      (CX0 + CSIZE + DX, CY0 + DY + CSIZE), (CX0 + CSIZE, CY0 + CSIZE)], '#9067B8', violet)
 poly([(CX0, CY0 + CSIZE), (CX0 + DX, CY0 + DY + CSIZE),
-      (CX0 + DX + CSIZE, CY0 + DY + CSIZE), (CX0 + CSIZE, CY0 + CSIZE)], '#BCDDE9', navy)
+      (CX0 + DX + CSIZE, CY0 + DY + CSIZE), (CX0 + CSIZE, CY0 + CSIZE)], '#E2D1F4', violet)
 cell = CSIZE / 4.0
 for k in range(4):
     for l_idx in range(4):
@@ -300,12 +311,12 @@ for k in range(4):
             Rectangle(
                 (CX0 + cell * k, BASE + CY0 + cell * l_idx),
                 cell, cell,
-                fc=['#71ABCB', '#AFDBD2', '#D6EAF5', '#85C1B7'][(k + 2 * l_idx) % 4],
-                ec=navy, lw=0.35, zorder=6,
+                fc=['#A17AC9', '#C5ABE5', '#F4EDFD', '#B792DB'][(k + 2 * l_idx) % 4],
+                ec=violet, lw=0.35, zorder=6,
             )
         )
-label(CX0 + CSIZE / 2 + 0.6, YM + 6.9, '16² × C', SZ_SUB)
-label(CX0 + CSIZE / 2, YM - 5.9, '256 tokens', SZ_SUB, navy)
+label(CX0 + CSIZE / 2 + 0.9, YM + 6.9, '16² × C', SZ_SUB)
+label(CX0 + CSIZE / 2, YM - 5.9, '256 tokens', SZ_SUB, violet)
 
 arrow(CX0 + CSIZE + 2.3, YM, 141.9, head=0.95)
 stack(142.3, YM, 7.4, dec=True)
@@ -320,19 +331,22 @@ stack(143.4, 34.4, 4.0, dec=True)
 label(153.2, 35.8, 'Δ frame', SZ_SUB, orange)
 label(153.2, 32.5, '16 frames', SZ_SUB, slate, False)
 
-# Frozen probing drop arrow directly from 256 tokens into lower green card
-wire([(CX0 + CSIZE / 2, YM - 7.6), (CX0 + CSIZE / 2, 25.3)], navy)
-label(CX0 + CSIZE / 2 + 1.4, 27.0, 'Frozen probing', SZ_BODY, navy, ha='left')
+inset_content(architecture_start, BASE + 46.25)
 
-# Lower light-green card: three probe families (Spatial, Physical, Predictive).
+# Frozen probing drop arrow directly from 256 tokens into lower probe card
+wire([(CX0 + CSIZE / 2, YM - 7.6), (CX0 + CSIZE / 2, 25.3)], violet)
+label(CX0 + CSIZE / 2 + 1.4, 27.0, 'Frozen probing', SZ_BODY, violet, ha='left')
+
+# Lower pale violet card: three probe families (Spatial, Physical, Predictive).
 # User feedback (Dec 2026): removed bottom sub-labels ("Contact area", "Normal force",
 # "Future contact") and shifted/enlarged icons to center cleanly in the card.
+probe_start = set(cv.ax.get_children())
 probe_xs = [118.7, 135.0, 151.3]
 for x_p, title_p in zip(probe_xs, ['Spatial', 'Physical', 'Predictive']):
-    label(x_p, 21.3, title_p, SZ_BODY)
+    label(x_p, 21.3, title_p, SZ_BODY, violet)
 
 for x_div in [126.85, 143.15]:
-    cv.line([(x_div, BASE + 2.8), (x_div, BASE + 22.6)], color='#BEDCC8', lw=0.55)
+    cv.line([(x_div, BASE + 2.8), (x_div, BASE + 22.6)], color='#CBB9E2', lw=0.55)
 
 # Spatial icon: MANO hand with fingertip-only softly edged orange contact pads
 hand_w = 14.0
@@ -378,12 +392,14 @@ rect(151.0, pred_y0, 7.0, pred_h, '#FCE6D8', z=2)
 cv.line([(144.8, BASE + pred_y0 + pred_h), (144.8, BASE + pred_y0), (158.1, BASE + pred_y0)], color=slate, lw=0.55, radius=0)
 cv.line([(151.0, BASE + pred_y0), (151.0, BASE + pred_y0 + pred_h)], color=slate, lw=0.50, dashed=True)
 cv.ax.plot([145.1, 146.7, 148.5, 149.6, 151.0],
-           BASE + np.array([_py(y) for y in [7.9, 8.6, 7.85, 7.9, 8.9]]), color=navy, lw=0.95, zorder=6)
+           BASE + np.array([_py(y) for y in [7.9, 8.6, 7.85, 7.9, 8.9]]), color=violet, lw=0.95, zorder=6)
 cv.ax.plot([151.0, 152.5, 154.2, 155.6, 157.8],
            BASE + np.array([_py(y) for y in [8.9, 10.1, 13.8, 12.6, 12.0]]), color=orange, lw=0.95, ls=(0, (2, 1)), zorder=6)
-dot(151.0, _py(8.9), 0.48, navy)
-label(147.9, _py(16.4), 'Past', SZ_SUB, navy, False)
+dot(151.0, _py(8.9), 0.48, violet)
+label(147.9, _py(16.4), 'Past', SZ_SUB, violet, False)
 label(154.5, _py(16.5), 't + k', SZ_SUB, orange)
+
+inset_content(probe_start, BASE + 12.75)
 
 overlaps = cv.overlaps()
 text_ov = cv.text_overlaps()

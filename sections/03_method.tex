@@ -1,28 +1,32 @@
 \section{Method}
 \label{sec:method}\label{sec:retarget_data}
 
-\textbf{MorphRetarget} registers tactile measurements from articulated hands and parallel grippers to a common hand surface (Fig.~\ref{fig:overview}). We rasterize the measurements in a fixed UV atlas and train a shared transformer to reconstruct each contact field from its spatial tokens.
+% Name the two encoders described in Section 3.5 to distinguish them from the ViT baseline.
+\textbf{MorphRetarget} registers tactile measurements from articulated hands and parallel grippers to a common hand surface (Fig.~\ref{fig:overview}). We rasterize the measurements in a fixed UV atlas and train TouchDojo-0 and TouchDojo-0-T to reconstruct each contact field from its spatial tokens.
 
-\subsection{A common surface for tactile measurements}
+% Keep the shared surface heading on one line in the ACL column.
+\subsection{Shared tactile surface}
 \label{sec:domain}\label{sec:data_contract}
 Let $d_{t,k}(p)$ be the reading at pixel $p$ in the valid domain $\Omega_k$ of sensor $k$ at time $t$. We represent contact on a MANO mesh~\cite{romero2017embodied} with fixed faces $\mathcal F$ and UV atlas $\mathcal U$. A material point on face $f\in\mathcal F$ has barycentric weights $\mathbf b$ with $b_i\geq 0$ and $\sum_{i\in f}b_i=1$. Its position on the posed mesh and its atlas coordinate are
 \begin{equation}
-  \mathbf x_t(f,\mathbf b)=\sum_{i\in f} b_i\mathbf v_{t,i},
-  \quad
-  \mathbf u(f,\mathbf b)=\sum_{i\in f} b_i\mathbf u_{f,i},
+  % Pair the coordinates under their shared weights so the tag stays on the baseline.
+  \bigl(\mathbf x_t(f,\mathbf b),\,\mathbf u(f,\mathbf b)\bigr)
+  = \sum_{i\in f} b_i\,\bigl(\mathbf v_{t,i},\,\mathbf u_{f,i}\bigr),
   \label{eq:atlas}
 \end{equation}
 where $\mathbf v_{t,i}$ is the current vertex position and $\mathbf u_{f,i}$ is the UV coordinate of the corresponding face corner. A fixed pair $(f,\mathbf b)$ follows the skin as the hand moves while retaining its atlas coordinate. Face-specific UV coordinates disambiguate vertices on atlas seams.
 
 We determine correspondence from geometry alone. For hands, we query moving sensors at vertices of the posed mesh (Sec.~\ref{sec:hand}). For grippers, we fit the mesh to fixed pads and trace sensor pixels to its surface (Sec.~\ref{sec:gripper}).
 
-\subsection{Registration of articulated hands}
+% Use a direct object to keep the retargeting headings concise.
+\subsection{Retargeting articulated hands}
 \label{sec:retarget}\label{sec:retarget_pipelines}\label{sec:hand}
 
 \begin{figure*}[t]
   \centering
   \IfFileExists{img/fig7_gripper_retarget_generalization.png}{%
-    \includegraphics[width=0.92\textwidth]{img/fig7_gripper_retarget_generalization.png}
+    % Use 80 percent width to save space while keeping all eight device labels legible.
+    \includegraphics[width=0.80\textwidth]{img/fig7_gripper_retarget_generalization.png}
     \caption{\textbf{Sensor coverage and surface registration.} Four articulated hands and four parallel grippers are shown in the MANO frame. Colored regions identify instrumented surfaces.}
   }{%
     \includegraphics[width=\textwidth]{figure/hand_layouts.pdf}
@@ -31,166 +35,139 @@ We determine correspondence from geometry alone. For hands, we query moving sens
   \label{fig:hand_layouts}
 \end{figure*}
 
+% Distinguish the wrist matrix from upright source labels and align residual and loss.
 \paragraph{Pose estimation.}
-We synchronize tactile frames with the robot joint coordinates $\mathbf q_t$ and compute landmark positions by forward kinematics~\cite{carpentier2019pinocchio}. To account for differences in finger length, we match directions between landmarks spanning the palm and finger segments. For each ordered pair $a\in\mathcal B$, let $\hat{\mathbf d}^{\,R}_a$ and $\hat{\mathbf d}^{\,M}_a$ denote the corresponding unit vectors on the robot and MANO. We estimate a wrist rotation $R\in SO(3)$ and pose coefficients $\mathbf z$ in the MANO principal component basis by minimizing
+We synchronize tactile frames with the robot joint coordinates $\mathbf q_t$ and compute landmark positions by forward kinematics~\cite{carpentier2019pinocchio}. To account for differences in finger length, we match directions between landmarks spanning the palm and finger segments.
+% Upright source labels distinguish the robot from the rotation refined in the similarity fit.
+For each ordered pair $a\in\mathcal B$, let $\hat{\mathbf d}_a^{\mathrm{rob}}$ and $\hat{\mathbf d}_a^{\mathrm{mano}}$ be unit vectors on the robot and MANO, respectively. We estimate the initial global rotation $\mathbf R\in\mathrm{SO}(3)$ and MANO PCA pose coefficients $\mathbf z$ by minimizing $E_{\mathrm{pose}}$ in the robot frame,
 \begin{equation}
 \begin{aligned}
- E_{\rm pose}(R,\mathbf z) &=
- \sum_{a\in\mathcal B}
- \bigl\|R\hat{\mathbf d}^{\,M}_a(\mathbf z)
-       -\hat{\mathbf d}^{\,R}_a(\mathbf q_t)\bigr\|_2^2 \\
- &\quad+\lambda_z\|\mathbf z\|_2^2 .
+ \mathbf r_a &= \mathbf R\,\hat{\mathbf d}_a^{\mathrm{mano}}(\mathbf z)
+               -\hat{\mathbf d}_a^{\mathrm{rob}}(\mathbf q_t),\\
+ % Show both optimization variables and retain the paper’s bold vector and matrix notation.
+ E_{\mathrm{pose}}(\mathbf R,\mathbf z)
+ &= \sum\nolimits_{a\in\mathcal B}\|\mathbf r_a\|_2^2
+    +\lambda_z\|\mathbf z\|_2^2 .
 \end{aligned}
 \label{eq:handfit}
 \end{equation}
-The pose prior regularizes joints weakly constrained by the selected directions. We mirror the reference for left hands and initialize each subsequent fit from the preceding frame. A least-squares similarity transform~\cite{umeyama1991least} aligns the wrist, finger bases, and tips to the robot landmarks, recovering the scale and translation absent from the directional objective.
+% Mirroring and initialization are specified in Appendix A.
+The pose prior regularizes weakly constrained joints. Direction matching leaves scale and translation undetermined, so we fit a least-squares similarity transform to the wrist, finger bases, and tips to refine the rotation and estimate scale and translation~\cite{umeyama1991least}.
 
 \paragraph{Fingertip correspondence.}
-We use the sensor layout to restrict the search to instrumented regions (Fig.~\ref{fig:hand_layouts}). For each fingertip sensor $k$, we construct an orthonormal basis $B_{t,k}$ at the fitted tip $\mathbf o_{t,k}$ along the transverse, proximal, and palmar directions. Let $\mathbf c_k(p)$ be the calibrated position of an elastomer sample relative to the tip in sensor coordinates. With $\alpha_{t,k}$ the ratio of distal segment length to reference sensor extent, its position on the fitted hand is
-\begin{equation}
- \mathbf x_{t,k}(p)=\mathbf o_{t,k}
-     +\alpha_{t,k} B_{t,k}\mathbf c_k(p).
- \label{eq:sample}
-\end{equation}
-For vertex $i$, the skinning weights identify candidate distal segments $\mathcal K_i$. We select the pair $(k,p)$ minimizing $\|\mathbf v_{t,i}-\mathbf x_{t,k}(p)\|_2$ over $k\in\mathcal K_i$ and $p\in\Omega_k$. We accept $d_{t,k}(p)$ only within radius $\epsilon_{\rm hit}$ and mark vertices without an admissible match as unobserved. Restricting the search by segment prevents assignments across adjacent fingers. We implement the search by transforming each vertex into the sensor frame and querying a precomputed spatial index of $\mathbf c_k(p)$.
+% Explain why correspondence is restricted and how missing observations are handled.
+% Defer the shared appendix reference until both registration routes are described.
+We place each calibrated sensor cloud in the local frame of the fitted fingertip and scale it to the distal segment (Fig.~\ref{fig:hand_layouts}). To prevent matches across adjacent fingers, we use skinning weights to restrict each vertex to candidate distal segments. We assign the nearest sensor reading within $\epsilon_{\rm hit}$ and mark unmatched vertices as unobserved.
 
-\subsection{Registration of parallel grippers}
+% Match the direct phrasing of the hand heading.
+\subsection{Retargeting parallel grippers}
 \label{sec:gripper}
 Assigning the two jaws to the thumb and index leaves the orientation and extent of each sensing region undetermined. We fix each pad's metric pixel grid in the gripper CAD frame and optimize the two digits jointly at each calibrated jaw opening. The fit uses unloaded geometry. We then reuse the resulting correspondences for every tactile frame at that opening.
 
-\paragraph{Anisotropic hand model.}
-Following Morphometric Imitation~\cite{sadjadpour2026morphometric}, we estimate morphology before refining contact. To vary fingertip thickness independently of finger length, we assign each digit $k\in\{\text{thumb},\text{index}\}$ positive scales $\mathbf s_k$ along the length, width, and thickness axes of its rest frame $F_k$. Let $\mathbf T_i$ and $\mathbf J_k$ denote the rest vertex and digit base joint for MANO shape $\boldsymbol\beta$. With global scale $g>0$ and aggregate skinning weight $w_{ki}$ of digit $k$ at vertex $i$, the scaled rest mesh is
-\begin{equation}
-\begin{aligned}
- A_k &= F_k\operatorname{diag}(\mathbf s_k)F_k^\top,\\
- \widetilde{\mathbf T}_i
- &=g\Bigl[\mathbf T_i+
- \sum_k w_{ki}(A_k-I)(\mathbf T_i-\mathbf J_k)\Bigr].
-\end{aligned}
-\label{eq:morph}
-\end{equation}
-Each scale acts about the digit base. Blending the displacements gives a continuous transition to the palm. We regress joints from the modified mesh, transform the pose correctives with the same blended linear maps, and apply linear blend skinning.
+% Explain the geometric fit in prose and keep the vertex equations in Appendix A.1.
+\paragraph{Morphology fitting.}
+Following Morphometric Imitation~\cite{sadjadpour2026morphometric}, we independently scale the length, width, and thickness of the MANO thumb and index finger. We blend vertex displacements using skinning weights to maintain a smooth transition to the palm. We jointly optimize these scales, hand shape, placement, and articulation so that both finger pads cover the sensing regions while remaining within the gripper's CAD envelope.
+% Explain how uncovered grid samples guide the fit without repeating the appendix equations.
+We project the palmar triangles onto each sensor plane and sample a grid extending slightly beyond the pad boundary. For each uncovered sample, we minimize its distance to the nearest projected triangle.
 
-\paragraph{Joint fitting to the pads.}
-Let $\Phi$ collect the log scales, shape, rigid placement, and thumb and index joint angles. The row and column axes of each sensor and their cross product define a local pad frame. We extract the available width and thickness from CAD cross sections after accounting for clearance. We track a fixed band of distal vertices and measure its dimensions and position in this frame.
+% Preserve the role of each geometric constraint and the scope of the area guarantee.
+% Match the two-word heading used for morphology fitting.
+\paragraph{Surface refinement.}
+We cast rays from the sensor pixels along the pad normal and project the vertices of the intersected palmar triangles onto the pad plane. We pin these vertices and smooth a narrow band around the patch using as-rigid-as-possible deformation~\cite{sorkine2007arap}. The back of the finger and distant vertices remain fixed.
 
-To cover the pad interior and edges, we project the palmar triangles of digit $k$ onto its sensor plane. Let $\mathcal P_k(\Phi)$ be their union and $\Pi_{\mathcal P_k(\Phi)}$ its closest-point operator. For each query $\mathbf a$ on a grid extending slightly beyond the pad, we compute
-\begin{equation}
- \mathbf r_{\rm cov}(\mathbf a,\Phi)
- =\Pi_{\mathcal P_k(\Phi)}(\mathbf a)-\mathbf a .
- \label{eq:coverage}
-\end{equation}
-This residual vanishes for covered queries. Elsewhere it measures the displacement to the nearest projected triangle. We stack these residuals with errors in band dimensions and position, finger-axis and normal alignment, and one-sided violations of the band and CAD bounds. With $\mathbf r_k$ denoting this stack, we solve
-\begin{equation}
- \Phi^\star=\arg\min_{\Phi\in\mathcal C}
- \left\{\sum_k\|W_k\mathbf r_k(\Phi)\|_2^2+
- \|W_0\mathbf r_0(\Phi)\|_2^2\right\}.
- \label{eq:morphology}
-\end{equation}
-The diagonal matrices $W_k$ and $W_0$ weight the residuals. The prior $\mathbf r_0$ penalizes departures from unit scales, mean hand shape, and the initial articulation. We solve the bounded least-squares problem with a trust-region reflective method. The feasible set $\mathcal C$ bounds log scales, shape, and joint angles.
-
-\paragraph{Local surface correction.}
-We fix $\Phi^\star$ and denote the resulting vertices by $\mathbf v_i^\star$. For each pad pixel we cast a ray along the pad normal and retain the outermost palmar intersection. The vertices of all intersected triangles form the set $\mathcal A_k$. We project these vertices onto the plane with origin $\mathbf a_k$ and unit normal $\mathbf n_k$,
-\begin{equation}
- \mathbf y_i=\mathbf v_i^\star-
- \mathbf n_k\mathbf n_k^\top(\mathbf v_i^\star-\mathbf a_k),
- \quad i\in\mathcal A_k .
- \label{eq:plane}
-\end{equation}
-We pin the projected vertices and keep the dorsal and distant vertices at their fitted positions. Only a narrow band around the projected patch remains free. To obtain a smooth transition, we minimize the as-rigid-as-possible energy~\cite{sorkine2007arap}
-\begin{equation}
- E_{\rm loc}=\sum_i\sum_{j\in\mathcal N(i)}
- \omega_{ij}\|(\mathbf y_i-\mathbf y_j)
- -Q_i(\mathbf v_i^\star-\mathbf v_j^\star)\|_2^2 .
- \label{eq:surface}
-\end{equation}
-Here $\mathcal N(i)$ denotes mesh neighbors and $\omega_{ij}$ is a regularized inverse edge length. We alternate between estimating local rotations $Q_i\in SO(3)$ and solving a sparse linear system for the free vertices. Finally, we clip these vertices to the CAD envelope.
-
+% Keep the area preservation conditions in the text to shorten the heading.
 \paragraph{Dense correspondence.}
-We repeat the ray queries on the corrected mesh. For every hit, we store the pixel index $p$, face $f_{k,p}$, and barycentric weights $\mathbf b_{k,p}$. This defines a surface map $\phi_k$ and attaches the original depth to each mapped point,
-\begin{equation}
-\begin{aligned}
- \phi_k(p)&=\sum_{i\in f_{k,p}}b_{k,p,i}\mathbf y_i,\\
- D_{t,k}\bigl(\phi_k(p)\bigr)&=d_{t,k}(p).
-\end{aligned}
-\label{eq:depth}
-\end{equation}
-We discard rays that miss the mesh and cache the UV coordinates from Eq.~\eqref{eq:atlas} for each calibrated jaw opening.
+We repeat the ray queries on the corrected mesh and cache each hit's face and barycentric weights. Equation~\eqref{eq:atlas} then maps each pixel to a fixed UV address without changing its depth reading. % Limit the metric claim to the planar part of the map.
+On nondegenerate triangles with all three vertices pinned, the map preserves distances and areas measured in the pad plane. UV distortion and finite resolution can still alter apparent contact area after rasterization.
+% Cite both procedures and the local preservation proof together.
+Appendix~\ref{app:retarget} details both registration procedures and proves local area preservation for gripper pads.
 
-\paragraph{Local area preservation.}
-Projection in Eq.~\eqref{eq:plane} preserves the tangential coordinates of every pinned vertex. Let $B_k$ contain the orthonormal axes of the pad plane and $\boldsymbol\xi_k(p)$ denote metric pad coordinates. For a hit on a pinned triangle, the mapping and its Jacobian $J_k$ with respect to metric coordinates satisfy
-\begin{equation}
- \phi_k(p)=\mathbf a_k+B_k\boldsymbol\xi_k(p),\qquad
- J_k^\top J_k=B_k^\top B_k=I .
- \label{eq:isometry}
-\end{equation}
-Thus the covered patch preserves distances and area in the pad plane (Fig.~\ref{fig:pad_depth}). This property holds before UV rasterization, where atlas distortion and finite resolution can change the apparent contact area.
-
-\subsection{Constructing the tactile atlas}
+% Match the concise noun phrase used for the shared surface in Section 3.1.
+\subsection{Tactile atlas construction}
 \label{sec:dataset_stats}
+% Identify the source datasets before calibration.
+Table~\ref{tab:dataset_stats} lists the six datasets used to construct the atlas.
 
 \begin{table}[tb]
     \centering
     \footnotesize
-    \setlength{\tabcolsep}{2.2pt}
-    \begin{tabular}{@{}lllrrr@{}}
+    % Summarize device types in the caption so full labels fit in one column without a key.
+    \setlength{\tabcolsep}{1.5pt}
+    \begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}llrr@{}}
         \toprule
-        \textbf{Source} & \textbf{Hand} & \textbf{Sig.} & \textbf{Cov.} & \textbf{Ep.}   & \textbf{Frames}      \\
+        \textbf{Dataset} & \textbf{Coverage} & \textbf{Episodes} & \textbf{Frames} \\
         \midrule
-        SharpaDex       & Dex.          & Int.          & 5F            & 28,993         & 32,396,172           \\
-        T-Rex           & Dex.          & Int.          & 5F            & 5,464          & 5,473,459            \\
-        RoCo Assembly   & Dex.          & Int.          & 5F            & 3,224          & 11,482,834           \\
-        Origami         & Dex.          & Int.          & 5F            & 1,845          & 10,950,437           \\
-        FTP-1           & Dex.          & Int.          & 3F            & 9,328          & 7,901,007            \\
-        TacVerse        & Grip.         & Dep.          & 2P            & 17,690         & 39,977,972           \\
+        SharpaDex     & 5 fingers & 28,993 & 32,396,172 \\
+        T-Rex         & 5 fingers & 5,464  & 5,473,459 \\
+        RoCo Assembly & 5 fingers & 3,224  & 11,482,834 \\
+        Origami       & 5 fingers & 1,845  & 10,950,437 \\
+        FTP-1         & 3 fingers & 9,328  & 7,901,007 \\
+        TacVerse      & 2 pads    & 17,690 & 39,977,972 \\
         \midrule
-        \textbf{Total}  & \textbf{2}    & \textbf{2}    & \textbf{2--5} & \textbf{66,544} & \textbf{108,181,881} \\
+        \textbf{Total} & & \textbf{66,544} & \textbf{108,181,881} \\
         \bottomrule
-    \end{tabular}
-    % [Wording] Replaced "corpora" with "datasets" for consistency across the paper.
-    \caption{Scope of the six tactile datasets unified into $128\times 256$ MANO UV streams (1,001.7~h total; initial export). \emph{Dex./Grip.}: dexterous hand / parallel gripper; \emph{Int./Dep.}: intensity / depth proxy; \emph{F/P}: fingers / pads. FTP-1 contributes its Sharpa subset.}
+    \end{tabular*}
+    % State device coverage directly without an introductory adverb.
+    \caption{The initial export contains 1,001.7~hours of tactile data mapped to a $128\times256$ MANO UV grid. These datasets cover both dexterous hands and parallel grippers.}
     \label{tab:dataset_stats}
 \end{table}
 
 \paragraph{Sensor calibration.}
-We calibrate each sensor independently. Let $\ell_k$ be its unloaded median and $h_k>\ell_k$ its upper reference level, estimated from the 99th percentile of calibration contacts. We apply the same transform to all frames,
-\begin{equation}
- \widetilde d_{t,k}(p)
- =\operatorname{clip}_{[0,1]}
- \left(\frac{d_{t,k}(p)-\ell_k}{h_k-\ell_k}\right).
- \label{eq:calibration}
-\end{equation}
-A fixed scale preserves changes within the calibrated range. The normalized values remain sensor-specific proxies for contact.
+% State the fixed linear calibration and clipping in prose to save space.
+% Use quantile notation consistently without changing the calibration threshold.
+For each sensor, we linearly map the median unloaded reading to 0 and the $0.99$ quantile of calibration contact readings to 1. We use the same scale for all frames and clip values to $[0,1]$. The normalized values remain sensor-specific proxies for contact.
 
-\paragraph{Rasterization and observation support.}
-Each hand triangle contributes the mean of its observed vertex readings to the texels it covers. We skip triangles with no observations. Each gripper pixel contributes its reading at its barycentric UV address. When pad geometry is unavailable, \texttt{StandardPad} maps normalized pixel coordinates to fixed thumb and index footprints. Given the multiset $\mathcal S_t(u)$ of calibrated contributions at texel $u$, we compute the field $X_t$ and observation mask $m_t$ as
+% Match the two-word headings and leave the observation mask definition below.
+\paragraph{Atlas rasterization.}
+% Describe the fallback directly and reserve its implementation name for the appendix.
+Each hand triangle contributes the mean of its observed vertex readings to the texels it covers. We skip triangles with no observations. Each gripper pixel contributes its reading at its barycentric UV address. When pad geometry is unavailable, we map normalized pixel coordinates to fixed thumb and index footprints. Given the multiset $\mathcal S_t(u)$ of calibrated contributions at texel $u$, we compute the field $X_t$ and observation mask $m_t$ as
 \begin{equation}
 \begin{aligned}
- m_t(u)&=\mathbf 1\{|\mathcal S_t(u)|>0\},\\
- X_t(u)&=\frac{\sum_{s\in\mathcal S_t(u)}s}
+ % Separate the indicator from the numerator below it.
+ m_t(u)&=\mathbf 1\bigl\{|\mathcal S_t(u)|>0\bigr\},\\[2pt]
+ X_t(u)&=\frac{\sum_{s\in\mathcal S_t(u)}\,s}
                    {\max\{1,|\mathcal S_t(u)|\}}.
 \end{aligned}
 \label{eq:raster}
 \end{equation}
 The mask distinguishes a measured zero from an unobserved texel. We use one $128\times128$ tile per hand and stack the two tiles horizontally for bimanual recordings.
 
-\subsection{Learning a shared tactile representation}
-\label{sec:encoder}
-We encode one hand at a time with the same patch projection and transformer across devices. Let $P_j$ denote a nonoverlapping patch and $\mathbf e_j$ its two-dimensional position embedding. We project each patch to a token, contextualize the grid with a vision transformer $E_\theta$~\cite{dosovitskiy2021vit}, and decode each token at its original location,
-\begin{equation}
-\begin{aligned}
- \mathbf h_{t,j} &= W_{\rm in}\operatorname{vec}(X_t[P_j])+\mathbf e_j,\\
- Z_t &= E_\theta(\{\mathbf h_{t,j}\}_j),\\
- \operatorname{vec}(\widehat X_t[P_j]) &= D_\psi(Z_{t,j}).
-\end{aligned}
-\label{eq:encoder}
-\end{equation}
-The head $D_\psi$ applies layer normalization and a shared linear projection. The target is the input frame. We minimize the mean absolute reconstruction error over observed texels,
+% Present the CNNs together and retain the ViT specification in the appendix.
+% Keep the heading short and state the initialization in the opening sentence.
+\subsection{Tactile encoder pretraining}
+\label{sec:encoder}\label{sec:touchdojo0}
+% Combine initialization and architecture in one sentence before describing each input.
+% Name the temporal model directly and keep only its input arrangement.
+We pre-trained TouchDojo-0 and TouchDojo-0-T from scratch using a shared CNN architecture (Fig.~\ref{fig:architectures}). TouchDojo-0 encodes one $128\times128$ hand tile. TouchDojo-0-T stacks 16 consecutive frames along the channel dimension. Three residual stages with depthwise separable convolutions and a pointwise projection produce a $16\times16$ grid with 32--512 channels. Appendix~\ref{app:vit_reconstruction} details the ViT baseline~\cite{dosovitskiy2021image}.
+
+\begin{figure}[t]
+    \centering
+    \IfFileExists{img/fig_architecture.png}{%
+        \includegraphics[width=\columnwidth]{img/fig_architecture.png}%
+    }{%
+        \includegraphics[width=\columnwidth]{figure/benchmark_architecture.pdf}%
+    }
+    \caption{\textbf{Reference encoders.} TouchDojo-0 receives one frame. TouchDojo-0-T receives the last 16 frames and adds a difference decoder (dashed). Both reconstruct the latest frame from the spatial features.}
+    \label{fig:architectures}
+\end{figure}
+
+% Present masked reconstruction and the auxiliary losses as one objective.
+\paragraph{Training objectives.}
+Three pixel-shuffle stages reconstruct $X_t$ from the grid. Over $u\in\mathcal U$, the masked loss is
 \begin{equation}
  \mathcal L_t=
- \frac{\sum_{u\in\mathcal U}m_t(u)
-       \,|\widehat X_t(u)-X_t(u)|}
-      {\sum_{u\in\mathcal U}m_t(u)} .
+ \frac{\sum_u m_t(u)
+       \,\bigl|\widehat X_t(u)-X_t(u)\bigr|}
+      {\sum_u m_t(u)} .
  \label{eq:masked}
 \end{equation}
-We average $\mathcal L_t$ equally over tiles with nonempty support. For frozen probing, we discard $D_\psi$, freeze the patch projection and encoder, and retain the spatial token grid $Z_t$.
+We average $\mathcal L_t$ over tiles with nonempty support to obtain $\mathcal L_{\mathrm{rec}}$. InfoNCE~\cite{oord2018cpc} pairs pooled features of adjacent frames or windows within an episode. We minimize
+\begin{equation}
+ % Use upright descriptive subscripts throughout the objective.
+ \mathcal L_{\mathrm{base}}=\mathcal L_{\mathrm{rec}}
+ +\lambda_c\mathcal L_{\mathrm{NCE}}
+ +\delta_{\mathrm{temp}}\lambda_d\mathcal L_{\mathrm{diff}},
+ \label{eq:bench_train}
+\end{equation}
+% Distinguish within-window reconstruction from the future prediction probe.
+where $\lambda_c$ and $\lambda_d$ weight the auxiliary losses. Only TouchDojo-0-T activates the difference decoder ($\delta_{\mathrm{temp}}=1$) to reconstruct $X_t-X_{t-1}$ within the window. The predictive probe (Sec.~\ref{sec:probing_tasks}) targets later changes.

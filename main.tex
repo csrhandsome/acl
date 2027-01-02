@@ -61,34 +61,27 @@
 \maketitle
 
 \begin{abstract}
-% [Narrative Chain] 1. Motivation: general-purpose tactile representations are essential,
-% yet fair evaluation is blocked by cross-hardware fragmentation and confounded protocols.
-% [Wording] Replaced AI-heavy "tactile corpora are fragmented" with plain phrasing
-% covering sensor design, measurement modality, and robot embodiment.
-General-purpose tactile representations are essential for contact-rich manipulation, yet fair evaluation remains blocked by two barriers: existing tactile datasets vary in sensor design, measurement modality, and robot embodiment, and encoders are routinely judged by incomparable pre-training losses, native decoders, or task-specific fine-tuning that obscure frozen representation quality.
-% [Narrative Chain] 2a. Unification for fair evaluation: dual-route retargeting onto
-% canonical MANO UV atlas under a fixed-scale, validity-aware standardization protocol.
-% [Wording] Reframed the thesis sentence to mirror the two barriers in order
-% (1. retargeting method + standardized dataset, 2. unified frozen-representation benchmark)
-% and dropped the redundant mention of the encoder family (introduced two sentences later).
-To address these barriers, we introduce \bench{}, pairing a cross-embodiment retargeting method and standardized dataset with a unified benchmark for evaluating frozen tactile representations.
-% [Wording] Split into two sentences to highlight the dual-route retargeting method
-% (dynamic kinematic fitting vs. static geometric mapping, using "respectively" to avoid
-% repeating nouns), keep "unifies" for thematic tie-in, and spell out fixed global scaling
-% and explicit validity masks instead of the denser protocol phrase.
-% [Wording] Unified naming to MorphRetarget to match Sec. 1 contribution bullet
-% and Sec. 3.2, explicitly pairing dynamic kinematic fitting (Route A) with
-% static morphology-aware geometric mapping (Route B).
-MorphRetarget unifies articulated dexterous hands and parallel grippers onto a canonical MANO UV atlas via dual routes---dynamic kinematic fitting and static morphology-aware geometric mapping, respectively. Using this pipeline, we standardize six cross-embodiment manipulation datasets with fixed global scaling and explicit validity masks.
+% Use the advisor's wording to distinguish pre-training fit from downstream utility.
+General-purpose tactile representations are essential for contact-rich manipulation, yet fair evaluation remains blocked by two barriers: existing tactile datasets differ in sensor design and robot embodiment, and encoders are routinely compared on incommensurable criteria that reflect fit to a particular pre-training objective rather than the downstream utility of the frozen representations.
+% Name MorphRetarget when introducing the method, as in the advisor's draft.
+To address these problems, we introduce \bench{}, pairing a cross-embodiment retargeting method named MorphRetarget and standardized dataset with a unified benchmark for evaluating frozen tactile representations.
+% Pair each embodiment directly with the terminology used in the Method.
+MorphRetarget maps tactile observations onto a canonical MANO UV atlas using pose estimation for articulated dexterous hands and morphology fitting for parallel grippers.
+% Report the episode count and duration of the unified dataset from Table 1.
+Using MorphRetarget, we unify 66,544 manipulation episodes from six datasets, comprising 1,001.7 hours of tactile data.
 % [Narrative Chain] 2b. Evaluation design rationale: three-stage suite decoupling
 % latent reconstruction, standardized frozen probing, and downstream policy control.
 % [Wording] Removed real-world manipulation claim per updated simulation-only closed-loop evaluation.
-On this unified space, we establish a three-stage evaluation suite connecting training-time latent-only spatial reconstruction, standardized frozen benchmark probing across contact proxies, verified physical forces, and temporal dynamics, and downstream closed-loop simulation policy validation.
-% [Narrative Chain] 3. Baseline encoder family (TouchDojo-0) & headline experimental findings.
-% Define both variants before using the family name in the overview.
-% T stands for Temporal and identifies the multi-frame variant with 16 input frames.
-We benchmark two spatial tactile encoders, single-frame TouchDojo-0 and 16-frame TouchDojo-0-T, against controlled and external baselines.
-Experiments demonstrate consistent scaling in spatial reconstruction and strong frozen readout across contact proxies and physical forces, while revealing discrepancies between pre-training loss and frozen probe performance that highlight the need for standardized representation and embodied evaluation.
+% Match the three stages in Section 4.1 and the probe categories in Section 5.
+On this unified space, we establish a three-stage evaluation framework. We evaluate tactile field reconstruction, probe frozen representations for spatial, physical, and predictive information, and assess closed-loop control performance in simulation.
+% Link both encoders to the unified dataset and report the two probe findings together.
+% Name both models directly to avoid a trailing list.
+We pretrain single-frame TouchDojo-0 and multi-frame TouchDojo-0-T on this unified dataset.
+% Include the reconstruction scaling result alongside force and prediction gains.
+Experiments show that spatial reconstruction improves consistently with model scale and that tactile encoder pretraining improves both force estimation and the prediction of future contact states.
+In simulation, TouchDojo-0-T improves closed-loop manipulation success by 5 percentage points on a robotic hand unseen during pretraining.
+% Connect the findings to the evaluation problem raised at the start of the abstract.
+These findings highlight the need for standardized evaluation of tactile representations and their utility in embodied manipulation.
 \end{abstract}
 
 % General-purpose tactile representations are essential for contact-rich manipulation, yet fair evaluation remains blocked by two barriers: existing tactile datasets differ in sensor design and robot embodiment, and encoders are routinely compared on incommensurable criteria that reflect fit to a particular pre-training objective rather than the downstream utility of the frozen representations. To address these problems, we introduce TouchDojo, pairing a cross-embodiment retargeting method named MorphRetarget  and standardized dataset with a unified benchmark for evaluating frozen tactile representations. MorphRetarget unifies articulated dexterous hands and parallel grippers onto a canonical MANO UV atlas via dual routes---dynamic kinematic fitting and static morphology-aware geometric mapping, respectively. Using this pipeline, we standardize six cross-embodiment manipulation datasets with fixed global scaling and explicit validity masks. On this unified space, we establish a three-stage evaluation suite connecting training-time latent-only spatial reconstruction, standardized frozen benchmark probing across contact proxies, verified physical forces, and temporal dynamics, and downstream closed-loop simulation policy validation. We benchmark two spatial tactile encoders, single-frame TouchDojo-0 and 16-frame TouchDojo-0-T, against controlled and external baselines. Experiments demonstrate consistent scaling in spatial reconstruction and strong frozen readout across contact proxies and physical forces, while revealing discrepancies between pre-training loss and frozen probe performance that highlight the need for standardized representation and embodied evaluation.
